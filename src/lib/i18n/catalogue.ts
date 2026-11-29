@@ -20,6 +20,7 @@ import donorCompletion from "./copy/donor-completion.json";
 import donationPost from "./copy/donation-post.json";
 import donorMobile from "./copy/donor-mobile.json";
 import extra from "./copy/extra.json";
+import heroPhotos from "./copy/hero-photos.json";
 import homeHero from "./copy/home-hero.json";
 import homeMobile from "./copy/home-mobile.json";
 import homeReviews from "./copy/home-reviews.json";
@@ -41,7 +42,7 @@ import operationsC from "./copy/operations-c.json";
 export type CopyPair = { bn: string; en: string };
 export const normalizeUiText = (text: string) => text.replace(/\s+/g, " ").trim();
 export const catalogue: Record<string, CopyPair> = { ...legacy };
-for (const entries of [banglaA, banglaB, banglaC, banglaD, banglaE, common, authPages, distribution, donationPost, donorMobile, donorCompletion, extra, homeHero, homeMobile, homeReviews, homeSlogan, loading, ngoDashboard, notificationUi, operationsA, operationsB, operationsC, rescueProgress, riderOffer, riderMobile, validation, volunteerDuty, polish, workflows, admin, dashboardConsistency, adminLogin, verificationDocuments, ngoDiscovery, rescueCoordination, adminUsers, rescueJourney, roleUi]) {
+for (const entries of [banglaA, banglaB, banglaC, banglaD, banglaE, common, authPages, distribution, donationPost, donorMobile, donorCompletion, extra, heroPhotos, homeHero, homeMobile, homeReviews, homeSlogan, loading, ngoDashboard, notificationUi, operationsA, operationsB, operationsC, rescueProgress, riderOffer, riderMobile, validation, volunteerDuty, polish, workflows, admin, dashboardConsistency, adminLogin, verificationDocuments, ngoDiscovery, rescueCoordination, adminUsers, rescueJourney, roleUi]) {
   for (const [en, bn, ...aliases] of entries) {
     for (const alias of [en, bn, ...aliases]) catalogue[normalizeUiText(alias)] = { en, bn };
   }
