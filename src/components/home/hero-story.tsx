@@ -6,17 +6,14 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { cn } from "@/lib/utils";
 import styles from "./hero-story.module.css";
+import photographs from "./hero-photos.json";
 
 export const HERO_INTERVAL_MS = 6_000;
-export const HERO_SLIDES = [
-  {src:"/images/hero/slide-1-kitchen.webp",label:"Food sharing",alt:"Volunteers packing extra meals in a community kitchen"},
-  {src:"/images/hero/slide-2-rider.webp",label:"Rider collection",alt:"A volunteer rider with a bicycle and a food delivery bag"},
-  {src:"/images/hero/slide-3-distribution.webp",label:"NGO distribution",alt:"NGO volunteers handing a packed meal to a community member"},
-] as const;
+export const HERO_SLIDES = photographs;
 
 type StoryState = {index:number;ready:boolean[];requested:boolean[];failed:boolean[];pending?:number;revision:number};
 type StoryAction = {type:"loaded"|"request"|"select"|"failed";index:number} | {type:"advance";from:number;index:number};
-const initialState:StoryState = {index:0,ready:[false,false,false],requested:[true,false,false],failed:[false,false,false],revision:0};
+const initialState:StoryState = {index:0,ready:HERO_SLIDES.map(()=>false),requested:HERO_SLIDES.map((_,i)=>i===0),failed:HERO_SLIDES.map(()=>false),revision:0};
 
 function reducer(state:StoryState,action:StoryAction):StoryState {
   const index=action.index;
@@ -67,12 +64,12 @@ export function HeroStoryProvider({children}:{children:ReactNode}) {
     observer.observe(element);
     return ()=>{observer.disconnect();entries.delete(element);};
   },[]);
-  const next=[1,2].map(offset=>(state.index+offset)%HERO_SLIDES.length).find(index=>!state.failed[index]);
+  const next=HERO_SLIDES.slice(1).map((_,i)=>(state.index+i+1)%HERO_SLIDES.length).find(index=>!state.failed[index]);
   const cycling=motionAllowed && inView && !paused && state.pending===undefined && state.ready[state.index] && next!==undefined && state.ready[next];
 
   const stepSlide=useCallback((delta:-1 | 1)=>{
     const len=HERO_SLIDES.length;
-    const target=[1,2].map(offset=>(state.index+delta*offset+len)%len).find(index=>!state.failed[index]);
+    const target=HERO_SLIDES.slice(1).map((_,i)=>(state.index+delta*(i+1)+len)%len).find(index=>!state.failed[index]);
     if(target!==undefined) dispatch({type:"select",index:target});
   },[state.index,state.failed]);
 
@@ -107,8 +104,31 @@ export function HeroStoryMedia({imageClassName}:{imageClassName?:string}) {
   const ref=useRef<HTMLDivElement>(null);
   useEffect(()=>{const element=ref.current;if(element) return register(element);},[register]);
   return <div ref={ref} className={styles.media} role="img" aria-label={tx(HERO_SLIDES[state.index].alt)} data-testid="hero-story-media" data-slide={state.index}>
-    {HERO_SLIDES.map((slide,index)=>state.requested[index] && !state.failed[index] && <Image key={slide.src} src={slide.src} alt="" aria-hidden="true" fill priority={index===0} loading={index===0 ? undefined : state.pending===index ? "eager" : "lazy"} sizes="100vw" draggable={false} className={cn(styles.image,imageClassName)} data-active={index===state.index} onLoad={()=>dispatch({type:"loaded",index})} onError={()=>dispatch({type:"failed",index})} />)}
+    {HERO_SLIDES.map((slide,index)=>state.requested[index] && !state.failed[index] && <Image key={slide.src} src={slide.src} alt="" aria-hidden="true" fill priority={index===0} loading={index===0 ? undefined : state.pending===index ? "eager" : "lazy"} sizes="(min-width: 1280px) 590px, (min-width: 1024px) 46vw, (min-width: 640px) 656px, calc(100vw - 32px)" draggable={false} style={{objectPosition:slide.position}} className={cn(styles.image,imageClassName)} data-active={index===state.index} onLoad={()=>dispatch({type:"loaded",index})} onError={()=>dispatch({type:"failed",index})} />)}
   </div>;
+}
+
+export function HeroStoryFigure({className}:{className?:string}) {
+  const tx=useUiText();
+  const {state}=useHeroStory();
+  const slide=HERO_SLIDES[state.index];
+  return <figure className={cn(styles.figure,className)} data-testid="hero-story-figure">
+    <div className={styles.photoFrame}>
+      <HeroStoryMedia />
+      <span className={styles.photoEyebrow}>{tx("Scenes of sharing in Bangladesh")}</span>
+      <span className={styles.photoNumber} aria-hidden="true">{String(state.index+1).padStart(2,"0")} / {String(HERO_SLIDES.length).padStart(2,"0")}</span>
+    </div>
+    <figcaption className={styles.caption}>
+      <p className={styles.photoTitle}>{tx(slide.label)}</p>
+      <HeroStoryControls />
+      <details className={styles.credits}>
+        <summary>{tx("Photo credits")}</summary>
+        <p><a href={slide.source} target="_blank" rel="noreferrer">{slide.title}</a> — {slide.author} · <a href={slide.licenseUrl} target="_blank" rel="noreferrer">{slide.license}</a></p>
+        <p>{tx("Resized and cropped for display.")} {tx("Illustrative photographs; not ShareBite BD operations.")}</p>
+        <a href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">{tx("All photograph credits")}</a>
+      </details>
+    </figcaption>
+  </figure>;
 }
 
 export function HeroStoryControls({className}:{className?:string}) {

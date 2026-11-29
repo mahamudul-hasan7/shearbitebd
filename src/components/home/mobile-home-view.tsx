@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { HeroVideoModal } from "./hero-video-modal";
 import { ReviewTrainMarquee } from "./review-train-marquee";
-import { HeroSloganLine, HeroStoryControls, HeroStoryMedia, useHeroStory } from "./hero-story";
+import { HeroSloganLine, HeroStoryFigure, useHeroStory } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
 import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -169,8 +169,6 @@ export function MobileHomeView() {
         onTouchStart={handleHeroTouchStart}
         onTouchEnd={handleHeroTouchEnd}
       >
-        <HeroStoryMedia imageClassName={styles.heroImage} />
-        <HeroStoryControls className={styles.heroControls} />
         <div className={styles.heroContent}>
           <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
           <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><HeroSloganLine>{tx("Nourish Every Community")}</HeroSloganLine></h1>
@@ -180,6 +178,7 @@ export function MobileHomeView() {
             <button type="button" className={styles.heroVideoButton} onClick={() => setVideoOpen(true)}><span className={styles.heroVideoBadge}><Play size={11} fill="currentColor" aria-hidden="true" /></span><span>{tx("Watch demo")}</span></button>
           </div>
         </div>
+        <HeroStoryFigure className={styles.heroFigure} />
       </section>
       <HeroVideoModal open={videoOpen} onClose={() => setVideoOpen(false)} stepsHref="#mobile-process" />
 

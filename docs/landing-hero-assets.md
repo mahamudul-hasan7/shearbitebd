@@ -1,15 +1,13 @@
-# Landing hero photographs
+# Landing page photographs and layout
 
-These photographs illustrate the sharing workflow; they are not records of real deliveries or evidence of NGO activity.
+The landing hero uses five real documentary photographs of Bangladesh, replacing the generated images. The sequence covers home cooking, a familiar meal, a Dhaka restaurant, Mejban cooking in Chattogram, and community food distribution. These are illustrative scenes, not records of ShareBite BD activity.
 
-| Slide | Project asset | Source | WebP size |
-| --- | --- | --- | --- |
-| Food sharing | `public/images/hero/food-sharing.webp` | Existing `public/images/bangladesh-food-rescue-hero.jpg`, optimized without changing the original | 126,904 bytes |
-| Rider collection | `public/images/hero/rider-collection.webp` | Existing `public/images/slides/slide5_volunteer_cyclist.jpg`, optimized without changing the original | 125,562 bytes |
-| NGO distribution | `public/images/hero/ngo-distribution.webp` | Generated with the built-in `image_gen` tool, then resized to 1600 × 900 and encoded as WebP | 111,078 bytes |
+- Runtime image metadata: `src/components/home/hero-photos.json`.
+- Originals, photographers, licenses and modification notes: [`public/images/hero/CREDITS.md`](../public/images/hero/CREDITS.md). Each photograph retains its own Creative Commons license, including ShareAlike where applicable.
+- On-page attribution: expand **Photo credits** below the active photo. The original file page and license remain linked.
+- All five optimized WebP files are served locally; there is no third-party image request at runtime. The first image has priority; remaining photographs are requested after it loads.
+- Both responsive views use `HeroStoryFigure` and one shared slideshow state. Cycling runs every six seconds while visible, supports manual navigation and pause, respects reduced motion, and skips failed images.
+- Desktop: a centered container capped at 1280px, two independent columns, and a photo frame capped at 480px tall. The workflow sits below the grid. Neither photo size nor hero height follows the full screen height.
+- Mobile: readable copy and actions first, followed by a visible photo card with the same captions and controls. Text is never laid over a faded photograph.
 
-The new distribution photograph was created with the imagegen skill in built-in tool mode. No CLI or API key was used. The source PNG remains in the generated-images directory. The website consumes only the project asset above.
-
-## Final generation prompt
-
-Use case: photorealistic-natural. Asset type: one wide landscape website hero photograph, 16:9. Primary request: an NGO distributing fresh packed meals respectfully to adult community members in Dhaka, Bangladesh. Match the established ShareBite BD photography: candid documentary realism, warm late-afternoon window light, forest-green aprons, cream walls, natural skin texture, stainless serving vessels and plain kraft food boxes. A Bangladeshi woman volunteer in a deep green apron and another adult volunteer pass a closed paper meal box to a smiling adult recipient at a clean community distribution table. Other adults quietly receive food in the background. Subjects and the handover sit near the center-right so a dark website overlay can cover the left; keep the central interaction usable in a narrow portrait crop as well. Human, dignified, hopeful, understated, realistic hands and food handling. No children, no pity imagery, no brand logos, no lettering or signs, no text, no watermark. Color and visual style should match a warm bright volunteer community kitchen photo and an olive-green volunteer cyclist photograph, without being over-saturated. A single coherent full-bleed photographic scene, no montage or collage.
+Validate with `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium node scripts/test-hero-browser.mjs` against a running production server. The script covers 320px through 3840px, Bangla/English, all five selections, next/previous wraparound, stable layout, timing, reduced motion, offscreen pause and multiple failed images.
