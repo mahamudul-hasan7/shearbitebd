@@ -90,7 +90,11 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 * **Development mode:** Double-click `run-project.bat` in the repository root.
 * **Presentation / Production demo mode:** Double-click `run-demo.bat`.
 
-The launcher automatically verifies Node.js `22+`, installs missing dependencies, initializes the local PostgreSQL cluster if needed, builds (in `--demo` mode), opens the app in your browser, and prints local and LAN URLs. Keep the terminal window open and press `Ctrl+C` to stop.
+The launcher automatically verifies Node.js `22+`, checks installed dependencies against the lockfile, installs missing/changed packages using the npm cache, initializes the local PostgreSQL cluster if needed, builds only when needed (in `--demo` mode), opens the app in your browser, and prints local and LAN URLs. Keep the terminal window open and press `Ctrl+C` to stop.
+
+The first run from a fresh ZIP still needs dependency installation, database setup and a production build. Later runs in the same folder reuse matching dependencies and the successful build. Source, public assets, build config, environment or Node.js changes trigger a rebuild; an interrupted build is never treated as ready. Startup installation skips npm audit/funding requests; use `npm audit` separately when reviewing dependencies.
+
+For frequent updates, keep one local checkout and use `git pull` after stopping the server. Each newly extracted ZIP is a separate project folder and needs its own `node_modules` and build, although npm's cache can reduce downloads. Keep your existing `.env.local` and `.local-postgres` directory when updating; they contain your local database configuration and data. Do not copy `node_modules` or `.next` between different operating systems.
 
 ### Option 2: Standard Terminal Setup (Windows / macOS / Linux)
 

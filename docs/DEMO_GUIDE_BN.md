@@ -3,7 +3,7 @@
 এই guide-এ সংরক্ষিত database record দিয়ে তিন account-এর পুরো flow দেখানো হবে।
 Admin dashboard থেকে account verification এবং operational report review করা যায়।
 
-Windows-এ `run-demo.bat` build করে presentation server চালায় এবং terminal-এ current LAN URL দেখায়।
+Windows-এ `run-demo.bat` প্রয়োজন হলে build করে presentation server চালায় এবং terminal-এ current LAN URL দেখায়। একই folder-এ code/config/environment না বদলালে পরেরবার আগের সফল build ব্যবহার করে। প্রথমবার নতুন ZIP থেকে চালালে dependency install, database setup ও build লাগবে। npm cache থাকলে download কম হতে পারে। বারবার নতুন folder না বানিয়ে একই checkout-এ `git pull` দিয়ে update করলে আগের install ও build cache রাখা যায়।
 
 ## ভাষা বেছে নেওয়া
 
