@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { CalendarClock, MapPin, Soup, Users } from "lucide-react";
@@ -21,7 +22,7 @@ export function RequestCard({ request }: { request: FoodRequest }) {
       <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><StatusBadge status={request.status} /><Badge tone={request.priority === "HIGH" || request.priority === "URGENT" ? "warning" : "neutral"}>{tx(PRIORITY_META[request.priority].label)} {" "}{tx("priority")}</Badge><Badge tone="info">{tx(REQUEST_TYPE_LABELS[request.requestType])}</Badge><Badge tone="neutral">{tx(REQUEST_TIMING_LABELS[request.neededWhen])}</Badge><span className="text-xs font-bold text-muted-500">{request.id}</span></div>
-          <h2 className="mt-3 text-xl font-black text-ink-900">{request.title}</h2>
+          <h2 className="mt-3 text-xl font-black text-ink-900">{request.title}<DemoBadge show={request.isDemo} /></h2>
           <p className="mt-1 text-sm leading-6 text-muted-600">{request.purpose} · {request.recipientType}</p>
           <div className="mt-4 grid gap-3 text-sm text-muted-600 sm:grid-cols-2 xl:grid-cols-4">
             <span className="flex items-center gap-2"><Soup className="size-4 text-brand-600" aria-hidden="true" />{request.mealsNeeded} {" "}{tx("meals")}</span>

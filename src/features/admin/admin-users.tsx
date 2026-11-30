@@ -1,4 +1,6 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
+import { isDemoAccount } from "@/lib/demo-data";
 import Link from "next/link";
 import { useState } from "react";
 import { Search, ShieldCheck, Users, ArrowUpRight } from "lucide-react";
@@ -149,7 +151,7 @@ export function AdminUsers() {
                   {query.data.items.map((user) => (
                     <tr key={user.id}>
                       <td>
-                        <strong>{user.displayName}</strong>
+                        <strong>{user.displayName}<DemoBadge show={isDemoAccount(user.email)} /></strong>
                         <small>{user.organization}</small>
                         <small>{user.email || tx("Deleted account")}</small>
                       </td>

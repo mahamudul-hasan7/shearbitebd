@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useState, type FormEvent } from "react";
@@ -36,7 +37,7 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
       {actionError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{actionError}</p>}
       {message && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-800">{message}</p>}
       {request && <>
-        <Card><CardHeader title={tx("Request progress")} description={request.id} action={<StatusBadge status={request.status} />} /><CardContent className="grid gap-5">
+        <Card><CardHeader title={tx("Request progress")} description={request.id} action={<><DemoBadge show={request.isDemo} /><StatusBadge status={request.status} /></>} /><CardContent className="grid gap-5">
           <div className="grid gap-3 sm:grid-cols-3">
             <Metric label={tx("Meals fulfilled")} value={`${request.mealsFulfilled || 0} / ${request.mealsNeeded}`} />
             <Metric label={tx("Meals reserved")} value={request.mealsReserved || 0} />

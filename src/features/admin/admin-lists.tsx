@@ -1,4 +1,6 @@
 "use client";
+import { isDemoAccount } from "@/lib/demo-data";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
@@ -191,7 +193,7 @@ export function AdminListView({
                       <td>
                         {"email" in row ? (
                           <>
-                            <strong>{row.displayName}</strong>
+                            <strong>{row.displayName}<DemoBadge show={isDemoAccount(row.email)} /></strong>
                             <small>{row.organization || row.email}</small>
                             {!row.isActive && (
                               <small>{tx("Inactive account")}</small>
@@ -199,7 +201,7 @@ export function AdminListView({
                           </>
                         ) : "donor" in row ? (
                           <>
-                            <strong>{row.title}</strong>
+                            <strong>{row.title}<DemoBadge show={row.isDemo} /></strong>
                             <small>
                               {row.donor} ·{" "}
                               {tx("{0} estimated meals", row.meals)}

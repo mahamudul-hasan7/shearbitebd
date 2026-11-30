@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { DistributionEvidence } from "@/components/donation/distribution-evidence";
 import { RefreshCw } from "lucide-react";
@@ -79,7 +80,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 <span className={styles.reference}>
                   {tx("Donation reference")} · {donation.id}
                 </span>
-                <h2>{donation.title}</h2>
+                <h2>{donation.title}<DemoBadge show={donation.isDemo} /></h2>
                 <p>
                   {tx(
                     "{0} estimated meals",

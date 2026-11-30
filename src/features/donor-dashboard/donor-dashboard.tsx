@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -234,7 +235,7 @@ export function DonorDashboard() {
                               />
                             </span>
                             <span className={styles.listCopy}>
-                              <strong>{donation.title}</strong>
+                              <strong>{donation.title}<DemoBadge show={donation.isDemo} /></strong>
                               <span>
                                 {formatDonationQuantity(donation)} ·{" "}
                                 {donation.pickup.approximateArea}

@@ -1,3 +1,4 @@
+import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { coordinates, distanceKm } from "@/lib/locations";
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
@@ -27,7 +28,7 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
     donorPhone: assigned ? donation.contactPhone : "", donorContact: assigned ? donation.contactName : "",
     ngoName: row.ngo.organizationName, ngoArea: assigned ? delivery?.addressLine || row.ngo.serviceAreas.join(", ") : row.foodRequest?.deliveryArea || row.ngo.serviceAreas.join(", "),
     ngoPhone: assigned ? row.ngo.publicPhone : "", ngoContact: assigned ? row.ngo.user.displayName : "",
-    foodType: donation.title, quantity: `${donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
+    isDemo: isDemoAccount(donation.donor.user.email), foodType: donation.title, quantity: `${donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
     expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
     distanceKm: measuredDistance, storageCondition: donation.storageCondition, dietary: donation.dietaryTypes.join(", "), specialNote: assigned ? donation.specialInstructions || undefined : undefined };
 }

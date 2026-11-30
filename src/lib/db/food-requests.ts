@@ -1,3 +1,4 @@
+import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { coordinates } from "@/lib/locations";
 import { createHash } from "node:crypto";
@@ -9,10 +10,10 @@ import { enumField, positiveNumber, donationDto, donationInclude } from "@/lib/d
 import { requestProgress, refreshRequestProgress, ACTIVE_REQUEST_CLAIMS } from "@/lib/db/request-progress";
 import { requestMatch } from "@/lib/db/request-matching";
 
-export const requestInclude = { claims: { orderBy: { createdAt: "desc" as const }, select: { id: true, donationId: true, status: true, requestMealsAllocated: true, donation: { select: { title: true } }, distributionRecord: { select: { mealsDistributed: true } } } } } satisfies Prisma.FoodRequestInclude;
+export const requestInclude = { ngo: { select: { user: { select: { email: true } } } }, claims: { orderBy: { createdAt: "desc" as const }, select: { id: true, donationId: true, status: true, requestMealsAllocated: true, donation: { select: { title: true } }, distributionRecord: { select: { mealsDistributed: true } } } } } satisfies Prisma.FoodRequestInclude;
 type RequestRow = Prisma.FoodRequestGetPayload<{ include: typeof requestInclude }>;
 export function foodRequestDto(row: RequestRow) {
-  return { id: row.id, ngoProfileId: row.ngoProfileId, title: row.title, requestType: row.requestType, priority: row.priority, priorityReason: row.priorityReason,
+  return { id: row.id, isDemo: isDemoAccount(row.ngo.user.email), ngoProfileId: row.ngoProfileId, title: row.title, requestType: row.requestType, priority: row.priority, priorityReason: row.priorityReason,
     supportingDocumentNames: [], purpose: row.purpose, recipientType: row.recipientType, categories: row.categories, dietaryTypes: row.dietaryTypes, specificPreferences: row.specificPreferences,
     allergensOrRestrictions: row.allergensOrRestrictions, peopleToServe: row.peopleToServe, mealsNeeded: row.mealsNeeded, neededWhen: row.neededWhen, neededBy: row.neededBy,
     preferredTimeSlot: row.preferredTimeSlot, deliveryAddressId: row.deliveryAddressId, locationType: row.locationType,

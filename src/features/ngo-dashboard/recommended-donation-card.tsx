@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { CheckCircle2, HandHeart, MapPin, PackageOpen } from "lucide-react";
 import { LiveIcon } from "@/components/motion/live-icon";
@@ -58,7 +59,7 @@ export function RecommendedDonationCard({
           </Badge>
           <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />
         </div>
-        <h3>{donation.title}</h3>
+        <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
         <p className={styles.recommendDescription}>{donation.description}</p>
         <div className={styles.foodFacts}>
           <span>

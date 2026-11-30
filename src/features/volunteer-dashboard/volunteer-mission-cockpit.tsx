@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
@@ -357,7 +358,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               >
                 <div className={styles.panelHeader}>
                   <div>
-                    <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}</p>
+                    <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
                     <h2>
                       {tx(
                         model.action === "PICKUP_CODE"

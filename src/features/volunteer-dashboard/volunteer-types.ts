@@ -10,6 +10,7 @@ export type MissionStage =
 export type DutyStatus = "online" | "offline";
 
 export interface AvailableDispatch {
+  isDemo?: boolean;
   id: string;
   claimId?: string;
   donationId?: string;
@@ -36,6 +37,7 @@ export interface AvailableDispatch {
 }
 
 export interface VolunteerMission {
+  isDemo?: boolean;
   volunteerProfileId?: string;
   pickupWindowStart?: string;
   pickupWindowEnd?: string;
@@ -102,6 +104,7 @@ export interface VolunteerSquadProfile {
 }
 
 export interface CompletedMissionRecord {
+  isDemo?: boolean;
   id: string;
   missionNumber: string;
   date: string;

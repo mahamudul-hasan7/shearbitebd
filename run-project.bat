@@ -33,6 +33,7 @@ call npm ci --prefer-offline --no-audit --no-fund
 if errorlevel 1 goto fail
 
 :dependencies_ready
+if /i "%~1"=="--prepare-demo" goto prepare_demo
 
 node scripts/database-setup-state.mjs check
 if errorlevel 1 goto setup
@@ -71,6 +72,17 @@ echo [*] Reusing the unchanged production build. No rebuild needed.
 :demo_launch
 node scripts/start-and-open.mjs --demo
 if errorlevel 1 goto fail
+exit /b 0
+
+:prepare_demo
+if /i "%~2"=="--reset" (
+    call npm run demo:reset
+) else (
+    call npm run demo:prepare
+)
+if errorlevel 1 goto fail
+echo [*] Demo data is ready. Start run-demo.bat for the presentation.
+pause
 exit /b 0
 
 :fail

@@ -48,6 +48,7 @@ export interface ArchiveRowCardProps {
   number: number;
   tone: ArchiveRowTone;
   title: string;
+  titleBadge?: ReactNode;
   statusBadge: ReactNode;
   referenceCode?: string;
   metaItems: ReactNode;
@@ -64,6 +65,7 @@ export function ArchiveRowCard({
   number,
   tone,
   title,
+  titleBadge,
   statusBadge,
   referenceCode,
   metaItems,
@@ -101,6 +103,7 @@ export function ArchiveRowCard({
               <h3 className="truncate text-sm sm:text-[15px] font-extrabold tracking-tight text-slate-900">
                 {title}
               </h3>
+              {titleBadge}
               {statusBadge}
               {referenceCode && (
                 <span className="rounded-md border border-slate-200/80 bg-white/75 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-500">

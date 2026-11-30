@@ -1,3 +1,4 @@
+import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
 import { requestAddress } from "@/lib/db/locations";
@@ -34,7 +35,7 @@ export function claimDto(row: DonationRow["claims"][number]): Claim {
 
 export function donationDto(row: DonationRow, user: AuthAccount) {
   const value = {
-    id: row.id, donorProfileId: row.donorProfileId, preferredNgoProfileId: row.preferredNgoProfileId ?? undefined,
+    id: row.id, isDemo: isDemoAccount(row.donor.user.email), donorProfileId: row.donorProfileId, preferredNgoProfileId: row.preferredNgoProfileId ?? undefined,
     title: row.title, description: row.description, category: row.category, dietaryTypes: row.dietaryTypes,
     quantity: { value: row.quantityValue, unit: row.quantityUnit, estimatedMeals: row.estimatedMeals },
     preparationTime: row.preparationTime, safePickupDeadline: row.safePickupDeadline,

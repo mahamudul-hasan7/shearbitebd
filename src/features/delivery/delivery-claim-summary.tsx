@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import type { ReactNode } from "react";
 import { Building2, PackageOpen, Truck } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -23,7 +24,7 @@ export function DeliveryClaimSummary({
       <CardHeader
         title={details.donation.title}
         description={tx("Claim {0}", details.claim.id)}
-        action={<StatusBadge status={details.claim.status} />}
+        action={<><DemoBadge show={details.donation.isDemo} /><StatusBadge status={details.claim.status} /></>}
       />
       <CardContent className="grid gap-3 sm:grid-cols-3">
         <SummaryItem

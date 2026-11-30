@@ -1,3 +1,4 @@
+import { DEMO_EMAILS, isDemoAccount } from "@/lib/demo-data";
 import { Prisma, type VerificationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError, textField } from "@/lib/api";
@@ -137,7 +138,7 @@ const rescueSelect = {
       donor: {
         select: {
           organizationName: true,
-          user: { select: { displayName: true } },
+          user: { select: { displayName: true, email: true } },
         },
       },
     },
@@ -158,6 +159,7 @@ function rescueDto(
     routeStage: row.routeStage,
     createdAt: row.createdAt.toISOString(),
     title: row.donation.title,
+    isDemo: isDemoAccount(row.donation.donor.user.email),
     meals: row.donation.estimatedMeals,
     deadline: row.donation.safePickupDeadline.toISOString(),
     distributionBlocked: Boolean(row.deliveryReceipt?.distributionBlocked),
@@ -982,7 +984,9 @@ export async function adminOverview() {
       ]
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 5);
+      const demoRecords = await tx.donation.count({ where: { donor: { user: { email: { in: [...DEMO_EMAILS] } } } } });
       return {
+        demoRecords,
         pendingAccounts,
         openRescues,
         openReports,

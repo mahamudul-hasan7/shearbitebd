@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { ChevronDown, RefreshCw, ShieldCheck } from "lucide-react";
@@ -99,7 +100,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                 <span className={styles.reference}>
                   {tx("Claim reference")} · {claim.id}
                 </span>
-                <h2>{details.donation.title}</h2>
+                <h2>{details.donation.title}<DemoBadge show={details.donation.isDemo} /></h2>
                 <p>{details.donorOrganization}</p>
               </div>
             </div>
