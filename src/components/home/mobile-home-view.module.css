@@ -12,8 +12,9 @@
   .language button { min-height:44px; min-width:44px; padding-inline:8px; }
   .menuButton { display:grid; width:44px; height:44px; flex-shrink:0; place-items:center; border:1px solid #dfe7e0; border-radius:11px; background:#fff; color:#244b37; }
 
-  .hero { position:relative; display:grid; gap:26px; padding:30px var(--home-gutter) 32px; background:linear-gradient(135deg,#f1faf6,#e6f3ec); color:#022c22; }
-  .heroFigure { width:100%; max-width:656px; margin-inline:auto; }
+  .hero { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; min-height:540px; padding:195px var(--home-gutter) 32px; background:#effaf5; color:#022c22; }
+  .hero::after { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(180deg, rgba(242,250,246,0) 0%, rgba(242,250,246,0.18) 32%, rgba(242,250,246,0.88) 54%, #f1faf6 74%, #f3f7f4 100%); }
+  .heroImage { z-index:0; object-fit:cover; object-position:75% 15%; }
   .heroContent { position:relative; z-index:2; width:100%; max-width:656px; margin-inline:auto; animation:arrive 400ms ease-out both; }
   .eyebrow { display:inline-flex; align-items:center; gap:7px; margin:0 0 14px; padding:5px 12px; border:1px solid #a7f3d0; border-radius:999px; background:rgba(236,253,245,0.92); color:#065f46; font-size:12px; font-weight:600; line-height:1.5; backdrop-filter:blur(6px); }
   .hero h1 { margin:0; font-family:var(--font-heading); font-size:clamp(26px,7vw,39px); font-weight:800; line-height:1.25; letter-spacing:-.02em; color:#022c22; }
@@ -29,6 +30,7 @@
   .heroAction > svg { flex-shrink:0; }
   .heroAction:hover { background:#047857; }
   .heroAction:active,.heroVideoButton:active,.role:active { transform:translateY(1px); }
+  .heroControls { display:flex; flex-direction:column; align-items:flex-end; gap:5px; position:absolute; z-index:3; top:14px; right:var(--home-gutter); bottom:auto; }
 
   .section { max-width:700px; margin-inline:auto; padding:31px var(--home-gutter); }
   .section h2 { margin:0; font-family:var(--font-heading); font-size:24px; font-weight:600; line-height:1.5; letter-spacing:-.015em; }
@@ -97,7 +99,8 @@
   .root a:focus-visible,.root button:focus-visible,.root summary:focus-visible { outline:3px solid #51b68b; outline-offset:3px; }
 }
 @media(min-width:640px) and (max-width:1023px) {
-  .hero { padding-block:38px; }
+  .hero { min-height:490px; padding-bottom:33px; }
+  .heroImage { object-position:50% 35%; }
   .hero h1 { font-size:42px; }
   .intro { max-width:44ch; }
 }
@@ -109,7 +112,7 @@
   .brand > span:first-child { width:31px; height:31px; }
   .brand > span:nth-child(2) > span:first-child { font-size:16px; }
   .language button { padding-inline:6px; }
-  .hero { padding-block:26px; }
+  .hero { min-height:458px; padding-bottom:25px; }
   .intro { font-size:13px; }
   .role { padding-inline:5px; }
   .role strong { font-size:13px; }
