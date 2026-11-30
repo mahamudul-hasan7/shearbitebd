@@ -25,11 +25,14 @@ if errorlevel 1 (
     goto fail
 )
 
-if not exist "node_modules\.package-lock.json" (
-    echo [*] Installing dependencies...
-    call npm ci
-    if errorlevel 1 goto fail
-)
+echo [*] Checking installed dependencies...
+node scripts/launcher-state.mjs dependencies check
+if not errorlevel 1 goto dependencies_ready
+echo [*] Installing locked dependencies. Reusing the npm cache where possible...
+call npm ci --prefer-offline --no-audit --no-fund
+if errorlevel 1 goto fail
+
+:dependencies_ready
 
 node scripts/database-setup-state.mjs check
 if errorlevel 1 goto setup
@@ -49,9 +52,23 @@ if errorlevel 1 goto fail
 exit /b 0
 
 :demo
+node scripts/setup-pdf-worker.mjs
+if errorlevel 1 goto fail
+node scripts/launcher-state.mjs build check
+if not errorlevel 1 goto demo_cached
+node scripts/launcher-state.mjs build prepare
+if errorlevel 1 goto fail
 echo [*] Building ShareBite BD for the presentation. Please wait...
 call npm run build
 if errorlevel 1 goto fail
+node scripts/launcher-state.mjs build mark
+if errorlevel 1 goto fail
+goto demo_launch
+
+:demo_cached
+echo [*] Reusing the unchanged production build. No rebuild needed.
+
+:demo_launch
 node scripts/start-and-open.mjs --demo
 if errorlevel 1 goto fail
 exit /b 0
