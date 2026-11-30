@@ -4,10 +4,10 @@ The landing hero uses five real documentary photographs of Bangladesh, replacing
 
 - Runtime image metadata: `src/components/home/hero-photos.json`.
 - Originals, photographers, licenses and modification notes: [`public/images/hero/CREDITS.md`](../public/images/hero/CREDITS.md). Each photograph retains its own Creative Commons license, including ShareAlike where applicable.
-- On-page attribution: expand **Photo credits** below the active photo. The original file page and license remain linked.
+- On-page attribution: the small **Photo credits** link beside the slideshow controls opens the complete attribution document, including all original file pages, photographers and licenses.
 - All five optimized WebP files are served locally; there is no third-party image request at runtime. The first image has priority; remaining photographs are requested after it loads.
-- Both responsive views use `HeroStoryFigure` and one shared slideshow state. Cycling runs every six seconds while visible, supports manual navigation and pause, respects reduced motion, and skips failed images.
-- Desktop: a centered container capped at 1280px, two independent columns, and a photo frame capped at 480px tall. The workflow sits below the grid. Neither photo size nor hero height follows the full screen height.
-- Mobile: readable copy and actions first, followed by a visible photo card with the same captions and controls. Text is never laid over a faded photograph.
+- Both responsive views retain the original background photograph layout and use one shared slideshow state. Cycling runs every six seconds while visible, supports manual navigation and pause, respects reduced motion, and skips failed images.
+- Desktop: the original blended background, typography, actions, highlights and workflow dock are restored. Only the background width is capped at 1600px and the minimum hero height at 780px to prevent oversized backgrounds on large displays. An edge blend above 1600px keeps the background continuous. Headlines may wrap instead of overflowing at narrower desktop widths.
+- Mobile: the original full background, bottom gradient, copy placement and top-right slideshow controls are restored. There is no separate photo card. Individual photograph opacity remains controlled by slideshow state.
 
 Validate with `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium node scripts/test-hero-browser.mjs` against a running production server. The script covers 320px through 3840px, Bangla/English, all five selections, next/previous wraparound, stable layout, timing, reduced motion, offscreen pause and multiple failed images.

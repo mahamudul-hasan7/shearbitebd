@@ -104,31 +104,13 @@ export function HeroStoryMedia({imageClassName}:{imageClassName?:string}) {
   const ref=useRef<HTMLDivElement>(null);
   useEffect(()=>{const element=ref.current;if(element) return register(element);},[register]);
   return <div ref={ref} className={styles.media} role="img" aria-label={tx(HERO_SLIDES[state.index].alt)} data-testid="hero-story-media" data-slide={state.index}>
-    {HERO_SLIDES.map((slide,index)=>state.requested[index] && !state.failed[index] && <Image key={slide.src} src={slide.src} alt="" aria-hidden="true" fill priority={index===0} loading={index===0 ? undefined : state.pending===index ? "eager" : "lazy"} sizes="(min-width: 1280px) 590px, (min-width: 1024px) 46vw, (min-width: 640px) 656px, calc(100vw - 32px)" draggable={false} style={{objectPosition:slide.position}} className={cn(styles.image,imageClassName)} data-active={index===state.index} onLoad={()=>dispatch({type:"loaded",index})} onError={()=>dispatch({type:"failed",index})} />)}
+    {HERO_SLIDES.map((slide,index)=>state.requested[index] && !state.failed[index] && <Image key={slide.src} src={slide.src} alt="" aria-hidden="true" fill priority={index===0} loading={index===0 ? undefined : state.pending===index ? "eager" : "lazy"} sizes="(min-width: 1600px) 1600px, 100vw" draggable={false} style={{objectPosition:slide.position}} className={cn(styles.image,imageClassName)} data-active={index===state.index} onLoad={()=>dispatch({type:"loaded",index})} onError={()=>dispatch({type:"failed",index})} />)}
   </div>;
 }
 
-export function HeroStoryFigure({className}:{className?:string}) {
+export function HeroPhotoCredits() {
   const tx=useUiText();
-  const {state}=useHeroStory();
-  const slide=HERO_SLIDES[state.index];
-  return <figure className={cn(styles.figure,className)} data-testid="hero-story-figure">
-    <div className={styles.photoFrame}>
-      <HeroStoryMedia />
-      <span className={styles.photoEyebrow}>{tx("Scenes of sharing in Bangladesh")}</span>
-      <span className={styles.photoNumber} aria-hidden="true">{String(state.index+1).padStart(2,"0")} / {String(HERO_SLIDES.length).padStart(2,"0")}</span>
-    </div>
-    <figcaption className={styles.caption}>
-      <p className={styles.photoTitle}>{tx(slide.label)}</p>
-      <HeroStoryControls />
-      <details className={styles.credits}>
-        <summary>{tx("Photo credits")}</summary>
-        <p><a href={slide.source} target="_blank" rel="noreferrer">{slide.title}</a> — {slide.author} · <a href={slide.licenseUrl} target="_blank" rel="noreferrer">{slide.license}</a></p>
-        <p>{tx("Resized and cropped for display.")} {tx("Illustrative photographs; not ShareBite BD operations.")}</p>
-        <a href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">{tx("All photograph credits")}</a>
-      </details>
-    </figcaption>
-  </figure>;
+  return <a className={styles.creditLink} href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">{tx("Photo credits")}</a>;
 }
 
 export function HeroStoryControls({className}:{className?:string}) {

@@ -35,18 +35,18 @@ try {
     await page.evaluate(()=>document.fonts.ready);
     await pause().click();
     await dots.nth(0).click();await waitIndex(page,selector,0);
-    const headingBox=await hero.locator("h1").boundingBox(),action=hero.locator('a[href]').first(),actionBox=await action.boundingBox(),figureBox=await hero.getByTestId("hero-story-figure").boundingBox();
+    const headingBox=await hero.locator("h1").boundingBox(),action=hero.locator('a[href]').first(),actionBox=await action.boundingBox(),mediaBox=await media.boundingBox();
     // Every photograph must be selectable, correctly described, and layout-stable.
     for(let index=0;index<slides.length;index++) {
       await dots.nth(index).click();await waitIndex(page,selector,index);await loaded(page,selector);
       assert.equal(await dots.nth(index).getAttribute("aria-pressed"),"true");
       assert.equal(await media.getAttribute("aria-label"),uiLabel(slides[index].alt,language));
       assert.equal(await slogan.getAttribute("data-slide"),String(index));
-      const nextHeading=await hero.locator("h1").boundingBox(),nextAction=await action.boundingBox(),nextFigure=await hero.getByTestId("hero-story-figure").boundingBox();
+      const nextHeading=await hero.locator("h1").boundingBox(),nextAction=await action.boundingBox(),nextMedia=await media.boundingBox();
       for(const key of ["x","y","width","height"]) {
         assert.ok(Math.abs(nextHeading[key]-headingBox[key])<=1,`Heading moved at ${width}: ${key}`);
         assert.ok(Math.abs(nextAction[key]-actionBox[key])<=1,`Actions moved at ${width}: ${key}`);
-        assert.ok(Math.abs(nextFigure[key]-figureBox[key])<=1,`Photo card moved at ${width}: ${key}`);
+        assert.ok(Math.abs(nextMedia[key]-mediaBox[key])<=1,`Photo background moved at ${width}: ${key}`);
       }
     }
     await controls.getByRole("button",{name:uiLabel("Next photo",language),exact:true}).click();await waitIndex(page,selector,0);
@@ -64,18 +64,23 @@ try {
     await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Horizontal overflow at ${width}`);
     const boxes=await controls.getByRole("button").evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().toJSON()));
-    assert.ok(boxes.every(box=>box.x>=0 && box.x+box.width<=width && box.height>=44));
+    assert.ok(boxes.every(box=>box.x>=0 && box.x+box.width<=width && box.height>=32));
+    assert.equal(await hero.locator("figure").count(),0,"Keep the original background layout without a photo card");
+    const heroBox=await hero.boundingBox();
+    assert.ok(Math.abs(mediaBox.height-heroBox.height)<2,"Photo should fill the original hero background");
+    assert.ok(Math.abs(mediaBox.y-heroBox.y)<2,"Background and hero should start together");
     if(width>=1024) {
-      const photoBox=await media.boundingBox(),dock=await hero.getByTestId("hero-workflow").boundingBox();
-      assert.ok(photoBox.x>=headingBox.x+headingBox.width+20,"Copy and image need separate columns");
-      assert.ok(photoBox.width<=610 && photoBox.height<=481,"Large displays must not enlarge the photograph indefinitely");
-      assert.ok(figureBox.y+figureBox.height<dock.y,"Workflow must sit below the photo card");
-      assert.ok((await hero.boundingBox()).height<950,"Hero height must be bounded on large displays");
+      const backdrop=await hero.getByTestId("hero-backdrop").boundingBox(),dock=await hero.getByTestId("hero-workflow").boundingBox();
+      assert.ok(backdrop.width<=1600,"Cap background width on ultrawide displays");
+      assert.ok(Math.abs(backdrop.x-(width-backdrop.width)/2)<2,"Background remains centered");
+      assert.ok(actionBox.y+actionBox.height<dock.y,"Workflow remains below the original copy and actions");
+      assert.ok(heroBox.height<900,"Hero height must stay bounded on large displays");
+      if(width>=1600) assert.ok(heroBox.height<=781,"Large monitors must not stretch the hero to viewport height");
     }
-    // Attribution is available without leaving the landing page.
-    await hero.locator("summary").click();
-    assert.equal(await hero.locator(`a[href="${slides[0].licenseUrl}"]`).isVisible(),true);
-    await hero.locator("summary").click();
+    const creditLink=hero.getByRole("link",{name:uiLabel("Photo credits",language),exact:true});
+    assert.equal(await creditLink.isVisible(),true);
+    assert.equal(await creditLink.getAttribute("href"),"/images/hero/CREDITS.md");
+    assert.equal(await creditLink.getAttribute("target"),"_blank");
     await hero.screenshot({path:`${artifacts}/hero-${width}-${language}.png`});
     await page.clock.install();await page.clock.fastForward(12_100);
     assert.equal(await media.getAttribute("data-slide"),"0","Explicit pause stops the timer");
@@ -90,6 +95,7 @@ try {
     assert.equal(await media.getAttribute("data-slide"),"0");
     assert.equal(await slogan.evaluate(el=>el.getAnimations({subtree:true}).length),0);
     assert.equal(await media.locator('img[data-active="true"]').evaluate(el=>getComputedStyle(el).transitionDuration),"0s");
+    assert.ok(await media.locator('img[data-active="false"]').evaluateAll(images=>images.every(img=>getComputedStyle(img).opacity==="0")),"Inactive backgrounds must stay hidden");
     assert.deepEqual(errors,[]);
     results.push({width,height,language,passed:true});await context.close();
     console.log(`Passed ${width} × ${height} ${language}`);
@@ -108,6 +114,12 @@ try {
     } else assert.notEqual(await media.getAttribute("data-slide"),"0","An initial failed photo must recover");
     assert.equal(await media.locator('img[data-active="true"]').evaluate(img=>img.complete&&img.naturalWidth>0),true);
     assert.equal(await dots.count(),5);await context.close();
+  }
+  const creditsResponse=await (await browser.newContext({baseURL:base})).request.get("/images/hero/CREDITS.md");
+  assert.equal(creditsResponse.status(),200);
+  const credits=await creditsResponse.text();
+  for(const slide of slides) {
+    assert.ok(credits.includes(slide.source) && credits.includes(slide.author) && credits.includes(slide.licenseUrl),`Missing attribution for ${slide.src}`);
   }
   const assetSizes=await Promise.all(slides.map(async slide=>({name:slide.src,bytes:(await stat(`public${slide.src}`)).size})));
   assert.ok(assetSizes.reduce((total,asset)=>total+asset.bytes,0)<1_500_000,"Five locally hosted photographs should stay below 1.5 MB combined");

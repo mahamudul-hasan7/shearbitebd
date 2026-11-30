@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import {
   HeroSloganLine,
-  HeroStoryFigure,
+  HeroStoryControls,
+  HeroPhotoCredits,
+  HeroStoryMedia,
   useHeroStory,
 } from "@/components/home/hero-story";
 import { HeroVideoModal } from "@/components/home/hero-video-modal";
@@ -29,7 +31,6 @@ import homeSloganStyles from "@/components/home/home-slogan.module.css";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import styles from "./desktop-hero.module.css";
 
 const HERO_HIGHLIGHTS = [
   {
@@ -108,19 +109,41 @@ export function DesktopHero({
       id="hero"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className={styles.hero}
+      className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
     >
-      <div className={styles.container}>
-        <div className={styles.grid}>
-          <div className={styles.copy}>
+      {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
+      <div className="pointer-events-none absolute inset-0 z-0 mx-auto max-w-[1600px] select-none" data-testid="hero-backdrop">
+        <HeroStoryMedia imageClassName="object-cover object-right" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, #f2faf6 0%, #f2faf6f5 38%, rgba(242, 250, 246, 0.72) 48%, rgba(242, 250, 246, 0.08) 58%, transparent 66%)",
+          }}
+        />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_88%,#f1faf6_100%)] min-[1601px]:block" />
+        <div
+          className="absolute inset-x-0 bottom-0 h-32"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(242,250,246,0) 0%, rgba(242,250,246,0.92) 82%, #f1faf6 100%)",
+          }}
+        />
+      </div>
+
+      {/* Main Hero Container (Fills Viewport Gracefully) */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 sm:px-6 lg:px-8">
+        <div className="grid flex-1 items-center gap-8 py-2 lg:grid-cols-12 lg:gap-4 lg:py-4">
+          {/* Left Typography Column */}
+          <div className="max-w-[780px] lg:col-span-8">
             {/* Mint Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-[0_2px_10px_-4px_rgba(16,185,129,0.22)] backdrop-blur-sm">
               <Sparkles className="size-3.5 text-emerald-600" aria-hidden="true" />
               <span>{tx("Smart Food Rescue Network · Bangladesh")}</span>
             </div>
 
-            {/* Headline wraps within its own column. */}
-            <h1 className={cn(homeSloganStyles.slogan, styles.headline, "mt-5")}>
+            {/* Clean Single-Line Top Headline + Typing Animated Emerald Highlight Line */}
+            <h1 className={cn(homeSloganStyles.slogan, "mt-5")}>
               <span>
                 {tx("Share Extra Food, Stop Waste.")}
               </span>
@@ -184,10 +207,14 @@ export function DesktopHero({
             </div>
           </div>
 
-          <HeroStoryFigure />
+          {/* Right Open Photography Zone + Slide Controls */}
+          <div className="flex flex-col items-end justify-end gap-1.5 lg:col-span-4 lg:self-end lg:pb-2">
+            <HeroStoryControls className="shadow-md" />
+            <HeroPhotoCredits />
+          </div>
         </div>
 
-        {/* Workflow stays below both hero columns. */}
+        {/* Bottom White Frosted Floating 4-Step Dock */}
         <div data-testid="hero-workflow" className="relative z-20 mt-8 rounded-[22px] border border-white/95 bg-white/95 p-5 shadow-[0_22px_55px_-16px_rgba(2,44,34,0.14)] backdrop-blur-md sm:mt-10 sm:px-6 sm:py-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-6">
             <div className="shrink-0 lg:w-52 lg:border-r lg:border-emerald-100 lg:pr-5">
