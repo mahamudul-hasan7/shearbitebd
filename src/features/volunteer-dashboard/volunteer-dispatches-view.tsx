@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -45,7 +46,7 @@ export function VolunteerDispatchesView() {
       {activeMission && activeMission.currentStage !== "completed" && <Card><CardHeader title={tx("Your assigned mission")} description={activeMission.foodTitle} /><CardContent><ButtonLink href={ROUTES.volunteer.mission(activeMission.id)}>{tx("Continue mission")}</ButtonLink></CardContent></Card>}
       {!loading && !dispatches.length && <p className="liquid-glass-card rounded-2xl border-dashed p-8 text-center">{tx("এখন কোনো available dispatch নেই। NGO claim করলে এখানে দেখা যাবে।")}</p>}
       <div className="grid gap-5 sm:grid-cols-2">
-        {dispatches.map((dispatch) => <Card key={dispatch.id} data-dispatch-id={dispatch.id}><CardHeader title={dispatch.foodType} description={dispatch.donorName} /><CardContent className="grid gap-4">
+        {dispatches.map((dispatch) => <Card key={dispatch.id} data-dispatch-id={dispatch.id}><CardHeader title={dispatch.foodType} action={<DemoBadge show={dispatch.isDemo} />} description={dispatch.donorName} /><CardContent className="grid gap-4">
           <p className="font-semibold">{localizeQuantityText(dispatch.quantity)} · {dispatch.servings.toLocaleString(getUiLocale())} {tx("declared meals")}</p>
           <p className="text-sm">{tx("Pickup:")}{" "}{dispatch.donorArea}<br />{tx("Deliver to:")}{" "}{dispatch.ngoName} · {dispatch.ngoArea}</p>
           <p className="text-sm">{tx("Safe deadline remaining:")}{" "}{formatDurationMinutes(dispatch.expiresInMins)}</p>

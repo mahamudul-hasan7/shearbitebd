@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { Navigation } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -14,7 +15,7 @@ export function RiderMissionFocus({ mission, stale, expired, onDismiss }: { miss
   const model = rescueNextStep({ role: "volunteer", status: mission.claimStatus || "ASSIGNED", routeStage: mission.currentStage, expired });
   return <Card id="active-mission" data-testid="rider-mission-focus" className={styles.focus}>
     <span className="text-xs font-semibold text-[var(--role-ink)]">{tx(model.title)}</span>
-    <h2 title={mission.foodTitle}>{mission.foodTitle}</h2>
+    <h2 title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
     <p className={styles.route}>{mission.donorName} → {mission.ngoName}</p>
     {stale && <p role="status">{tx("Updates are paused. Refresh before continuing.")}</p>}
     <ButtonLink href={mission.currentStage === "completed" ? ROUTES.volunteer.history : ROUTES.volunteer.mission(mission.id)} leftIcon={<Navigation size={16} />}>

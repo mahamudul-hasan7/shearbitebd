@@ -39,7 +39,7 @@ export async function photoFormData(request: Request) {
   } catch { throw new ApiError(400, "The photo upload could not be read."); }
 }
 
-async function normalizePhoto(file: File) {
+export async function normalizePhoto(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new ApiError(415, "Choose JPEG, PNG or WebP photos.");
   if (!file.size || file.size > MAX_PHOTO_BYTES) throw new ApiError(413, "Each photo must be between 1 byte and 5 MB.");
   try {

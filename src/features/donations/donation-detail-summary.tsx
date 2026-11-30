@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -257,7 +258,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                       </span>
                     </div>
                     <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
-                      {donation.title}
+                      {donation.title}<DemoBadge show={donation.isDemo} />
                     </h1>
                   </div>
                 </div>

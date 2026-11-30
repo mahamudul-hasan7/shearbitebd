@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBadge } from "@/components/ui/demo-badge";
 import Image from "next/image";
 import { useState } from "react";
 import {
@@ -135,7 +136,7 @@ export function DonorDonationArchiveList({ donations }: { donations: DonationVie
               number={index + 1}
               tone={tone}
               title={donation.title}
-              statusBadge={donationOutcomeBadge(donation.status, tx)}
+              statusBadge={<>{donationOutcomeBadge(donation.status, tx)}<DemoBadge show={donation.isDemo} /></>}
               referenceCode={tx("Reference #{0}", donation.id.slice(-6).toUpperCase())}
               metaItems={
                 <>
@@ -171,7 +172,7 @@ export function DonorDonationArchiveList({ donations }: { donations: DonationVie
             #{selected?.number.toLocaleString(locale)}
           </span>
         }
-        badge={activeDialogDonation ? donationOutcomeBadge(activeDialogDonation.status, tx, true) : null}
+        badge={activeDialogDonation ? <>{donationOutcomeBadge(activeDialogDonation.status, tx, true)}<DemoBadge show={activeDialogDonation.isDemo} /></> : null}
         eyebrow={
           activeDialogDonation ? (
             <span className="font-mono">

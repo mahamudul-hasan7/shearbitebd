@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { ArrowRight, Clock3, MapPin, PackageCheck } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -54,7 +55,7 @@ export function ActiveClaimOverview({ items }: { items: NGOActiveClaim[] }) {
                 <div className={styles.claimTop}>
                   <StatusBadge status={claim.status} />
                 </div>
-                <h3>{donation.title}</h3>
+                <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
                 <p className={styles.area}>
                   <MapPin size={14} aria-hidden="true" />
                   {donation.pickup.approximateArea}

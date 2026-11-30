@@ -60,7 +60,9 @@
     "test:verification:browser": "node scripts/test-verification-browser.mjs",
     "test:discovery:browser": "node scripts/test-discovery-browser.mjs",
     "test:journey:browser": "node scripts/test-journey-browser.mjs",
-    "test:coordination:browser": "node scripts/test-coordination-browser.mjs"
+    "test:coordination:browser": "node scripts/test-coordination-browser.mjs",
+    "demo:prepare": "node scripts/prepare-demo.mjs",
+    "demo:reset": "node scripts/prepare-demo.mjs --reset"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",

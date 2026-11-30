@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -40,7 +41,7 @@ export function ActiveDonationCard({ donation }: { donation: DonationView }) {
         </div>
         <div className={styles.activeCopy}>
           <StatusBadge status={donation.status} />
-          <h3>{donation.title}</h3>
+          <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
           <p>
             {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}
           </p>

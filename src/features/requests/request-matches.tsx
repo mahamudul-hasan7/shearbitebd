@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useCallback, useEffect, useState } from "react";
@@ -44,7 +45,7 @@ export function RequestMatches({ requestId }: { requestId: string }) {
     {loading && <p>{tx("Finding matching food…")}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">{tx(error)}</p>}
     {!loading && !matches.length && <p className="rounded-2xl border border-dashed border-slate-300 p-5">{tx("এখন reserve করার মতো উপযুক্ত donation নেই, অথবা প্রয়োজনীয় meals ইতিমধ্যে reserved/fulfilled হয়েছে।")}</p>}
-    <div className="grid gap-4 md:grid-cols-2">{matches.map((item) => <Card key={item.donation.id}><CardHeader title={item.donation.title} description={item.donation.pickup.approximateArea} /><CardContent className="grid gap-4">
+    <div className="grid gap-4 md:grid-cols-2">{matches.map((item) => <Card key={item.donation.id}><CardHeader title={item.donation.title} action={<DemoBadge show={item.donation.isDemo} />} description={item.donation.pickup.approximateArea} /><CardContent className="grid gap-4">
       <p>{item.donation.quantity.value} {tx(item.donation.quantity.unit.toLowerCase())} · {item.donation.quantity.estimatedMeals} {" "}{tx("declared meals")}</p>
       <p className="text-sm">{tx("Rule match score:")}{" "}{item.score}/100 · {item.mealsToAllocate} {" "}{tx("meals allocated to this request")}</p>
       <p className="text-xs text-muted-600">{tx("পুরো donation-টি claim হবে। Request-এর প্রয়োজনের অতিরিক্ত খাবার থাকলে সেটিও নিতে হবে; actual distribution আলাদাভাবে record হবে।")}</p>

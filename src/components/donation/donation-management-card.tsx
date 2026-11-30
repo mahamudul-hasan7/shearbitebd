@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -213,7 +214,7 @@ export function DonationManagementCard({ donation }: { donation: DonationView })
                   {tx(FOOD_CATEGORY_LABELS[donation.category])}
                 </span>
                 <h3 className="mt-1.5 text-lg sm:text-xl font-black text-slate-900 group-hover:text-emerald-700 transition-colors font-heading leading-snug">
-                  {donation.title}
+                  {donation.title}<DemoBadge show={donation.isDemo} />
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 font-normal">
                   {donation.description}

@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -172,6 +173,7 @@ export function AdminOverviewView() {
       )}
       {data && (
         <>
+          {data.demoRecords > 0 && <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-amber-900"><DemoBadge show />{tx("These totals include demonstration records, not only real activity.")}</p>}
           <div className={s.metrics}>
             {metrics.map(
               ({ label, value, note, href, tone, icon: Icon }) => (
@@ -409,7 +411,7 @@ export function AdminOverviewView() {
                         onClick={() => setRescue(r)}
                       >
                         <span className={s.rowText}>
-                          <strong>{r.title}</strong>
+                          <strong>{r.title}<DemoBadge show={r.isDemo} /></strong>
                           <small>
                             {r.donor} → {r.ngo} · {tx("{0} meals", r.meals)} ·{" "}
                             {contextNote}

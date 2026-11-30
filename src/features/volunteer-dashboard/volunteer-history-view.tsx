@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -192,6 +193,7 @@ export function VolunteerHistoryView() {
                   number={index + 1}
                   tone={tone}
                   title={item.foodTitle}
+                  titleBadge={<DemoBadge show={item.isDemo} />}
                   referenceCode={shortRef}
                   statusBadge={
                     isCancelled ? (
@@ -302,7 +304,7 @@ export function VolunteerHistoryView() {
                 title={item.foodTitle}
                 leading={
                   <span className="font-black text-sm tabular-nums">
-                    #{number.toLocaleString(getUiLocale())}
+                    #{number.toLocaleString(getUiLocale())}<DemoBadge show={item.isDemo} />
                   </span>
                 }
                 badge={

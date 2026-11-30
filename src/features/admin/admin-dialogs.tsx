@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { createRequestId } from "@/lib/request-id";
 import { useRef, useState } from "react";
@@ -659,7 +660,7 @@ export function RescueDialog({
     >
       <div className={s.detailIntro}>
         <div>
-          <h3>{rescue.title}</h3>
+          <h3>{rescue.title}<DemoBadge show={rescue.isDemo} /></h3>
           <p>{tx("{0} estimated meals", rescue.meals)}</p>
         </div>
         <Status value={rescue.status} />

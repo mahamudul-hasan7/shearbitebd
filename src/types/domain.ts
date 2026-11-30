@@ -155,6 +155,7 @@ export interface DonationPickup {
 }
 
 export interface Donation {
+  isDemo?: boolean;
   sampleImageId?: string;
   id: EntityId;
   donorProfileId: EntityId;
@@ -222,6 +223,7 @@ export interface Claim {
 }
 
 export interface FoodRequest {
+  isDemo?: boolean;
   mealsFulfilled?: number;
   mealsReserved?: number;
   remainingMeals?: number;

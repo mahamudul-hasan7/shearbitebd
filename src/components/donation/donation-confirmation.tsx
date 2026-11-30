@@ -1,4 +1,5 @@
 "use client";
+import { DemoBadge } from "@/components/ui/demo-badge";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -73,7 +74,7 @@ export function DonationConfirmation({
               {tx("খাদ্যের নাম")}
             </p>
             <p className="mt-1 font-black text-slate-900 text-sm wrap-anywhere">
-              {donation.title}
+              {donation.title}<DemoBadge show={donation.isDemo} />
             </p>
           </div>
           <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
