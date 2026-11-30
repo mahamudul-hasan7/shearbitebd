@@ -1,5 +1,9 @@
 # ShareBite BD — Smart Surplus Food Rescue Platform
 
+ShareBite BD is a bilingual university project for coordinating surplus food donations in Dhaka. A donor posts available food, an NGO claims it, and a volunteer picks it up and delivers it so the NGO can record the handover.
+
+**Try the local demo:** On Windows, run `run-demo.bat` from the repository root. For other platforms, follow the [terminal setup instructions](#option-2-standard-terminal-setup-windows--macos--linux). See the [Bangla demo guide](docs/DEMO_GUIDE_BN.md) for a walkthrough.
+
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.2-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
