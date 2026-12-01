@@ -72,10 +72,7 @@ export async function receiptRecoveryChecks({ base, prisma, deliveredRescue }) {
       await quantity.fill("0");
       await save.click();
       assert.equal(await quantity.getAttribute("aria-invalid"), "true");
-      assert.equal(
-        await quantity.evaluate((el) => el === document.activeElement),
-        true,
-      );
+      await page.waitForFunction(() => document.querySelector('[name="actualQuantity"]') === document.activeElement, undefined, { timeout: 3000 });
       await quantity.fill("18");
       await save.click();
       const mismatch = page.locator('[name="quantityMismatchConfirmed"]');

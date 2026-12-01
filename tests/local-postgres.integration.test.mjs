@@ -39,6 +39,18 @@ test("local PostgreSQL handles occupied ports, restarts with saved data and repo
     for (const name of ["local-postgres.mjs", "postgres-command.mjs", "ensure-database.mjs", "database-env.mjs", "ensure-secrets.mjs"]) {
       await fs.copyFile(path.join(project, "scripts", name), path.join(workspace, "scripts", name));
     }
+    // This PostgreSQL-only fixture has no application tables. Probe the app hook
+    // environment here; demo-startup.integration.ts exercises the real hooks.
+    const preparationProbe = `
+      import { readFileSync } from 'node:fs';
+      import { parseEnv } from 'node:util';
+      const saved = parseEnv(readFileSync('.env.local', 'utf8')).DATABASE_URL;
+      if (new URL(process.env.DATABASE_URL).port !== new URL(saved).port)
+        throw new Error('Database preparation received the old PostgreSQL port.');
+      console.log('Database preparation used the current port.');
+    `;
+    await fs.writeFile(path.join(workspace, "scripts/restore-account-reviews.ts"), preparationProbe);
+    await fs.writeFile(path.join(workspace, "scripts/ensure-demo-data.mjs"), preparationProbe);
     blocker.listen({ host: "127.0.0.1", port: 0 });
     await once(blocker, "listening");
     const originalPort = blocker.address().port;
@@ -78,10 +90,17 @@ test("local PostgreSQL handles occupied ports, restarts with saved data and repo
     const stopped = await run(workspace, "local-postgres.mjs", "stop");
     assert.equal(stopped.code, 0, stopped.output);
 
+    // The saved port can become occupied between launches. All following data
+    // preparation must use the newly selected port, not the pre-start env value.
+    await fs.writeFile(credentials, JSON.stringify({ ...config, port: originalPort }));
+    await fs.writeFile(envFile, updated.replace(databaseUrl.href, originalUrl.href));
     const restarted = await run(workspace, "ensure-database.mjs");
     assert.equal(restarted.code, 0, restarted.output);
     assert.match(restarted.output, /Local PostgreSQL is ready/);
-    const restored = new PrismaClient({ datasources: { db: { url: databaseUrl.href } } });
+    assert.match(restarted.output, /Database preparation used the current port/);
+    const restartEnv = await fs.readFile(envFile, "utf8");
+    const restartUrl = restartEnv.match(/^DATABASE_URL="(.*)"$/m)[1];
+    const restored = new PrismaClient({ datasources: { db: { url: restartUrl } } });
     try {
       assert.deepEqual(await restored.$queryRawUnsafe("SELECT value FROM launcher_marker"), [{ value: "preserved" }]);
     } finally { await restored.$disconnect(); }

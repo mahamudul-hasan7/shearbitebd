@@ -1753,12 +1753,13 @@ test("incident submission is idempotent under racing retries and rejects key reu
   const r = await assignedRescue();
   const input = incidentInput();
   const before = await prisma.notification.count();
+  const adminRecipients = await prisma.user.count({ where: { role: "ADMIN", isActive: true, deletedAt: null } });
   const responses = await Promise.all([1, 2].map(() => reportIncident(r, r.ngo, input)));
   assert.deepEqual(responses.map((res) => res.status).sort(), [200, 201]);
   const bodies = await Promise.all(responses.map((res) => res.json()));
   assert.equal(bodies[0].incident.id, bodies[1].incident.id);
   assert.equal(await prisma.incidentReport.count({ where: { claimId: r.claim.id } }), 1);
-  assert.equal(await prisma.notification.count(), before + 3);
+  assert.equal(await prisma.notification.count(), before + 3 + adminRecipients, "One alert per participant and active administrator, even after concurrent retries");
   assert.equal((await reportIncident(r, r.ngo, { ...input, description: "Changed description under the same submission key" })).status, 409);
   assert.equal((await reportIncident(r, r.ngo, incidentInput())).status, 409, "A new key cannot create a second open category report");
 });
