@@ -1,4 +1,5 @@
 import type { DonationView, ImpactRecord } from "@/types/domain";
+import type { VerificationStatus } from "@/lib/constants/domain";
 
 export interface DashboardActivity {
   id: string;
@@ -19,6 +20,7 @@ export interface SupportedNGOSummary {
 }
 
 export interface DonorDashboardData {
+  setup: { hasContact: boolean; hasPickupAddress: boolean; verificationStatus: VerificationStatus };
   profile: {
     name: string;
     email: string;

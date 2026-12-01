@@ -8,10 +8,10 @@ import {
   CircleHelp,
   HandHeart,
   History,
-  PackageOpen,
   Plus,
 } from "lucide-react";
 import { ActiveDonationCard } from "@/components/donor/active-donation-card";
+import { DonorFirstDonation } from "@/components/donor/donor-first-donation";
 import {
   DonorDashboardError,
   DonorDashboardLoading,
@@ -316,22 +316,7 @@ export function DonorDashboard() {
               )}
             </div>
           ) : (
-            <section
-              className={styles.emptyOverview}
-              aria-labelledby="donor-empty-heading"
-              data-testid="donor-empty-posts"
-            >
-              <PackageOpen size={25} aria-hidden="true" />
-              <div>
-                <h2 id="donor-empty-heading">{tx("No food posts yet")}</h2>
-                <p className={styles.mobileHint}>
-                  {tx("Use + below to add your first food post.")}
-                </p>
-                <p className={styles.desktopHint}>
-                  {tx("Your posts and progress will appear here.")}
-                </p>
-              </div>
-            </section>
+            <DonorFirstDonation setup={data.setup} />
           )}
 
           <div

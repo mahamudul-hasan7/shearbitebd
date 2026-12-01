@@ -10,6 +10,7 @@ import { notificationService } from "@/services/notification.service";
 import { profileService } from "@/services/profile.service";
 import type { DonorDashboardData } from "@/features/donor-dashboard/types";
 import { selectActiveDonation } from "./active-donation";
+import { VerificationStatus } from "@/lib/constants/domain";
 
 export function useDonorDashboard() {
   const { session } = useMockAuth();
@@ -36,6 +37,7 @@ export function useDonorDashboard() {
       if (controller.signal.aborted) return;
       const name = profile.donorProfile?.organizationName || profile.user.displayName;
       setSnapshot({ owner: userId, state: asyncState.success({
+        setup: { hasContact: Boolean(profile.user.displayName.trim() && profile.user.phone?.trim()), hasPickupAddress: profile.addresses.some(address => Boolean(address.addressLine.trim())), verificationStatus: profile.donorProfile?.verificationStatus ?? VerificationStatus.NOT_SUBMITTED },
         profile: { name, email: profile.user.email, initials: name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(), description: profile.donorProfile?.verificationStatus === "VERIFIED" ? "Verified food donor" : "Food donor — verification pending" },
         stats: { totalDonations: impact.totalDonations, activeDonations: impact.activeDonations, mealsRescued: impact.mealsRescued, ngosHelped: impact.ngosHelped, donorScore: impact.donorScore, donorScoreDescription: impact.donorScoreDescription },
         donations, activeDonation: selectActiveDonation(donations),
