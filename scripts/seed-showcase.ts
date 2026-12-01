@@ -6,7 +6,7 @@ async function main() {
   try {
     const result = await prepareShowcase(prisma, { reset: process.argv.includes("--reset"), refreshExpired: process.argv.includes("--refresh-expired") });
     console.log(`DEMO showcase ready: ${result.created} posts created, ${result.refreshed} unused posts refreshed; ${result.total} sample posts. Existing real users and posts were preserved.`);
-    if (!result.created && !result.refreshed) console.log("Existing demo progress was kept. Use prepare-demo.bat --reset or npm run demo:reset to restore this showcase with current food times.");
+    if (!result.created && !result.refreshed) console.log("Existing demo progress was kept. Use run-project.bat --prepare-demo --reset or npm run demo:reset to restore this showcase with current food times.");
   } finally { await prisma.$disconnect(); }
 }
 main().catch((error) => { console.error(error instanceof Error ? error.message : "Demo preparation failed."); process.exitCode = 1; });

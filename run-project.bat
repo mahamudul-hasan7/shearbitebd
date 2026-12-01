@@ -47,7 +47,7 @@ node scripts/database-setup-state.mjs mark
 if errorlevel 1 goto fail
 
 :launch
-if /i "%~1"=="--demo" goto demo
+if /i not "%~1"=="--dev" goto demo
 node scripts/start-and-open.mjs
 if errorlevel 1 goto fail
 exit /b 0
@@ -81,7 +81,7 @@ if /i "%~2"=="--reset" (
     call npm run demo:prepare
 )
 if errorlevel 1 goto fail
-echo [*] Demo data is ready. Start run-demo.bat for the presentation.
+echo [*] Demo data is ready. Double-click run-project.bat to start ShareBite BD.
 pause
 exit /b 0
 

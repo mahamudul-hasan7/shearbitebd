@@ -2,7 +2,7 @@
 
 ShareBite BD is a bilingual university project for coordinating surplus food donations in Dhaka. A donor posts available food, an NGO claims it, and a volunteer picks it up and delivers it so the NGO can record the handover.
 
-**Try the local demo:** On Windows, run `run-demo.bat` from the repository root. For other platforms, follow the [terminal setup instructions](#option-2-standard-terminal-setup-windows--macos--linux). See the [Bangla demo guide](docs/DEMO_GUIDE_BN.md) for a walkthrough.
+**Try the local demo:** On Windows, double-click `run-project.bat` from the repository root. For other platforms, follow the [terminal setup instructions](#option-2-standard-terminal-setup-windows--macos--linux). See the [Bangla demo guide](docs/DEMO_GUIDE_BN.md) for a walkthrough.
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.2-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react)](https://react.dev/)
@@ -91,16 +91,15 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 ### Option 1: 1-Click Windows Launch (Recommended for Local Demo)
 
-* **Development mode:** Double-click `run-project.bat` in the repository root.
-* **Presentation / Production demo mode:** Double-click `run-demo.bat`.
+Double-click **`run-project.bat`** in the repository root. This is the only Windows launcher; it sets up and starts the full project with Quick demo data in presentation mode. For code editing with hot reload, use `run-project.bat --dev` from a terminal.
 
-The launcher automatically verifies Node.js `22+`, checks installed dependencies against the lockfile, installs missing/changed packages using the npm cache, initializes the local PostgreSQL cluster if needed, builds only when needed (in `--demo` mode), opens the app in your browser, and prints local and LAN URLs. Keep the terminal window open and press `Ctrl+C` to stop.
+The launcher automatically verifies Node.js `22+`, checks installed dependencies against the lockfile, installs missing/changed packages using the npm cache, initializes the local PostgreSQL cluster if needed, builds only when needed, opens the app in your browser, and prints local and LAN URLs. Keep the terminal window open and press `Ctrl+C` to stop.
 
 The first run from a fresh ZIP still needs dependency installation, database setup and a production build. Later runs in the same folder reuse matching dependencies and the successful build. Source, public assets, build config, environment or Node.js changes trigger a rebuild; an interrupted build is never treated as ready. Startup installation skips npm audit/funding requests; use `npm audit` separately when reviewing dependencies.
 
 For frequent updates, keep one local checkout and use `git pull` after stopping the server. Each newly extracted ZIP is a separate project folder and needs its own `node_modules` and build, although npm's cache can reduce downloads. Keep your existing `.env.local` and `.local-postgres` directory when updating; they contain your local database configuration and data. Do not copy `node_modules` or `.next` between different operating systems.
 
-Quick demo accounts are populated automatically when `run-project.bat`, `run-demo.bat`, `npm run dev` or `npm run demo` starts. Seven synthetic food posts cover available food, a waiting rider dispatch, an assigned mission and four completed rescues, with three sample NGO requests. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `prepare-demo.bat` / `npm run demo:prepare`. **DEMO** badges identify synthetic accounts and their records; admin totals disclose their inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `prepare-demo.bat --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
+Quick demo accounts are populated automatically when `run-project.bat`, `npm run dev` or `npm run demo` starts. Seven synthetic food posts cover available food, a waiting rider dispatch, an assigned mission and four completed rescues, with three sample NGO requests. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `run-project.bat --prepare-demo` / `npm run demo:prepare`. **DEMO** badges identify synthetic accounts and their records; admin totals disclose their inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `run-project.bat --prepare-demo --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
 
 ### Option 2: Standard Terminal Setup (Windows / macOS / Linux)
 
@@ -163,7 +162,7 @@ ShareBite BD is built mobile-first and supports PWA home-screen installation and
 
 1. **Same Wi-Fi / LAN Testing:**
    * Keep `AUTH_COOKIE_SECURE=false` in `.env.local` for HTTP LAN demos (restart the server after changes).
-   * Start with `run-demo.bat` (or `npm run demo`) and find your computer's IPv4 address (`ipconfig` / `ifconfig`) and printed port.
+   * Start with `run-project.bat` (or `npm run demo`) and find your computer's IPv4 address (`ipconfig` / `ifconfig`) and printed port.
    * Open `http://<YOUR_COMPUTER_IP>:<PORT>` on your phone's browser.
    * *Note:* Browser geolocation (`navigator.geolocation`) requires HTTPS or `localhost`. On plain HTTP LAN URLs, use the interactive Leaflet map pin or manual coordinate entry instead.
 2. **Install as a Standalone PWA:**
@@ -234,8 +233,7 @@ shearbitebd/
 │   └── types/                   # Shared domain & navigation TypeScript definitions
 ├── tests/                       # Integration, unit, and Playwright browser test specs
 ├── docs/                        # Architecture, implementation status, and role guides
-├── run-project.bat              # Windows 1-click development launcher
-└── run-demo.bat                 # Windows 1-click production presentation launcher
+└── run-project.bat              # Single Windows launcher: setup, demo data and cached production server
 ```
 
 ---
