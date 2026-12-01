@@ -58,7 +58,7 @@ export function missionHistoryDto(row: MissionRow): CompletedMissionRecord {
     ngoArea: mission.ngoArea,
     foodTitle: mission.foodTitle,
     quantity: mission.quantity,
-    servings: row.distributionRecord?.mealsDistributed ?? mission.servings,
+    servings: row.distributionRecord?.mealsDistributed ?? 0,
     distanceKm: mission.distanceKm,
     durationMins: duration,
     deliverySpeedNote: `${duration} minutes`,

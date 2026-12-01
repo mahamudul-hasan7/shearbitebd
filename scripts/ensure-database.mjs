@@ -16,6 +16,13 @@ if (fs.existsSync(".local-postgres/credentials.json") && process.env.DATABASE_UR
     const child = spawn(process.execPath, ["scripts/local-postgres.mjs", "start"], { stdio: "inherit", windowsHide: true });
     const [code] = await once(child, "exit");
     process.exitCode = code ?? 1;
+    if (code === 0) {
+      // Starting/recovering our cluster can select a different port. Child
+      // preparation scripts inherit this process's env, so refresh it too.
+      const running = JSON.parse(fs.readFileSync(".local-postgres/credentials.json", "utf8"));
+      url.port = String(running.port);
+      process.env.DATABASE_URL = url.href;
+    }
   }
 }
 

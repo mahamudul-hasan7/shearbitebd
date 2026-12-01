@@ -435,10 +435,10 @@ export async function activeWork(h) {
     ).status,
     200,
   );
-  assert.equal(
-    (await f.prisma.claim.findUnique({ where: { id: row.id } })).status,
-    "ASSIGNED",
-  );
+  const released = await f.prisma.claim.findUniqueOrThrow({ where: { id: row.id } });
+  assert.equal(released.status, "RESERVED", "A banned rider's uncollected job returns to dispatch");
+  assert.equal(released.volunteerProfileId, null);
+  assert.equal((await f.prisma.donation.findUniqueOrThrow({ where: { id: row.donationId } })).status, "RESERVED");
   assert.equal(
     (await f.request("/api/missions", { cookie: rescue.volunteer })).status,
     401,

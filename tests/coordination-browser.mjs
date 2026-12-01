@@ -223,6 +223,9 @@ export async function runCoordinationBrowserChecks({
       .getByRole("button", { name: "Start delivery trip", exact: true })
       .click();
     await phase(rider, "en_route_dropoff");
+    const routeState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
+    assert.equal(routeState.activeMission.dropoffCoordinates?.latitude, 23.79, "The claimed NGO destination must remain available during delivery");
+    await rider.screenshot({ path: artifacts + "/delivery-route.png", fullPage: true });
     const navigate = rider.getByRole("link", {
       name: "Navigate to NGO",
       exact: true,

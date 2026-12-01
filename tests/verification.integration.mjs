@@ -119,13 +119,13 @@ export async function runVerificationChecks({
   );
   assert.equal(
     (await request("/api/verification", { cookie: donor })).status,
-    403,
+    200,
   );
   assert.equal(
     (await request("/api/verification", { cookie: admin })).status,
     403,
   );
-  assert.equal((await upload({ cookie: donor })).status, 403);
+  assert.equal((await upload({ cookie: donor })).status, 409, "A verified donor can view verification, but cannot replace its reviewed document");
   assert.equal((await upload({ cookie: admin })).status, 403);
   assert.equal(
     (

@@ -69,7 +69,7 @@ function setLanguage(language: Language) {
   const root = document.documentElement;
   const seq = ++transitionSeq;
   const docWithVT = document as Document & {
-    startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    startViewTransition?: (callback: () => void) => { ready?: Promise<void>; finished: Promise<void> };
   };
 
   if (typeof docWithVT.startViewTransition === "function") {
@@ -80,6 +80,10 @@ function setLanguage(language: Language) {
           commitLanguage(language);
         });
       });
+      // Resizing or navigating can cancel only the animation. The language
+      // update still succeeds; handle ready as well as finished to avoid an
+      // unhandled rejection when Chromium skips the transition.
+      vt.ready?.catch(() => {});
       vt.finished
         .catch(() => {})
         .finally(() => {

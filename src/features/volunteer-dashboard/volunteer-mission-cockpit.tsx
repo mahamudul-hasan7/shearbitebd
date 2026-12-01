@@ -180,6 +180,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     (mission.claimStatus === "PICKED_UP"
       ? mission.dropoffCoordinates
       : mission.pickupCoordinates);
+  const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
+  const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   async function progress(stage: MissionStage) {
     if (lock.current || stale || !active) return;
@@ -308,21 +310,12 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               {active && target && (
                 <a
                   className={styles.jump}
-                  href={navigationUrl(
-                    target,
-                    mission.claimStatus === "PICKED_UP"
-                      ? mission.pickupCoordinates
-                      : undefined,
-                  )}
+                  href={routeHref}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Navigation size={16} />
-                  {tx(
-                    mission.claimStatus === "PICKED_UP"
-                      ? "Navigate to NGO"
-                      : "Navigate to pickup",
-                  )}
+                  {routeLabel}
                 </a>
               )}
               {model.action === "REPORT_ISSUE" && (
@@ -356,7 +349,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                 id="mission-action"
                 data-testid="mission-handover"
               >
-                <div className={styles.panelHeader}>
+                <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
                   <div>
                     <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
                     <h2>
@@ -374,6 +367,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       )}
                     </p>
                   </div>
+                  {routeHref && (
+                    <a className={mobile.codeRoute} href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
+                      <Navigation size={18} aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
                 <div className={styles.panelBody}>
                   <form className={styles.codeForm} onSubmit={verify}>
