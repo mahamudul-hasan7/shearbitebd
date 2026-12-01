@@ -89,12 +89,24 @@ Windows-এ শুধু **`run-project.bat`** double-click করুন। এ�
    তারপর সঠিক mission-এ `Accept mission` চাপবেন। অন্য active mission থাকলে আগে
    সেটি শেষ করতে হবে। OFF অবস্থায় তালিকা দেখা যাবে, নতুন মিশন নেওয়া যাবে না।
 2. Assigned mission-এ saved pickup/delivery pin ও navigation link দেখান।
-3. Donor donation detail-এ pickup code generate করবেন। হাতে খাবার নেওয়ার সময়
-   assigned volunteer ছয় সংখ্যার code দিয়ে `Confirm pickup` করবেন।
-4. NGO claim detail-এ delivery code generate করবেন। পৌঁছানোর সময় volunteer
-   code দিয়ে `Confirm delivery` করবেন। একই code আবার ব্যবহার করা যাবে না।
-5. Code expire বা attempt limit হলে issuer-এর কাছ থেকে replacement নিন। এক মিনিটের
-   generation cooldown থাকলে অপেক্ষা করুন। Code কেবল সংশ্লিষ্ট handover-এর সময় দিন।
+3. Donor donation detail-এ `Generate QR and code` চাপুন। একটি আসল QR ও ছয় অঙ্কের
+   বিকল্প কোড দেখাবে। QR ছবি রাখতে চাইলে `Save QR image` চাপুন।
+4. Rider pickup-এ পৌঁছে `Scan handover QR` খুলবেন। ক্যামেরা দিয়ে স্ক্যান করুন অথবা
+   `Choose QR image` থেকে QR-এর PNG/JPG/WebP ছবি দিন। সঠিক মিশন ও pickup ধাপের
+   QR বাছাই হলে আলাদা করে `Confirm pickup` চাপুন। শুধু স্ক্যান করলে status বদলায় না।
+5. NGO claim detail-এ delivery QR তৈরি করবেন। Rider খাবার পৌঁছে সেটি স্ক্যান করে
+   `Confirm delivery` চাপবেন। Pickup-এর QR delivery-তে কাজ করবে না।
+6. স্ক্যান সম্ভব না হলে `Use six-digit code instead` দিয়ে OTP ব্যবহার করুন। QR বা OTP—
+   যেকোনো একটি সফল হলে একই handover সম্পন্ন হয়; অন্যটি বা আগের QR পুনরায় চলবে না।
+7. QR ও OTP খাবারের deadline-এর মধ্যে সর্বোচ্চ ১০ মিনিট কাজ করে। ভুল credential-এ
+   মোট পাঁচটি চেষ্টা পাওয়া যায়। Replacement-এর আগে এক মিনিটের cooldown আছে;
+   নতুন QR/কোড তৈরি হলে আগের দুটিই বাতিল হবে। Database-এ secret-এর hash এবং
+   handover-এ ব্যবহৃত QR/OTP method সংরক্ষিত হয়।
+
+অন্য device-এ `http://192.168...` দিয়ে খুললে browser ক্যামেরা বন্ধ রাখতে পারে। সেক্ষেত্রে
+QR ছবি বেছে স্ক্যান করুন বা OTP ব্যবহার করুন। সরাসরি camera scan-এর জন্য HTTPS
+বা একই কম্পিউটারের localhost প্রয়োজন। QR ছবি scanner-এ স্থানীয়ভাবেই পড়া হয়।
+
 
 ডিউটি OFF করলেও চলমান মিশন বাতিল হবে না—পিকআপ ও ডেলিভারি শেষ করা যাবে।
 পাতা reload করলে বা আবার login করলেও সেভ করা ON/OFF অবস্থা থাকবে। ডিউটির সুইচটি

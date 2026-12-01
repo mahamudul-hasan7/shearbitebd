@@ -235,13 +235,17 @@ class VolunteerStore {
     await this.loadMission(mission.id);
   };
 
-  verifyOtp = async (inputPin: string): Promise<{ success: boolean; message: string }> => {
+  verifyOtp = (code: string) => this.verifyProof({ code });
+  verifyQr = (qrPayload: string) => this.verifyProof({ qrPayload });
+
+  private verifyProof = async (proof: { code: string } | { qrPayload: string }): Promise<{ success: boolean; message: string }> => {
     const mission = this.state.activeMission;
     if (!mission?.claimId || mission.currentStage === "completed") return { success: false, message: "No active handover." };
     if (mission.incidentPaused) return { success: false, message: "This rescue is paused for incident review." };
     try {
       const kind = ["assigned", "en_route_pickup", "at_pickup"].includes(mission.currentStage) ? "PICKUP" : "DELIVERY";
-      await handoverService.verify(mission.claimId, kind, inputPin);
+      if ("qrPayload" in proof) await handoverService.verifyQr(mission.claimId, kind, proof.qrPayload);
+      else await handoverService.verify(mission.claimId, kind, proof.code);
       await this.fetchDispatches();
       await this.loadMission(mission.id);
       return { success: true, message: kind === "PICKUP" ? "Pickup verified. Food is now in transit." : "Delivery verified and saved." };
@@ -303,6 +307,7 @@ export function useVolunteerStore() {
     acceptDispatch: volunteerStoreInstance.acceptDispatch,
     advanceStage: volunteerStoreInstance.advanceStage,
     verifyOtp: volunteerStoreInstance.verifyOtp,
+    verifyQr: volunteerStoreInstance.verifyQr,
     broadcastSos: volunteerStoreInstance.broadcastSos,
     dismissSos: volunteerStoreInstance.dismissSos,
     clearActiveMission: volunteerStoreInstance.clearActiveMission,

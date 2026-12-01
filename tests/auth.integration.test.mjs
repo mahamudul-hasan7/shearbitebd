@@ -3249,3 +3249,17 @@ test("browser rider mobile workflow keeps the mission action visible and refresh
   const { runRiderMobileWorkflowChecks } = await import("./rider-mobile-workflow-browser.mjs");
   await runRiderMobileWorkflowChecks({ base, prisma, assignedRescue, request, issue, login });
 });
+
+function qrHelpers() { return { base, prisma, request, login, secondLogin, assignedRescue, handover, saveReceipt }; }
+test("QR handover validates mission stage identity and keeps credentials private", async () => {
+  const { qrAccessChecks } = await import("./handover-qr.integration.mjs"); await qrAccessChecks(qrHelpers());
+});
+test("QR handover rotates expires and records actual pickup delivery and receipt methods", async () => {
+  const { qrLifecycleChecks } = await import("./handover-qr.integration.mjs"); await qrLifecycleChecks(qrHelpers());
+});
+test("QR and OTP share one atomic handover and one attempt limit", async () => {
+  const { qrRaceChecks } = await import("./handover-qr.integration.mjs"); await qrRaceChecks(qrHelpers());
+});
+test("browser QR handover scans real images and video on mobile and desktop with OTP fallback", { skip: process.env.RUN_QR_BROWSER !== "1", timeout: 240_000 }, async () => {
+  const { runHandoverQrBrowserChecks } = await import("./handover-qr-browser.mjs"); await runHandoverQrBrowserChecks(qrHelpers());
+});

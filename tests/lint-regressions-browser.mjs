@@ -93,30 +93,22 @@ export async function runLintRegressionChecks(h) {
     releaseOldRoad();
     assert.equal(await map.getByText(uiName("Road route (OSRM)"), { exact: false }).count(), 0);
 
-    // Camera callbacks must use the latest handover stage while the scanner stays open.
+    // An open scanner must follow the latest handover stage, never keep a pickup credential.
     const rescue = await assignedRescue();
     await prisma.claim.update({ where: { id: rescue.claim.id }, data: { routeStage: "at_pickup" } });
     const rider = await pageFor(rescue.volunteer);
-    await rider.addInitScript(() => {
-      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => new MediaStream() } });
-      window.BarcodeDetector = class {
-        async detect() {
-          const code = window.lintScanCode;
-          window.lintScanCode = undefined;
-          return code ? [{ rawValue: code }] : [];
-        }
-      };
-    });
     await rider.goto("/volunteer/missions/mission-" + rescue.claim.id, { waitUntil: "domcontentloaded" });
     await rider.getByRole("button", { name: uiName("Scan handover QR"), exact: true }).click();
-    await rider.getByRole("dialog").getByText(uiName("Camera active. Point at Donor/NGO QR code or paste payload below."), { exact: true }).waitFor();
+    await rider.getByRole("dialog").getByText(uiName("Scan the donor QR for this pickup."), { exact: true }).waitFor();
     assert.equal((await handover(rescue, rescue.volunteer, "verify", "PICKUP", await issue(rescue, "PICKUP"))).status, 200);
     await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { claimId: rescue.claim.id, stage: "en_route_dropoff" } });
     await rider.getByTestId("mission-handover").getByRole("heading", { name: uiName("Verify delivery code"), exact: true }).waitFor({ timeout: 15000 });
-    const code = await issue(rescue, "DELIVERY");
-    await rider.evaluate(value => { window.lintScanCode = value; }, code);
+    const proof = await jsonResult("/api/handovers", { cookie: rescue.ngo, method: "POST", body: { action: "issue", claimId: rescue.claim.id, kind: "DELIVERY" } });
+    await rider.getByRole("dialog").getByText(uiName("Scan the NGO QR for this delivery."), { exact: true }).waitFor();
+    await rider.getByLabel(uiName("Paste ShareBite QR text"), { exact: true }).fill(proof.qrPayload);
+    await rider.getByRole("button", { name: uiName("Use this QR"), exact: true }).click();
     await rider.getByRole("dialog").waitFor({ state: "hidden" });
-    assert.equal(await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).inputValue(), code);
+    await rider.getByTestId("scanned-handover-qr").waitFor();
     await rider.getByRole("button", { name: uiName("Confirm delivery"), exact: true }).click();
     await rider.locator('[data-testid="rescue-progress"][data-phase="completed"]').waitFor();
     await rider.context().close();

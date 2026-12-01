@@ -27,7 +27,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 * **Row-locked atomic claims and dispatches** to prevent duplicate reservations or race conditions.
 * **Privacy-preserving geolocation** that approximates pickup pins on a `0.01°` (~1 km) grid prior to claiming, revealing exact pickup addresses and contact details only to authorized rescue participants.
-* **Two-stage six-digit HMAC-OTP handovers** (donor-to-rider pickup and rider-to-NGO delivery) with attempt limits, expiry clipping against the food's safe deadline, and replay protection.
+* **Two-stage QR + six-digit OTP handovers** (donor-to-rider pickup and rider-to-NGO delivery): real QR encoding, a hashed 256-bit QR credential bound to the mission/stage, explicit rider confirmation, shared attempt limits and one-use expiry protection. Camera, local QR-image scanning and OTP fallback are available.
 * **End-to-end accountability** covering delivery receipt reconciliation, beneficiary distribution records, dispute/incident holds, and audited admin governance.
 
 ---
@@ -36,7 +36,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 ### 1. Food Donor Portal (`/donor`)
 * **Guided 4-Step Surplus Posting Wizard:** Capture food category, dietary tags, quantity/servings, preparation and safe pickup deadlines, storage condition, allergens, safety declarations, and real photo uploads (`sharp`-sanitized WebP) or labelled sample illustrations.
-* **Live Rescue Tracking & Handover:** Monitor active donations, issue single-use 6-digit pickup OTPs once a rider is assigned, view pickup-to-delivery endpoints on Leaflet/OpenStreetMap, and report issues if needed.
+* **Live Rescue Tracking & Handover:** Monitor active donations, issue a real QR and single-use six-digit pickup code once a rider is assigned, view pickup-to-delivery endpoints on Leaflet/OpenStreetMap, and report issues if needed.
 * **Address & NGO Directory:** Manage saved pickup coordinates (interactive map pin, manual coordinates, or one-time device GPS) and browse verified NGOs.
 
 ### 2. NGO / Charity Cockpit (`/ngo`)

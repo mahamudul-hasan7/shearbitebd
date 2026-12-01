@@ -1,6 +1,23 @@
 # Real implementation roadmap
 
-Updated: 21 November 2026 (Asia/Dhaka)
+Updated: 2 December 2026 (Asia/Dhaka)
+
+## QR and OTP handovers
+
+- Pickup and delivery issue an actual scannable QR alongside the six-digit fallback.
+  Each QR contains a versioned mission/stage identifier and random 256-bit token;
+  only HMAC hashes are stored. General reads never disclose either credential.
+- The assigned, fully verified rider scans camera frames, selects a local QR image,
+  or pastes the exact QR payload, then explicitly confirms the handover. Arbitrary
+  text containing six digits is rejected by the QR scanner. QR and OTP share the
+  same row locks, five-attempt budget, expiry, replacement and single-use state.
+- `handover_challenges.verifiedVia` records QR/OTP on consumption, and the NGO
+  receipt derives its verification method from the saved delivery challenge.
+  The nullable migration preserves existing OTP-only challenges and old receipts.
+- Camera decoding uses a local JS decoder without depending on BarcodeDetector.
+  HTTP LAN addresses can use PNG/JPG/WebP image scanning or OTP; camera access
+  requires HTTPS or localhost. Closing the scanner stops tracks and restores focus.
+
 
 ## Rescue coordination across donor, NGO and volunteer
 
@@ -225,7 +242,7 @@ Tile availability is best effort. Do not bulk-download/prefetch or disable tile 
 - Assignment UI waits for a successful API response before displaying success.
 - Dashboard totals/impact, verified NGO directory and notification lists read real
   database records; fabricated totals are not used for these connected modules.
-- Pickup/delivery require dedicated server OTP verification; generic status PATCH
+- Pickup/delivery require dedicated server QR/OTP verification; generic status PATCH
   requests cannot bypass those handovers.
 
 Compatibility method parameters and some old `Mock*` symbol names remain in the UI
@@ -245,7 +262,7 @@ while secondary modules migrate. Those parameters do not grant backend access.
 - Donation-row locks serialize verification attempts, cancellation, receipt and
   distribution, preventing concurrent verification or duplicate impact increments.
 - Volunteer assignment and route stages hydrate from PostgreSQL after reload.
-  Stage updates cannot mark pickup or completion without OTP proof.
+  Stage updates cannot mark pickup or completion without server-verified handover proof.
 - After verified delivery, the claiming NGO records received quantity, food condition,
   mismatch acknowledgement and notes. Damaged/poor food blocks distribution.
 - Distribution requires the receiving NGO's address, consent declaration, valid
@@ -537,3 +554,11 @@ and responsive browser tests.
 Authentication, shared rescue data, verified handover/distribution, photos and incidents work against
 PostgreSQL. Food requests also use the shared rescue/distribution workflow. The secondary
 modules above still prevent calling the entire product complete.
+
+QR regression checks (after dependency installation, Prisma generation, migrations
+and a production build): `npm run test:qr:unit`, `npm run test:qr` and
+`npm run test:qr:browser`. The browser check independently decodes the actual SVG
+and downloaded PNG, scans QR pixels from an image and a synthetic camera stream,
+checks wrong-mission rejection and explicit confirmation, exercises OTP fallback,
+and verifies stream cleanup. This does not substitute for a physical phone-camera
+check; HTTP LAN coverage uses the supported local-image fallback.

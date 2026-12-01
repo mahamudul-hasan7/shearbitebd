@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { QrCode, Copy, Check } from "lucide-react";
+import { QrCode, Copy, Check, Download } from "lucide-react";
 import { QrMatrix } from "@/components/donation/qr-matrix";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ export function HandoverCodePanel({
   const [issued, setIssued] = useState<{
     key: string;
     code: string;
+    qrPayload: string;
     expiresAt: string;
     reissueAfter: string;
   }>();
@@ -38,6 +39,8 @@ export function HandoverCodePanel({
     [copied, setCopied] = useState(false);
   const lock = useRef(false),
     readVersion = useRef(0);
+  const [downloadError, setDownloadError] = useState(false);
+  const qrCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     let inFlight = false;
@@ -106,11 +109,17 @@ export function HandoverCodePanel({
     !consumed &&
     challenge.attemptsRemaining > 0 &&
     seconds > 0;
+  useEffect(() => {
+    if (!visible) return;
+    const frame = requestAnimationFrame(() => qrCard.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
   async function generate() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setIssued(undefined);
+    setDownloadError(false);
     ++readVersion.current;
     try {
       const result = await handoverService.issue(claimId, kind);
@@ -171,10 +180,10 @@ export function HandoverCodePanel({
         ) : (
           <>
             {visible && (
-              <div className="grid gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+              <div ref={qrCard} className="grid gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 sm:grid-cols-[auto_1fr] sm:items-center">
                 <QrMatrix
-                  value={`sharebite://handover/${claimId}/${kind}/${code!.code}`}
-                  size={108}
+                  value={code!.qrPayload}
+                  size={184}
                   label={tx("Handover QR code")}
                 />
                 <div className="space-y-2 text-center sm:text-left">
@@ -182,6 +191,17 @@ export function HandoverCodePanel({
                     <QrCode className="size-3.5" />
                     <span>{tx("QR + 6-Digit Handover Proof")}</span>
                   </div>
+                  <Button type="button" variant="outline" size="sm" leftIcon={<Download size={16} />} onClick={async () => {
+                    try {
+                      const { toDataURL } = await import("qrcode");
+                      const link = document.createElement("a");
+                      link.href = await toDataURL(code!.qrPayload, { width: 480, margin: 4, errorCorrectionLevel: "M" });
+                      link.download = `sharebite-${kind.toLowerCase()}-qr.png`;
+                      link.click();
+                      setDownloadError(false);
+                    } catch { setDownloadError(true); }
+                  }}>{tx("Save QR image")}</Button>
+                  {downloadError && <p role="alert">{tx("QR image could not be saved. Try again or use the six-digit code.")}</p>}
                   <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                     <p
                       aria-label={tx("Six digit handover code")}

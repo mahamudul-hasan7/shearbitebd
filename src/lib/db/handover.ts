@@ -1,9 +1,10 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { Prisma, VerificationKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api";
 import type { AuthAccount } from "@/lib/db/accounts";
 import { claimVisibility } from "@/lib/db/rescue";
+import { handoverQrPayload, parseHandoverQr } from "@/lib/handover-qr";
 
 export const OTP_DIGITS = 6;
 export const OTP_MAX_ATTEMPTS = 5;
@@ -54,7 +55,7 @@ export async function handoverState(id: string, user: AuthAccount) {
     const challenge = challenges.find((c) => c.kind === kind);
     const ready = claim.status === (kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP") && claim.donation.status === claim.status && Boolean(claim.volunteerProfileId) && claim.donation.safePickupDeadline.getTime() > Date.now() && (kind !== "PICKUP" || claim.donation.windowEnd.getTime() > Date.now());
     return { kind, canIssue: canIssue(claim, kind, user) && ready,
-      issuedAt: challenge?.issuedAt, expiresAt: challenge?.expiresAt, consumedAt: challenge?.consumedAt,
+      issuedAt: challenge?.issuedAt, expiresAt: challenge?.expiresAt, consumedAt: challenge?.consumedAt, verifiedVia: challenge?.verifiedVia ?? null,
       attemptsRemaining: Math.max(0, OTP_MAX_ATTEMPTS - (challenge?.attempts || 0)),
       reissueAfter: challenge ? new Date(challenge.issuedAt.getTime() + OTP_REISSUE_DELAY_MS) : null };
   }) };
@@ -71,15 +72,27 @@ export async function issueHandover(id: string, kind: VerificationKind, user: Au
     let code: string;
     do { code = String(randomInt(100000, 1000000)); } while (previous?.codeHash === digest(id, kind, code));
     const expiresAt = new Date(Math.min(now.getTime() + OTP_LIFETIME_MS, claim.donation.safePickupDeadline.getTime(), kind === "PICKUP" ? claim.donation.windowEnd.getTime() : Infinity));
-    const data = { codeHash: digest(id, kind, code), issuedByUserId: user.id, issuedAt: now, expiresAt, attempts: 0, consumedAt: null };
+    const token = randomBytes(32).toString("base64url");
+    const data = { codeHash: digest(id, kind, code), qrTokenHash: digest(id, kind, `QR:${token}`), verifiedVia: null, issuedByUserId: user.id, issuedAt: now, expiresAt, attempts: 0, consumedAt: null };
     await tx.handoverChallenge.upsert({ where: { claimId_kind: { claimId: id, kind } }, create: { ...data, claimId: id, kind }, update: data });
     // Returned once to the authorized issuer. General GETs never return a code or digest.
-    return { claimId: id, kind, code, expiresAt, reissueAfter: new Date(now.getTime() + OTP_REISSUE_DELAY_MS) };
+    return { claimId: id, kind, code, qrPayload: handoverQrPayload({ claimId: id, kind, token }), expiresAt, reissueAfter: new Date(now.getTime() + OTP_REISSUE_DELAY_MS) };
   });
 }
 
 export async function verifyHandover(id: string, kind: VerificationKind, code: string, user: AuthAccount) {
   if (!/^\d{6}$/.test(code)) throw new ApiError(422, "Enter the complete six-digit code.");
+  return verifyProof(id, kind, code, "OTP", user);
+}
+
+export async function verifyHandoverQr(id: string, kind: VerificationKind, payload: string, user: AuthAccount) {
+  const proof = parseHandoverQr(payload);
+  if (!proof) throw new ApiError(422, "Use a valid ShareBite handover QR.");
+  if (proof.claimId !== id || proof.kind !== kind) throw new ApiError(409, "This QR belongs to another mission or handover stage.");
+  return verifyProof(id, kind, `QR:${proof.token}`, "QR", user);
+}
+
+async function verifyProof(id: string, kind: VerificationKind, credential: string, method: "OTP" | "QR", user: AuthAccount) {
   const outcome = await withClaimLock(id, user, async (tx, claim) => {
     if (user.role !== "VOLUNTEER" || !user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") throw new ApiError(403, "Only the assigned, verified volunteer can verify this handover.");
     assertHandoverStage(claim, kind);
@@ -88,8 +101,10 @@ export async function verifyHandover(id: string, kind: VerificationKind, code: s
     if (challenge.consumedAt) throw new ApiError(409, "This code has already been used.");
     if (challenge.expiresAt.getTime() <= Date.now()) throw new ApiError(410, "This code has expired. Ask the owner for a replacement.");
     if (challenge.attempts >= OTP_MAX_ATTEMPTS) throw new ApiError(429, "Attempt limit reached. Ask the owner for a replacement code.");
-    const actual = Buffer.from(digest(id, kind, code), "hex");
-    const expected = Buffer.from(challenge.codeHash, "hex");
+    const storedHash = method === "QR" ? challenge.qrTokenHash : challenge.codeHash;
+    if (!storedHash) throw new ApiError(409, "Ask the owner for a new QR or use the six-digit code.");
+    const actual = Buffer.from(digest(id, kind, credential), "hex");
+    const expected = Buffer.from(storedHash, "hex");
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
       const attempts = challenge.attempts + 1;
       await tx.handoverChallenge.update({ where: { id: challenge.id }, data: { attempts } });
@@ -99,14 +114,14 @@ export async function verifyHandover(id: string, kind: VerificationKind, code: s
     const now = new Date();
     const status = kind === "PICKUP" ? "PICKED_UP" : "DELIVERED";
     const routeStage = kind === "PICKUP" ? "cargo_loaded" : "completed";
-    await tx.handoverChallenge.update({ where: { id: challenge.id }, data: { consumedAt: now } });
+    await tx.handoverChallenge.update({ where: { id: challenge.id }, data: { consumedAt: now, verifiedVia: method } });
     await tx.claim.update({ where: { id }, data: { status, routeStage, ...(kind === "PICKUP" ? { pickedUpAt: now } : { deliveredAt: now }) } });
     await tx.donation.update({ where: { id: claim.donationId }, data: { status } });
     if (kind === "DELIVERY") await tx.volunteerProfile.update({ where: { id: claim.volunteerProfileId }, data: { completedRescues: { increment: 1 } } });
     await tx.notification.createMany({ data: [claim.donation.donor.userId, claim.ngo.userId, user.id].map((userId) => ({ userId,
       type: kind, title: kind === "PICKUP" ? "Pickup verified" : "Delivery verified", message: claim.donation.title,
       href: userId === claim.donation.donor.userId ? `/donor/donations/${claim.donationId}` : userId === claim.ngo.userId ? `/ngo/claims/${id}` : "/volunteer/history" })) });
-    return { ok: true as const, claimId: id, status, routeStage, verifiedAt: now };
+    return { ok: true as const, claimId: id, status, routeStage, verifiedAt: now, verifiedVia: method };
   });
   if (!outcome.ok) throw outcome.error;
   return outcome;
