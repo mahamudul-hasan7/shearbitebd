@@ -498,7 +498,7 @@ export function HomeView() {
           </div>
 
           {/* Desktop Navigation Links (Constant font weight + sliding underline indicator) */}
-          <nav ref={navRef} className="relative hidden items-center gap-1 xl:gap-4 lg:flex">
+          <nav ref={navRef} className={cn("relative hidden items-center gap-1 xl:gap-4 lg:flex", layout.navigation)}>
             <span
               aria-hidden="true"
               style={{

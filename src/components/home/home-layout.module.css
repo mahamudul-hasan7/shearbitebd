@@ -3,6 +3,18 @@
   --home-content-gutter: clamp(24px, 2.5vw, 48px);
 }
 
+/* The shared app keeps a 320px minimum; only the public landing page may
+   shrink further for narrow split-screen/foldable windows. */
+:global(body):has(.page) {
+  min-width: 0;
+}
+
+.navigation {
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
 .container {
   box-sizing: border-box;
   width: 100%;

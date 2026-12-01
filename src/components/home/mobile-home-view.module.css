@@ -122,5 +122,12 @@
   .footerJoin h2 { font-size:18px; }
   .footerJoin a { font-size:12px; }
 }
+@media(max-width:319px) {
+  .header { gap:4px; padding-inline:8px; }
+  .brand { gap:4px; }
+  .brand > span:first-child { width:28px; height:28px; }
+  .brand > span:nth-child(2) > span:first-child { font-size:14px; }
+  .brand > span:nth-child(2) > span:last-child { padding-inline:2px; font-size:8px; }
+}
 @keyframes arrive { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .root * { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
