@@ -22,15 +22,27 @@ try {
       const context = await browser.newContext({ baseURL: base, viewport: { width, height: 900 } });
       await context.addInitScript(() => localStorage.setItem("sharebite_preferred_lang", "en"));
       const password = role === "admin" ? "admin123" : role === "ordinary" ? "PresentationTestOnly!42" : "Demo1234";
-      const login = await context.request.post("/api/auth/login", { headers: { Origin: base }, data: { email, password, remember: false } });
-      assert.equal(login.status(), 200, `Login ${role}`);
       const page = await context.newPage();
       page.on("pageerror", error => errors.push(`${role}/${width}: ${error.message}`));
-      await page.goto(path, { waitUntil: "domcontentloaded" });
+      if (["donor", "ngo", "rider"].includes(role)) {
+        await page.goto("/login", { waitUntil: "domcontentloaded" });
+        const label = role === "donor" ? "Donor" : role === "ngo" ? "NGO" : "Rider";
+        await page.getByRole("button", { name: uiLabel(label, "en"), exact: true }).click();
+        assert.equal(await page.locator("#login-email").inputValue(), email);
+        assert.equal(await page.locator("#login-password").inputValue(), password);
+        const login = page.waitForResponse(response => response.url().endsWith("/api/auth/login") && response.request().method() === "POST");
+        await page.getByRole("button", { name: uiLabel("Sign in", "en"), exact: true }).click();
+        assert.equal((await login).status(), 200, `Quick demo login ${role}`);
+        await page.waitForURL(`**${path}`);
+      } else {
+        const login = await context.request.post("/api/auth/login", { headers: { Origin: base }, data: { email, password, remember: false } });
+        assert.equal(login.status(), 200, `Login ${role}`);
+        await page.goto(path, { waitUntil: "domcontentloaded" });
+      }
       if (role === "admin") {
         await page.getByText(uiLabel("These totals include demonstration records, not only real activity.", "en"), { exact: false }).waitFor();
         const overview = await (await context.request.get("/api/admin/overview")).json();
-        assert.equal(overview.demoRecords ?? overview.data?.demoRecords ?? overview.overview?.demoRecords, 6);
+        assert.equal(overview.demoRecords ?? overview.data?.demoRecords ?? overview.overview?.demoRecords, 7);
       } else {
         const menu = page.getByRole("button", { name: uiLabel("Open account menu", "en"), exact: true });
         await menu.waitFor();
@@ -43,10 +55,12 @@ try {
             await page.getByTestId("rider-mission-focus").locator('[data-demo="true"]').waitFor();
             const missions = await (await context.request.get("/api/missions")).json();
             assert.equal(missions.activeMission.isDemo, true);
+            const jobs = await (await context.request.get("/api/dispatches")).json();
+            assert.ok(jobs.dispatches.some(item => item.isDemo && item.foodType === "Community Khichuri Boxes"));
             assert.ok(missions.completedHistory.every(item => item.isDemo));
           } else {
             const posts = await (await context.request.get("/api/donations")).json();
-            assert.equal(posts.donations.filter(post => post.isDemo).length, 6);
+            assert.equal(posts.donations.filter(post => post.isDemo).length, 7);
           }
         }
         await menu.click();
@@ -59,6 +73,15 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `No horizontal overflow: ${role}/${width}`);
       await page.screenshot({ path: `${artifacts}/${role}-${width}.png` });
       console.log(`Passed DEMO labels and login: ${role} at ${width}px`);
+      if (["donor", "ngo", "rider"].includes(role)) {
+        const list = role === "donor" ? "/donor/donations" : role === "ngo" ? "/ngo/discover" : "/volunteer/dispatches";
+        const title = role === "rider" ? "Community Khichuri Boxes" : "Fresh Banquet Meal Trays";
+        await page.goto(list, { waitUntil: "domcontentloaded" });
+        await page.getByText(title, { exact: false }).first().waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `No sample-list overflow: ${role}/${width}`);
+        await page.screenshot({ path: `${artifacts}/${role}-posts-${width}.png` });
+        console.log(`Visible sample post: ${role} / ${title}`);
+      }
       if (role === "donor" && width === 1440) {
         await page.goto("/donor/donations/don_showcase_dist_1/tracking", { waitUntil: "domcontentloaded" });
         await page.getByText("DEMO — simulated distribution. The attached image is an illustrative sample, not evidence of a real event.", { exact: true }).waitFor();

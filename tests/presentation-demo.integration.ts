@@ -28,8 +28,8 @@ test("presentation seed/reset is idempotent, labelled and cannot erase real work
     const now = new Date("2030-01-10T08:00:00Z");
     const realPost = await db.donation.create({ data: { id: "ordinary-post", donorProfileId: real.donorProfile!.id, title: "Ordinary donation", description: "Keep this unchanged", category: "COOKED_MEAL", quantityValue: 10, estimatedMeals: 10, preparationTime: now, safePickupDeadline: new Date(now.getTime()+3600000), pickupAddressId: real.addresses[0].id, approximateArea: "Dhaka", contactName: real.displayName, contactPhone: "01700000000", windowStart: now, windowEnd: new Date(now.getTime()+3600000), sampleImageId: "packed-meals" } });
     const realSnapshot = JSON.stringify(await db.user.findUnique({ where: { id: real.id }, include: { donorProfile: true, addresses: true } }));
-    assert.equal((await prepareShowcase(db, { now })).created, 6);
-    assert.equal(await db.donation.count(), 7);
+    assert.equal((await prepareShowcase(db, { now })).created, 7);
+    assert.equal(await db.donation.count(), 8);
     assert.equal(await db.distributionRecord.count(), 4);
     assert.equal(await db.impactRecord.count(), 4);
     assert.equal(await db.photoAsset.count(), 4);
@@ -46,7 +46,7 @@ test("presentation seed/reset is idempotent, labelled and cannot erase real work
     // A real donor record linked to a sample request prevents destructive reset.
     const mixedClaim = await db.claim.create({ data: { donationId: realPost.id, ngoProfileId: ngo.ngoProfile!.id, foodRequestId: request.id } });
     await assert.rejects(prepareShowcase(db, { reset: true, now }), /outside this demo/);
-    assert.equal(await db.donation.count(), 7); assert.equal(await db.claim.count(), 6);
+    assert.equal(await db.donation.count(), 8); assert.equal(await db.claim.count(), 7);
     await db.claim.delete({ where: { id: mixedClaim.id } });
     // Concurrent work is observed before reset can cascade-delete a sample root.
     const realNgo = await db.user.create({ data: { email: "ordinary-ngo@example.invalid", displayName: "Ordinary NGO", role: "NGO", ngoProfile: { create: { organizationName: "Ordinary NGO", registrationNumber: "ordinary", summary: "", mission: "", vision: "", publicEmail: "ordinary-ngo@example.invalid", publicPhone: "" } } }, include: { ngoProfile: true } });
@@ -80,10 +80,10 @@ test("presentation seed/reset is idempotent, labelled and cannot erase real work
     await assert.rejects(prepareShowcase(db, { reset: true, now }), /collision/);
     await db.donation.update({ where: { id: first.id }, data: { donorProfileId: donor.donorProfile!.id } });
     const later = new Date(now.getTime()+5*86400000);
-    assert.equal((await prepareShowcase(db, { reset: true, now: later })).created, 6);
-    assert.equal(await db.donation.count(), 7); assert.equal(await db.impactRecord.count(), 4, "Reset does not leave duplicate orphan impact records");
+    assert.equal((await prepareShowcase(db, { reset: true, now: later })).created, 7);
+    assert.equal(await db.donation.count(), 8); assert.equal(await db.impactRecord.count(), 4, "Reset does not leave duplicate orphan impact records");
     assert.equal(await db.photoAsset.count(), 4, "Reset also replaces only the sample photo assets");
-    assert.equal(await db.claim.count(), 5); assert.equal(await db.foodRequest.count(), 3);
+    assert.equal(await db.claim.count(), 6); assert.equal(await db.foodRequest.count(), 3);
     const fresh = await db.donation.findUniqueOrThrow({ where: { id: first.id } });
     assert.ok(fresh.preparationTime < later && fresh.safePickupDeadline > later);
     assert.equal(fresh.status, "ASSIGNED");
