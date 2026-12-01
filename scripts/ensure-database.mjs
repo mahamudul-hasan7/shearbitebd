@@ -27,3 +27,10 @@ if (process.env.DATABASE_URL && !process.exitCode) {
   const [code] = await once(child, "exit");
   process.exitCode = code ?? 1;
 }
+
+// Keep Quick demo dashboards populated on regular project/presentation launches.
+if (process.env.DATABASE_URL && !process.exitCode) {
+  const child = spawn(process.execPath, ["scripts/ensure-demo-data.mjs"], { stdio: "inherit", windowsHide: true });
+  const [code] = await once(child, "exit");
+  process.exitCode = code ?? 1;
+}
