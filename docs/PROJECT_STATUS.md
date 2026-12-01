@@ -10,6 +10,10 @@ road routing/ETA remain pending. Demo cleanup replaces fabricated metrics, certi
 photos and account controls with saved records or honest unavailable states. Lint now
 passes with zero errors. Rider duty now uses one saved ON/OFF switch: OFF blocks new
 assignments while preserving an active mission and handovers. See [the Bengali demo guide](DEMO_GUIDE_BN.md).
+QR update (2 December 2026): real QR encoding, camera/image decoding, mission-bound
+hashed QR tokens, explicit confirmation, shared single-use OTP fallback and recorded
+verification methods are connected to the existing transactional handover workflow.
+
 See [REAL_IMPLEMENTATION.md](REAL_IMPLEMENTATION.md) for the current
 scope, tests and remaining work. The phase summaries below are historical frontend
 milestones; they do not establish complete backend functionality.

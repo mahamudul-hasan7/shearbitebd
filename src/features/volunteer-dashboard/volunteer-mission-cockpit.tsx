@@ -1,12 +1,13 @@
 "use client";
+import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ChevronDown, Navigation, QrCode, X } from "lucide-react";
+import { ChevronDown, Navigation, QrCode } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -41,6 +42,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     loadMission,
     advanceStage,
     verifyOtp,
+    verifyQr,
     releaseMission,
   } = useVolunteerStore();
   const owner = session?.role === "VOLUNTEER" ? session.id : undefined;
@@ -57,9 +59,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<{ success: boolean; message: string }>();
   const [qrOpen, setQrOpen] = useState(false);
-  const [qrPayload, setQrPayload] = useState("");
-  const [cameraStatus, setCameraStatus] = useState<string>("");
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [qrValue, setQrValue] = useState<{ key: string; payload: string }>();
   const lock = useRef(false);
   const task = useRef<HTMLDivElement>(null);
   function focusNextStep() {
@@ -112,57 +112,15 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   });
   const pinKey = `${owner}:${missionId}:${model.action}`;
   const pin = pinValue?.key === pinKey ? pinValue.value : "";
-  const setPin = (value: string) => setPinValue({ key: pinKey, value });
-  const onCodeDetected = useEffectEvent((value: string) => {
-    setPinValue({ key: pinKey, value });
-  });
-  useEffect(() => {
-    if (!qrOpen) return;
-    let stream: MediaStream | undefined;
-    let timer: number | undefined;
-    let cancelled = false;
-    async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraStatus("Camera unavailable on this connection. Paste or scan QR string below.");
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        if (videoRef.current) videoRef.current.srcObject = stream;
-        setCameraStatus("Camera active. Point at Donor/NGO QR code or paste payload below.");
-        const Detector = (window as unknown as { BarcodeDetector?: new (opts?: { formats: string[] }) => { detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
-        if (Detector) {
-          const detector = new Detector({ formats: ["qr_code"] });
-          timer = window.setInterval(async () => {
-            if (!videoRef.current || cancelled) return;
-            try {
-              const found = await detector.detect(videoRef.current);
-              const raw = found[0]?.rawValue || "";
-              const match = raw.match(/(\d{6})/);
-              if (match) {
-                onCodeDetected(match[1]);
-                setQrOpen(false);
-              }
-            } catch {
-              // Ignore transient frame decode errors.
-            }
-          }, 450);
-        }
-      } catch {
-        if (!cancelled) setCameraStatus("Camera permission denied or unavailable. Enter/paste QR payload below.");
-      }
-    }
-    void startCamera();
-    return () => {
-      cancelled = true;
-      if (timer) window.clearInterval(timer);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [qrOpen]);
+  const setPin = (value: string) => { setPinValue({ key: pinKey, value }); setQrValue(undefined); };
+  const qrProof = qrValue?.key === pinKey ? qrValue.payload : undefined;
+  const acceptQr = useCallback((payload: string) => {
+    setQrValue({ key: pinKey, payload });
+    setPinValue(undefined);
+    setNotice(undefined);
+    setQrOpen(false);
+  }, [pinKey]);
+  const closeScanner = useCallback(() => setQrOpen(false), []);
   const stageAction = Object.keys(ACTIONS).includes(model.action || "")
     ? (model.action as MissionStage)
     : undefined;
@@ -227,7 +185,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     setBusy(true);
     setNotice(undefined);
     try {
-      const result = await verifyOtp(pin);
+      const result = await (qrProof ? verifyQr(qrProof) : verifyOtp(pin));
       setNotice(result);
       if (result.success) { setPin(""); focusNextStep(); }
     } catch (error) {
@@ -375,7 +333,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                 </div>
                 <div className={styles.panelBody}>
                   <form className={styles.codeForm} onSubmit={verify}>
-                    <Input
+                    {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
+                      <p className="font-semibold">{tx("QR ready to verify")}</p>
+                      <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
+                      <Button type="button" variant="outline" disabled={busy} onClick={() => { setQrValue(undefined); setPin(""); }}>{tx("Use six-digit code instead")}</Button>
+                    </div> : <Input
                       label={tx("Six-digit handover code")}
                       autoComplete="one-time-code"
                       inputMode="numeric"
@@ -387,11 +349,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       onChange={(event) =>
                         setPin(event.target.value.replace(/\D/g, ""))
                       }
-                    />
+                    />}
                     <div className="flex flex-wrap gap-2.5">
                       <Button
                         type="submit"
-                        disabled={busy || stale || pin.length !== 6}
+                        disabled={busy || stale || (!qrProof && pin.length !== 6)}
                       >
                         {tx(
                           busy
@@ -407,7 +369,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         disabled={busy || stale}
                         leftIcon={<QrCode className="size-4" />}
                         onClick={() => {
-                          setQrPayload("");
                           setQrOpen(true);
                         }}
                       >
@@ -528,61 +489,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
           </>
         )}
       </div>
-      {qrOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setQrOpen(false)}
-        >
-          <div
-            className="liquid-glass-card w-full max-w-md rounded-3xl border border-white/80 bg-white/82 backdrop-blur-2xl p-6 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-bold text-ink-900">
-                <Camera className="size-5 text-amber-700" />
-                <span>{tx("Scan handover QR code")}</span>
-              </div>
-              <button
-                type="button"
-                aria-label={tx("Close")}
-                onClick={() => setQrOpen(false)}
-                className="grid size-8 place-items-center rounded-full hover:bg-slate-100"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 aspect-video relative grid place-items-center">
-              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
-              <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-emerald-400/80" />
-            </div>
-            <p className="text-xs text-muted-600">{tx(cameraStatus || "Initializing camera…")}</p>
-            <div className="space-y-2">
-              <Input
-                label={tx("Or paste scanned QR URI / 6-digit code")}
-                placeholder="sharebite://handover/.../123456"
-                value={qrPayload}
-                onChange={(e) => setQrPayload(e.target.value)}
-              />
-              <Button
-                type="button"
-                className="w-full"
-                disabled={!qrPayload.match(/\d{6}/)}
-                onClick={() => {
-                  const match = qrPayload.match(/(\d{6})/);
-                  if (match) {
-                    setPin(match[1]);
-                    setQrOpen(false);
-                  }
-                }}
-              >
-                {tx("Apply scanned code")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {qrOpen && active && codeAction && mission?.claimId && <HandoverQrScanner key={pinKey} claimId={mission.claimId} kind={model.action === "PICKUP_CODE" ? "PICKUP" : "DELIVERY"} onScan={acceptQr} onClose={closeScanner} />}
     </PortalShell>
   );
 }

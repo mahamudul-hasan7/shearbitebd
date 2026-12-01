@@ -36,7 +36,7 @@ export async function saveReceipt(id: string, input: Record<string, unknown>, us
     const receipt = await tx.deliveryReceipt.create({ data: { claimId: id, ngoProfileId: claim.ngoProfileId,
       expectedQuantity: claim.donation.quantityValue, actualQuantity, quantityUnit: claim.donation.quantityUnit,
       foodCondition, quantityMismatchConfirmed: mismatch, distributionBlocked: foodCondition === "DAMAGED_POOR",
-      verificationMethod: "OTP", notes: notes || null, photoNames: photos.urls.length ? photos.names : photoNames, photoUrls: photos.urls } });
+      verificationMethod: proof.verifiedVia ?? "OTP", notes: notes || null, photoNames: photos.urls.length ? photos.names : photoNames, photoUrls: photos.urls } });
     await tx.notification.create({ data: { userId: claim.donation.donor.userId, type: "DELIVERY", title: "NGO receipt recorded", message: `${claim.donation.title}: ${actualQuantity} ${claim.donation.quantityUnit}; ${foodCondition}.`, href: `/donor/donations/${claim.donationId}` } });
     if (foodCondition === "DAMAGED_POOR") {
       const admins = await tx.user.findMany({ where: { role: "ADMIN", isActive: true, deletedAt: null }, select: { id: true } });

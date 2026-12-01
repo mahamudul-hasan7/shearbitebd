@@ -489,6 +489,8 @@ model HandoverChallenge {
   claimId        String
   kind           VerificationKind
   codeHash       String
+  qrTokenHash    String?
+  verifiedVia    HandoverMethod?
   issuedByUserId String
   issuedAt       DateTime         @default(now())
   expiresAt      DateTime
@@ -501,6 +503,11 @@ model HandoverChallenge {
   @@unique([claimId, kind])
   @@index([expiresAt])
   @@map("handover_challenges")
+}
+
+enum HandoverMethod {
+  OTP
+  QR
 }
 
 model PhotoAsset {

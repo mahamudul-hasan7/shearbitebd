@@ -62,16 +62,21 @@
     "test:journey:browser": "node scripts/test-journey-browser.mjs",
     "test:coordination:browser": "node scripts/test-coordination-browser.mjs",
     "demo:prepare": "node scripts/prepare-demo.mjs",
-    "demo:reset": "node scripts/prepare-demo.mjs --reset"
+    "demo:reset": "node scripts/prepare-demo.mjs --reset",
+    "test:qr": "node --test --test-name-pattern=QR tests/auth.integration.test.mjs",
+    "test:qr:unit": "node --import tsx --test tests/handover-qr.test.ts",
+    "test:qr:browser": "node scripts/test-qr-browser.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",
     "@types/leaflet": "^1.9.22",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "lucide-react": "1.27.0",
     "next": "16.2.12",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.624",
+    "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "0.34.5"
@@ -80,6 +85,7 @@
     "@babel/core": "^7.29.7",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "embedded-postgres": "18.6.0-beta.19",
