@@ -882,7 +882,7 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
   const { mkdir } = await import("node:fs/promises");
   const artifacts = ".local-postgres/donor-mobile-browser";
   await mkdir(artifacts, { recursive: true });
-  const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   const errors = [];
   try {
     const r = await assignedRescue();
@@ -930,7 +930,7 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       await page.getByTestId("donor-contribution").waitFor();
       assert.equal(await post.count(), 1);
       const box = await post.boundingBox();
-      assert.ok(box.height >= 44 && box.y >= 0 && box.y + box.height <= 844, "The posting action stays reachable");
+      assert.ok(box.height >= 44 && box.y >= 0 && box.y + box.height <= 844, `The posting action stays reachable at ${width}px: ${JSON.stringify(box)}`);
       if (width < 1024) assert.equal(await page.getByRole("region", { name: t("Share extra food"), exact: true }).isVisible(), false, "Active rescue takes priority over the banner");
       assert.equal(await page.getByTestId("donor-active-donation").getAttribute("data-donation-id"), r.donation.id, "An assigned pickup beats a newer unclaimed post");
       if (width === 320) {
@@ -3262,4 +3262,7 @@ test("QR and OTP share one atomic handover and one attempt limit", async () => {
 });
 test("browser QR handover scans real images and video on mobile and desktop with OTP fallback", { skip: process.env.RUN_QR_BROWSER !== "1", timeout: 240_000 }, async () => {
   const { runHandoverQrBrowserChecks } = await import("./handover-qr-browser.mjs"); await runHandoverQrBrowserChecks(qrHelpers());
+});
+test("browser first donor dashboard guides real new accounts without fabricated activity", { skip: process.env.RUN_DONOR_FIRST_USE_BROWSER !== "1", timeout: 180_000 }, async () => {
+  const { runDonorFirstUseChecks } = await import("./donor-first-use-browser.mjs"); await runDonorFirstUseChecks({ base, prisma, request, newDonation, fixturePassword });
 });
