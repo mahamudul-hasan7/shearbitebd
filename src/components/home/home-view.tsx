@@ -1,6 +1,7 @@
 "use client";
 import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 import mobile from "./home-mobile.module.css";
+import layout from "./home-layout.module.css";
 import responsive from "./home-responsive.module.css";
 import { DesktopHero } from "./desktop-hero";
 import { MobileHomeView } from "./mobile-home-view";
@@ -475,7 +476,7 @@ export function HomeView() {
   };
 
   return (
-    <HeroStoryProvider><MobileHomeView /><div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop)}>
+    <HeroStoryProvider><MobileHomeView /><div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop, layout.page)}>
       {/* 1. Clean Airy Sticky Navbar */}
       <header
         data-scrolled={isScrolled}
@@ -487,8 +488,9 @@ export function HomeView() {
         )}
       >
         <div
+          data-home-container="header"
           className={cn(
-            "mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 xl:px-8 h-16 sm:h-[72px]", mobile.headerRow,
+            "flex items-center justify-between gap-2 xl:gap-3 h-16 sm:h-[72px]", mobile.headerRow, layout.container,
           )}
         >
           <div className={cn("flex shrink-0 items-center", mobile.logo)}>
@@ -508,7 +510,7 @@ export function HomeView() {
               }}
               className="pointer-events-none absolute inset-y-0 left-0 z-0 will-change-transform"
             >
-              <span className="absolute inset-x-2.5 xl:inset-x-3.5 bottom-0.5 h-[2.5px] rounded-full bg-[#047857]" />
+              <span className="absolute inset-x-1 xl:inset-x-3.5 bottom-0.5 h-[2.5px] rounded-full bg-[#047857]" />
             </span>
             {navLinks.map((item) => {
               const isActive = activeNav === item.id;
@@ -525,7 +527,7 @@ export function HomeView() {
                     handleNavClick(item.id, item.href, performance.now());
                   }}
                   className={cn(
-                    "relative z-10 px-2.5 xl:px-3.5 py-2 text-[13px] xl:text-[14.5px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer select-none",
+                    "relative z-10 px-1 xl:px-3.5 py-2 text-[13px] xl:text-[14.5px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer select-none",
                     isActive
                       ? "text-[#065f46]"
                       : "text-slate-600 hover:text-[#047857]",
@@ -535,7 +537,7 @@ export function HomeView() {
                   {isActive && !navIndicator.ready && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-2.5 xl:inset-x-3.5 bottom-0.5 h-[2.5px] rounded-full bg-[#047857]"
+                      className="absolute inset-x-1 xl:inset-x-3.5 bottom-0.5 h-[2.5px] rounded-full bg-[#047857]"
                     />
                   )}
                 </a>
@@ -707,7 +709,7 @@ export function HomeView() {
         id="how-it-works"
         className="border-b border-emerald-100/70 bg-[radial-gradient(680px_380px_at_12%_10%,rgba(16,185,129,0.09),transparent_68%),radial-gradient(560px_340px_at_88%_18%,rgba(13,148,136,0.08),transparent_68%),linear-gradient(180deg,#f2faf6_0%,#f7fbf9_100%)] pt-14 pb-16 sm:pt-16 sm:pb-20"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={layout.container} data-home-container="section">
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1 text-xs font-bold tracking-wide text-emerald-800 shadow-2xs">
               <Sparkles className="size-3.5 text-emerald-600" aria-hidden="true" />
@@ -810,7 +812,7 @@ export function HomeView() {
         id="standards"
         className="bg-[radial-gradient(620px_380px_at_86%_22%,rgba(16,185,129,0.08),transparent_68%),linear-gradient(180deg,#f7fbf9_0%,#eff7f3_100%)] py-14 sm:py-16"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={layout.container} data-home-container="section">
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1 text-xs font-bold tracking-wide text-emerald-800 shadow-2xs">
               <ShieldCheck className="size-3.5 text-emerald-600" aria-hidden="true" />
@@ -915,7 +917,7 @@ export function HomeView() {
 
       {/* 7. Clearly labelled fictional demo reviews */}
       <section id="impact" className="bg-[#f3f8f6] py-12 sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={layout.container} data-home-container="section">
           <div className="overflow-hidden rounded-[28px] border border-emerald-900/15 bg-gradient-to-br from-[#022c22] via-[#043629] to-[#064e3b] py-12 text-white shadow-[0_24px_56px_-22px_rgba(2,44,34,0.32)]">
             <div className="px-4 text-center max-w-2xl mx-auto space-y-3 sm:px-6">
               <span className="inline-block rounded-full bg-emerald-400/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-200 font-heading border border-emerald-400/25">
@@ -936,7 +938,7 @@ export function HomeView() {
 
       {/* 8. NEW: Frequently Asked Questions (FAQ Accordion) */}
       <section id="faq" className="py-14 sm:py-16 bg-[radial-gradient(560px_340px_at_80%_20%,rgba(56,189,248,0.10),transparent_70%),radial-gradient(520px_340px_at_15%_85%,rgba(16,185,129,0.10),transparent_70%),#f3f8f6] border-t border-white/70">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className={layout.container} data-home-container="faq"><div className={layout.reading}>
           <div className="text-center space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-emerald-800 font-heading border border-emerald-500/25 backdrop-blur-sm">
               <HelpCircle className="size-3.5 text-emerald-600" />
@@ -985,11 +987,11 @@ export function HomeView() {
             })}
           </div>
         </div>
-      </section>
+      </div></section>
 
       {/* 9. Partner Logos Strip */}
       <section id="partners" className="border-y border-white/70 bg-[#eef5f2] py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className={layout.container} data-home-container="section">
           <p className="text-center text-sm font-semibold text-slate-600 font-heading">
             {t.partnersTitle}
           </p>
@@ -1009,7 +1011,7 @@ export function HomeView() {
 
       {/* 10. Clean Sunlit Call to Action Banner */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#eaf7f0] via-[#f2fbf6] to-[#e4f5ed] py-16 text-[#022c22] border-t border-emerald-100/80">
-        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+        <div className={cn(layout.container, "relative text-center")} data-home-container="cta"><div className={layout.reading}>
           <h2 className="text-3xl font-black tracking-tight text-[#022c22] sm:text-4xl lg:text-5xl font-heading">
             {t.cta.title}
           </h2>
@@ -1032,11 +1034,11 @@ export function HomeView() {
             </Link>
           </div>
         </div>
-      </section>
+      </div></section>
 
       {/* 11. Desktop & Mobile Footer */}
       <footer className="border-t border-slate-200 bg-white py-12 text-slate-600">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className={cn(layout.container, "space-y-6")} data-home-container="footer">
           <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
             <BrandLogo variant="classic" />
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-bold text-slate-700 font-heading">

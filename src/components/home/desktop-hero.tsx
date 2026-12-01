@@ -27,6 +27,7 @@ import {
   OrganizationIcon,
   RouteCompassIcon,
 } from "@/components/motion/live-icon";
+import layout from "./home-layout.module.css";
 import homeSloganStyles from "@/components/home/home-slogan.module.css";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
@@ -112,7 +113,7 @@ export function DesktopHero({
       className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
     >
       {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
-      <div className="pointer-events-none absolute inset-0 z-0 mx-auto max-w-[1600px] select-none" data-testid="hero-backdrop">
+      <div className={cn("pointer-events-none absolute inset-0 z-0 select-none", layout.backdrop)} data-testid="hero-backdrop">
         <HeroStoryMedia imageClassName="object-cover object-right" />
         <div
           className="absolute inset-0"
@@ -132,7 +133,7 @@ export function DesktopHero({
       </div>
 
       {/* Main Hero Container (Fills Viewport Gracefully) */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 sm:px-6 lg:px-8">
+      <div className={cn("relative z-10 flex flex-1 flex-col justify-between", layout.container)} data-home-container="hero">
         <div className="grid flex-1 items-center gap-8 py-2 lg:grid-cols-12 lg:gap-4 lg:py-4">
           {/* Left Typography Column */}
           <div className="max-w-[780px] lg:col-span-8">
