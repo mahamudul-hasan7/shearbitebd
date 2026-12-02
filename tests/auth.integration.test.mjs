@@ -3266,3 +3266,88 @@ test("browser QR handover scans real images and video on mobile and desktop with
 test("browser first donor dashboard guides real new accounts without fabricated activity", { skip: process.env.RUN_DONOR_FIRST_USE_BROWSER !== "1", timeout: 180_000 }, async () => {
   const { runDonorFirstUseChecks } = await import("./donor-first-use-browser.mjs"); await runDonorFirstUseChecks({ base, prisma, request, newDonation, fixturePassword });
 });
+
+test("rescue achievements credit all three roles after distribution and exclude demo activity", async () => {
+  assert.equal((await request("/api/achievements")).status, 401);
+  assert.equal((await request("/api/achievements", { cookie: (await login("ADMIN")).cookie })).status, 403);
+  const rescue = await deliveredRescue();
+  const participants = [rescue.donor, rescue.ngo, rescue.volunteer];
+  const read = cookie => jsonResult("/api/achievements?leaderboard=1", { cookie });
+  const before = await Promise.all(participants.map(read));
+  await saveReceipt(rescue);
+  assert.deepEqual(await Promise.all(participants.map(read)), before, "A receipt alone does not earn credit");
+
+  const input = await distributionInput(rescue);
+  assert.equal((await distribute(rescue, input)).status, 201);
+  assert.equal((await distribute(rescue, input)).status, 409);
+  for (const [index, result] of (await Promise.all(participants.map(read))).entries()) {
+    assert.equal(result.completedRescues, before[index].completedRescues + 1);
+    assert.equal(result.leaderboard.yourEntry.rescues, (before[index].leaderboard.yourEntry?.rescues ?? 0) + 1);
+    for (const row of result.leaderboard.entries) {
+      assert.deepEqual(Object.keys(row).sort(), ["isYou", "rank", "rescues"]);
+    }
+  }
+
+  const distribution = await prisma.distributionRecord.findUniqueOrThrow({ where: { claimId: rescue.claim.id } });
+  const monthStart = before[0].leaderboard.monthStart;
+  assert.match(monthStart, /T18:00:00\.000Z$/, "The monthly cutoff is midnight in Dhaka");
+  await prisma.distributionRecord.update({
+    where: { id: distribution.id }, data: { distributedAt: new Date(Date.parse(monthStart) - 1) },
+  });
+  try {
+    for (const [index, result] of (await Promise.all(participants.map(read))).entries()) {
+      assert.equal(result.completedRescues, before[index].completedRescues + 1);
+      assert.deepEqual(result.leaderboard, before[index].leaderboard);
+    }
+  } finally {
+    await prisma.distributionRecord.update({ where: { id: distribution.id }, data: { distributedAt: distribution.distributedAt } });
+  }
+
+  const receipt = await prisma.deliveryReceipt.findUniqueOrThrow({ where: { claimId: rescue.claim.id } });
+  await prisma.deliveryReceipt.update({ where: { id: receipt.id }, data: { verificationMethod: "DEMO" } });
+  try {
+    assert.deepEqual(await Promise.all(participants.map(read)), before);
+  } finally {
+    await prisma.deliveryReceipt.update({ where: { id: receipt.id }, data: { verificationMethod: receipt.verificationMethod } });
+  }
+});
+
+test("browser rescue achievements shows earned badges and personal ranks on all dashboards", {
+  skip: process.env.RUN_ACHIEVEMENTS_BROWSER !== "1",
+  timeout: 120_000,
+}, async () => {
+  const rescue = await deliveredRescue();
+  await saveReceipt(rescue);
+  assert.equal((await distribute(rescue, await distributionInput(rescue))).status, 201);
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+    channel: process.env.PLAYWRIGHT_CHANNEL || (process.platform === "win32" ? "msedge" : undefined) });
+  const errors = [];
+  try {
+    for (const [role, cookie] of [["donor", rescue.donor], ["ngo", rescue.ngo], ["volunteer", rescue.volunteer]]) {
+      for (const [width, language] of [[320, "bn"], [1440, "en"]]) {
+        const context = await browser.newContext({ baseURL: base, viewport: { width, height: 900 } });
+        try {
+          await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
+          const [name, value] = cookie.split("=");
+          await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
+          const page = await context.newPage();
+          page.on("pageerror", error => errors.push(error.message));
+          await page.goto(`/${role}/dashboard`);
+          const panel = page.getByTestId("community-achievements");
+          await panel.getByTestId("achievement-total").waitFor();
+          await panel.locator('[data-earned="true"]').filter({ hasText: uiLabel("First rescue", language) }).waitFor();
+          const board = panel.getByTestId("achievement-leaderboard");
+          await board.locator("summary").click();
+          await board.getByText(uiLabel("Your position", language), { exact: true }).waitFor();
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${role} at ${width}px`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(errors, []);
+});
