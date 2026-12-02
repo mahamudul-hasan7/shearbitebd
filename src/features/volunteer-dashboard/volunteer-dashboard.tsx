@@ -29,7 +29,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DhakaRouteHud } from "@/features/volunteer-dashboard/dhaka-route-hud";
 import { SosModal } from "@/features/volunteer-dashboard/sos-modal";
-import { VolunteerBadges } from "@/features/volunteer-dashboard/volunteer-badges";
+import { CommunityAchievements } from "@/features/achievements/community-achievements";
 import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-store";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import type { AvailableDispatch } from "@/features/volunteer-dashboard/volunteer-types";
@@ -268,7 +268,7 @@ export function VolunteerDashboard() {
                   : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
               )}
             >
-              {tx("অর্জিত ব্যাজ ও স্কোয়াড")}</button>
+              {tx("Rescue achievements")}</button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -592,13 +592,8 @@ export function VolunteerDashboard() {
         {/* Section 4: Badges & Leaderboard */}
         {(activeTab === "all" || activeTab === "badges") && (
           <section id="badges" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-ink-900 sm:text-xl">
-                  {tx("সংরক্ষিত rescue অবদান")}</h2>
-                <p className="text-xs text-muted-600">
-                  {tx("সম্পন্ন handover ও NGO-এর distribution record থেকে হিসাব।")}</p>
-              </div>
+            <CommunityAchievements />
+            <div className="flex justify-end">
               <ButtonLink
                 href={ROUTES.volunteer.idCard}
                 variant="outline"
@@ -608,7 +603,6 @@ export function VolunteerDashboard() {
               >
                 {tx("ভলান্টিয়ার প্রোফাইল দেখুন")}</ButtonLink>
             </div>
-            <VolunteerBadges />
           </section>
         )}
 

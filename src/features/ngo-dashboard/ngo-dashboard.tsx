@@ -21,6 +21,7 @@ import {
 import ui from "@/components/dashboard/dashboard.module.css";
 import { Badge } from "@/components/ui/badge";
 import { useMockAuth } from "@/features/auth/mock-auth";
+import { CommunityAchievements } from "@/features/achievements/community-achievements";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
@@ -260,6 +261,8 @@ export function NGODashboard() {
             </section>
             <NGOQuickActions />
           </div>
+
+          <CommunityAchievements />
 
           <DashboardDisclosure
             title="NGO account details"

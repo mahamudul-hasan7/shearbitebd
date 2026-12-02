@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ActiveDonationCard } from "@/components/donor/active-donation-card";
 import { DonorFirstDonation } from "@/components/donor/donor-first-donation";
+import { CommunityAchievements } from "@/features/achievements/community-achievements";
 import {
   DonorDashboardError,
   DonorDashboardLoading,
@@ -155,7 +156,10 @@ export function DonorDashboard() {
             </section>
           )}
 
-          {hasDonations ? (
+          {!hasDonations && <DonorFirstDonation setup={data.setup} />}
+          <CommunityAchievements />
+
+          {hasDonations && (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
               <section
                 className={styles.listSection}
@@ -315,8 +319,6 @@ export function DonorDashboard() {
                 />
               )}
             </div>
-          ) : (
-            <DonorFirstDonation setup={data.setup} />
           )}
 
           <div
