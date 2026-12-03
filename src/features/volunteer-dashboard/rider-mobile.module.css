@@ -53,6 +53,9 @@
   .codeHeader h2, .codeHeader > div > p:first-child { padding-right: 56px; }
   .codeRoute { position: absolute; top: 18px; right: 20px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--role-border, var(--brand-200)); border-radius: 12px; background: var(--surface); color: var(--role-ink, var(--brand-800)); }
 }
+@media (max-width: 359px) and (min-height: 501px) {
+  .focus h2 { font-size: 16px; }
+}
 @media (max-width: 1023px) and (max-height: 500px) {
   .header { margin-bottom: 8px; }
   .focus { padding: 10px; gap: 5px; }
