@@ -24,11 +24,12 @@ try {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForFunction(lang => document.documentElement.lang === lang, language);
 
     const hero = page.locator(width < 1024 ? "#mobile-home" : "#hero");
     const image = hero.getByTestId("hero-story-media").getByRole("img");
     assert.equal(await hero.getByTestId("hero-story-controls").count(), 0);
-    assert.equal(await hero.getByRole("link", { name: uiLabel("Photo credits", language), exact: true }).count(), 0);
+    assert.equal(await hero.getByRole("link", { name: uiLabel("AI image credits", language), exact: true }).count(), 0);
     assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language));
     await image.evaluate(img => img.decode());
     assert.equal(await image.getAttribute("loading"), null, "Lead image is not lazy loaded");
@@ -40,7 +41,12 @@ try {
 
     const heroBounds = await hero.boundingBox();
     const imageBounds = await image.boundingBox();
-    assert.ok(Math.abs(heroBounds.height - imageBounds.height) < 2, "Keep the photo as the hero background");
+    assert.ok(Math.abs(heroBounds.y - imageBounds.y) < 2, "The background begins at the top of the hero");
+    if (width < 640) {
+      assert.ok(imageBounds.height >= 230 && imageBounds.height < heroBounds.height, "Phone framing keeps the handover visible above the copy");
+    } else {
+      assert.ok(Math.abs(heroBounds.height - imageBounds.height) < 2, "Keep the photo as the hero background");
+    }
     if (width >= 1024) {
       assert.ok(imageBounds.width <= 1601);
       assert.ok(Math.abs(imageBounds.x - (width - imageBounds.width) / 2) < 2, "Keep the desktop photo centred");
@@ -61,14 +67,13 @@ try {
       await gallery.screenshot({ path: `.local-postgres/hero-story/gallery-${width}.png` });
     }
 
-    const creditLink = page.locator("footer").getByRole("link", { name: uiLabel("Photo credits", language), exact: true });
+    const creditLink = page.locator("footer").getByRole("link", { name: uiLabel("AI image credits", language), exact: true });
     assert.equal(await creditLink.getAttribute("href"), "/images/hero/CREDITS.md");
     const creditsResponse = await page.request.get("/images/hero/CREDITS.md");
     assert.equal(creditsResponse.status(), 200);
     const credits = await creditsResponse.text();
-    for (const photo of photos) {
-      assert.ok(credits.includes(photo.source) && credits.includes(photo.author) && credits.includes(photo.licenseUrl));
-    }
+    assert.match(credits, /AI-generated illustrations/);
+    for (const photo of photos) assert.ok(credits.includes(photo.src.split("/").at(-1)));
     assert.deepEqual(errors, []);
     console.log(`Landing photos passed at ${width} × ${height} (${language}).`);
     await context.close();
