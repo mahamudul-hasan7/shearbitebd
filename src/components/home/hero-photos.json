@@ -1,57 +1,62 @@
 [
   {
-    "src": "/images/hero/bangladesh-home-cooking.webp",
-    "label": "Home kitchens, shared care",
-    "alt": "A woman cooking rice on a traditional stove in Bangladesh",
-    "position": "80% 20%",
-    "author": "Zaheed Sarwer Khan",
-    "source": "https://commons.wikimedia.org/wiki/File:Cooking_rice.jpg",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "title": "Cooking rice.jpg"
+    "src": "/images/hero/sylhet-meals-to-share.webp",
+    "label": "Meals ready to share",
+    "alt": "Rows of iftar plates arranged for a community meal in Sylhet, Bangladesh",
+    "position": "center",
+    "author": "Mohimahmed001",
+    "source": "https://commons.wikimedia.org/wiki/File:Iftar_for_All.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "title": "Iftar for All.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/42/Iftar_for_All.jpg"
   },
   {
     "src": "/images/hero/bangladesh-meal.webp",
-    "label": "A familiar meal worth sharing",
+    "label": "Food ready to share",
     "alt": "A Bangladeshi meal of rice, egg curry, dal, bhorta and bitter melon",
     "position": "50% 55%",
     "author": "Sm faysal",
     "source": "https://commons.wikimedia.org/wiki/File:Plain_rice_with_egg_curry_dal_bhorta_%26_bitter_melon_fry.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Plain rice with egg curry dal bhorta & bitter melon fry.jpg"
+    "title": "Plain rice with egg curry dal bhorta & bitter melon fry.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Plain_rice_with_egg_curry_dal_bhorta_%26_bitter_melon_fry.jpg"
   },
   {
-    "src": "/images/hero/dhaka-restaurant.webp",
-    "label": "From local restaurants",
-    "alt": "Dalpuri frying in a street restaurant in Dhaka, Bangladesh",
-    "position": "50% 58%",
-    "author": "Md.Fahamidul Islam Dipro",
-    "source": "https://commons.wikimedia.org/wiki/File:%E0%A6%A2%E0%A6%BE%E0%A6%95%E0%A6%BE%E0%A6%B0_%E0%A6%B0%E0%A7%87%E0%A6%B8%E0%A7%8D%E0%A6%A4%E0%A7%8B%E0%A6%B0%E0%A6%BE%E0%A6%81%E0%A6%AF%E0%A6%BC_%E0%A6%97%E0%A6%B0%E0%A6%AE_%E0%A6%97%E0%A6%B0%E0%A6%AE_%E0%A6%A1%E0%A6%BE%E0%A6%B2%E0%A6%AA%E0%A7%81%E0%A6%B0%E0%A6%BF_%E0%A6%AD%E0%A6%BE%E0%A6%9C%E0%A6%BE_%E0%A6%B9%E0%A6%9A%E0%A7%8D%E0%A6%9B%E0%A7%87.jpg",
+    "src": "/images/hero/bangladesh-food-handover.webp",
+    "label": "Handing over food packages",
+    "alt": "Volunteers handing over food packages at a distribution in Bangladesh",
+    "position": "58% 48%",
+    "author": "Al Manahil Welfare Foundation Bangladesh",
+    "source": "https://commons.wikimedia.org/wiki/File:Al_Manahil_food_distribution_28_October_2020.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "title": "Al Manahil food distribution 28 October 2020.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/80/Al_Manahil_food_distribution_28_October_2020.jpg"
+  },
+  {
+    "src": "/images/hero/khulna-food-transport.webp",
+    "label": "Transporting food by bicycle",
+    "alt": "A bicycle carrying sacks of grain on a street in Khulna, Bangladesh",
+    "position": "50% 55%",
+    "author": "TanvirSdq",
+    "source": "https://commons.wikimedia.org/wiki/File:Elderly_cyclist_with_stacked_grain_sacks_outside_Tara_Steel_Corporation_Khulna.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "ঢাকার রেস্তোরাঁয় গরম গরম ডালপুরি ভাজা হচ্ছে.jpg"
-  },
-  {
-    "src": "/images/hero/chattogram-community-cooking.webp",
-    "label": "Big occasions, more to share",
-    "alt": "Cooks preparing a traditional Mejban meal in Chattogram, Bangladesh",
-    "position": "55% 40%",
-    "author": "abdullah2ice",
-    "source": "https://commons.wikimedia.org/wiki/File:%E0%A6%AE%E0%A7%87%E0%A6%9C%E0%A6%AC%E0%A6%BE%E0%A6%A8%E0%A6%BF_-_20547809216.jpg",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "title": "মেজবানি - 20547809216.jpg"
+    "title": "Elderly cyclist with stacked grain sacks outside Tara Steel Corporation Khulna.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/26/Elderly_cyclist_with_stacked_grain_sacks_outside_Tara_Steel_Corporation_Khulna.jpg"
   },
   {
     "src": "/images/hero/bangladesh-community-sharing.webp",
-    "label": "Food brings communities together",
+    "label": "Sharing meals with the community",
     "alt": "People gathered with food parcels at a Needy Foundation Ramadan distribution in Bangladesh",
     "position": "50% 48%",
     "author": "Needy Foundation (NF)",
     "source": "https://commons.wikimedia.org/wiki/File:Ramadan_Food_Distribution_By_Needy_Foundation_03.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Ramadan Food Distribution By Needy Foundation 03.jpg"
+    "title": "Ramadan Food Distribution By Needy Foundation 03.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/91/Ramadan_Food_Distribution_By_Needy_Foundation_03.jpg"
   }
 ]

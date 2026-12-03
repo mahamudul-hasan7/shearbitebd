@@ -1,137 +1,60 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { cn } from "@/lib/utils";
-import styles from "./hero-story.module.css";
 import photographs from "./hero-photos.json";
 
-export const HERO_INTERVAL_MS = 6_000;
-export const HERO_SLIDES = photographs;
+const [hero, ...rescuePhotos] = photographs;
 
-type StoryState = {index:number;ready:boolean[];requested:boolean[];failed:boolean[];pending?:number;revision:number};
-type StoryAction = {type:"loaded"|"request"|"select"|"failed";index:number} | {type:"advance";from:number;index:number};
-const initialState:StoryState = {index:0,ready:HERO_SLIDES.map(()=>false),requested:HERO_SLIDES.map((_,i)=>i===0),failed:HERO_SLIDES.map(()=>false),revision:0};
-
-function reducer(state:StoryState,action:StoryAction):StoryState {
-  const index=action.index;
-  if (action.type === "request") return state.requested[index] ? state : {...state,requested:state.requested.map((value,i)=>value || i===index)};
-  if (action.type === "loaded") {
-    if(state.ready[index]) return state;
-    const switchToLoaded=state.pending===index || state.failed[state.index];
-    return {...state,ready:state.ready.map((value,i)=>value || i===index),...(switchToLoaded ? {index,pending:undefined,revision:state.revision+1} : {})};
-  }
-  if (action.type === "failed") return {...state,failed:state.failed.map((value,i)=>value || i===index),pending:state.pending===index ? undefined : state.pending};
-  if (action.type === "select") {
-    if(state.failed[index]) return state;
-    if(state.ready[index]) return {...state,index,pending:undefined,revision:state.revision+1};
-    return {...state,pending:index,requested:state.requested.map((value,i)=>value || i===index)};
-  }
-  if(action.type !== "advance" || state.index !== action.from || state.pending !== undefined || !state.ready[index]) return state;
-  return {...state,index,revision:state.revision+1};
+export function HeroStoryMedia({ imageClassName }: { imageClassName?: string }) {
+  const tx = useUiText();
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="hero-story-media">
+      <Image
+        src={hero.src}
+        alt={tx(hero.alt)}
+        fill
+        preload
+        sizes="(min-width: 1600px) 1600px, 100vw"
+        draggable={false}
+        className={cn("object-cover", imageClassName)}
+      />
+    </div>
+  );
 }
 
-function subscribeMotionPolicy(notify:()=>void) {
-  const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
-  document.addEventListener("visibilitychange",notify);
-  preference.addEventListener("change",notify);
-  return ()=>{document.removeEventListener("visibilitychange",notify);preference.removeEventListener("change",notify);};
-}
-function motionPolicy() {return !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
-
-type StoryContext = {
-  state:StoryState;cycling:boolean;inView:boolean;paused:boolean;motionAllowed:boolean;
-  dispatch:(action:StoryAction)=>void;stepSlide:(delta:-1 | 1)=>void;togglePaused:()=>void;register:(element:HTMLElement)=>()=>void;
-};
-const Context=createContext<StoryContext | null>(null);
-export function useHeroStory() {const story=useContext(Context);if(!story) throw new Error("Hero story provider is missing");return story;}
-
-export function HeroStoryProvider({children}:{children:ReactNode}) {
-  const [state,dispatch]=useReducer(reducer,initialState);
-  const [paused,setPaused]=useState(false);
-  const [inView,setInView]=useState(false);
-  const viewports=useRef(new Map<HTMLElement,boolean>());
-  const motionAllowed=useSyncExternalStore(subscribeMotionPolicy,motionPolicy,()=>false);
-  const register=useCallback((element:HTMLElement)=>{
-    const entries=viewports.current;
-    entries.set(element,false);
-    const observer=new IntersectionObserver(([entry])=>{
-      entries.set(element,entry.isIntersecting);
-      setInView([...entries.values()].some(Boolean));
-    });
-    observer.observe(element);
-    return ()=>{observer.disconnect();entries.delete(element);};
-  },[]);
-  const next=HERO_SLIDES.slice(1).map((_,i)=>(state.index+i+1)%HERO_SLIDES.length).find(index=>!state.failed[index]);
-  const cycling=motionAllowed && inView && !paused && state.pending===undefined && state.ready[state.index] && next!==undefined && state.ready[next];
-
-  const stepSlide=useCallback((delta:-1 | 1)=>{
-    const len=HERO_SLIDES.length;
-    const target=HERO_SLIDES.slice(1).map((_,i)=>(state.index+delta*(i+1)+len)%len).find(index=>!state.failed[index]);
-    if(target!==undefined) dispatch({type:"select",index:target});
-  },[state.index,state.failed]);
-
-  // Prefetch following images after the active image loads so sliding is instant.
-  useEffect(()=>{
-    if(!inView || (!state.ready[state.index] && !state.failed[state.index])) return;
-    const pendingIndexes=HERO_SLIDES.map((_,i)=>i).filter(i=>!state.requested[i] && !state.failed[i]);
-    if(pendingIndexes.length===0) return;
-    const requestAll=()=>pendingIndexes.forEach(index=>dispatch({type:"request",index}));
-    if(typeof window.requestIdleCallback === "function") {
-      const id=window.requestIdleCallback(requestAll,{timeout:1200});
-      return ()=>window.cancelIdleCallback(id);
-    }
-    const id=window.requestAnimationFrame(requestAll);
-    return ()=>window.cancelAnimationFrame(id);
-  },[inView,state.requested,state.ready,state.failed,state.index]);
-
-  // One timer drives both responsive views, the photograph and the slogan animation.
-  useEffect(()=>{
-    if(!cycling || next===undefined) return;
-    const id=window.setTimeout(()=>dispatch({type:"advance",from:state.index,index:next}),HERO_INTERVAL_MS);
-    return ()=>window.clearTimeout(id);
-  },[cycling,next,state.index,state.revision]);
-
-  const value=useMemo(()=>({state,cycling,inView,paused,motionAllowed,dispatch,stepSlide,togglePaused:()=>setPaused(value=>!value),register}),[state,cycling,inView,paused,motionAllowed,stepSlide,register]);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+export function RescuePhotoStrip() {
+  const tx = useUiText();
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-5"
+      role="group" aria-label={tx("Food rescue in photos")} data-testid="rescue-photo-strip">
+      {rescuePhotos.map(photo => (
+        <figure key={photo.src} className="min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-white/80">
+          <div className="relative aspect-[3/2] bg-emerald-50">
+            <Image
+              src={photo.src}
+              alt={tx(photo.alt)}
+              fill
+              sizes="(min-width: 1600px) 370px, (min-width: 1024px) 25vw, (min-width: 700px) 320px, 50vw"
+              className="object-cover"
+              style={{ objectPosition: photo.position }}
+            />
+          </div>
+          <figcaption className="p-2.5 text-xs font-semibold leading-relaxed text-emerald-900 lg:p-3 lg:text-sm">
+            {tx(photo.label)}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  );
 }
 
-export function HeroStoryMedia({imageClassName}:{imageClassName?:string}) {
-  const tx=useUiText();
-  const {state,dispatch,register}=useHeroStory();
-  const ref=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const element=ref.current;if(element) return register(element);},[register]);
-  return <div ref={ref} className={styles.media} role="img" aria-label={tx(HERO_SLIDES[state.index].alt)} data-testid="hero-story-media" data-slide={state.index}>
-    {HERO_SLIDES.map((slide,index)=>state.requested[index] && !state.failed[index] && <Image key={slide.src} src={slide.src} alt="" aria-hidden="true" fill priority={index===0} loading={index===0 ? undefined : state.pending===index ? "eager" : "lazy"} sizes="(min-width: 1600px) 1600px, 100vw" draggable={false} style={{objectPosition:slide.position}} className={cn(styles.image,imageClassName)} data-active={index===state.index} onLoad={()=>dispatch({type:"loaded",index})} onError={()=>dispatch({type:"failed",index})} />)}
-  </div>;
-}
-
-export function HeroPhotoCredits() {
-  const tx=useUiText();
-  return <a className={styles.creditLink} href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">{tx("Photo credits")}</a>;
-}
-
-export function HeroStoryControls({className}:{className?:string}) {
-  const tx=useUiText();
-  const {state,dispatch,stepSlide,paused,togglePaused,motionAllowed}=useHeroStory();
-  return <div className={cn(styles.controls,className)} role="group" aria-label={tx("Landing photo controls")} data-testid="hero-story-controls">
-    <button type="button" className={styles.navButton} aria-label={tx("Previous photo")} onClick={()=>stepSlide(-1)}><ChevronLeft size={14} aria-hidden="true" /></button>
-    {HERO_SLIDES.map((slide,index)=><button key={slide.src} type="button" className={styles.dotButton} aria-label={tx("Show photo {0}: {1}",index+1,tx(slide.label))} aria-pressed={index===state.index} aria-busy={index===state.pending} disabled={state.failed[index]} onClick={()=>dispatch({type:"select",index})}><span className={styles.dot} /></button>)}
-    <button type="button" className={styles.navButton} aria-label={tx("Next photo")} onClick={()=>stepSlide(1)}><ChevronRight size={14} aria-hidden="true" /></button>
-    <button type="button" className={styles.pauseButton} aria-label={tx(paused ? "Play slideshow" : "Pause slideshow")} aria-pressed={paused} disabled={!motionAllowed} onClick={togglePaused}>{paused || !motionAllowed ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}</button>
-  </div>;
-}
-
-export function HeroSloganLine({children,className}:{children:string;className?:string}) {
-  const {state,cycling,inView,paused,motionAllowed}=useHeroStory();
-  const text=children.replace(/[.।]+\s*$/u,"");
-  const cursorRunning=(motionAllowed && inView && !paused) || cycling;
-
-  return <span className={styles.sloganLine} data-testid="hero-slogan-line" data-slide={state.index} data-running={cursorRunning}>
-    <span className={styles.reserved} aria-hidden="true">{text}<i className={styles.cursorSpace} /></span>
-    <span className={cn(styles.animatedLine,className)} aria-hidden="true">{text}<i className={styles.cursor} /></span>
-    <span className="sr-only">{text}</span>
-  </span>;
+export function HeroPhotoCredits({ className }: { className?: string }) {
+  const tx = useUiText();
+  return (
+    <a className={className} href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">
+      {tx("Photo credits")}
+    </a>
+  );
 }

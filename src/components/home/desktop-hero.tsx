@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type TouchEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,13 +11,7 @@ import {
   Sparkles,
   Bike,
 } from "lucide-react";
-import {
-  HeroSloganLine,
-  HeroStoryControls,
-  HeroPhotoCredits,
-  HeroStoryMedia,
-  useHeroStory,
-} from "@/components/home/hero-story";
+import { HeroStoryMedia } from "@/components/home/hero-story";
 import { HeroVideoModal } from "@/components/home/hero-video-modal";
 import {
   ConfirmedIcon,
@@ -87,34 +81,16 @@ export function DesktopHero({
   dashboardHref: string;
 }) {
   const tx = useUiText();
-  const { stepSlide } = useHeroStory();
   const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-
-  const handleTouchStart = (event: TouchEvent<HTMLElement>) => {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
-    if (touchStartX.current === null) return;
-    const endX = event.changedTouches[0]?.clientX;
-    if (typeof endX === "number") {
-      const delta = endX - touchStartX.current;
-      if (Math.abs(delta) > 45) stepSlide(delta < 0 ? 1 : -1);
-    }
-    touchStartX.current = null;
-  };
 
   return (
     <section
       id="hero"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
       className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
     >
       {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
       <div className={cn("pointer-events-none absolute inset-0 z-0 select-none", layout.backdrop)} data-testid="hero-backdrop">
-        <HeroStoryMedia imageClassName="object-cover object-right" />
+        <HeroStoryMedia imageClassName="object-[center_58%]" />
         <div
           className="absolute inset-0"
           style={{
@@ -143,14 +119,13 @@ export function DesktopHero({
               <span>{tx("Smart Food Rescue Network · Bangladesh")}</span>
             </div>
 
-            {/* Clean Single-Line Top Headline + Typing Animated Emerald Highlight Line */}
             <h1 className={cn(homeSloganStyles.slogan, "mt-5")}>
               <span>
                 {tx("Share Extra Food, Stop Waste.")}
               </span>
-              <HeroSloganLine className="bg-gradient-to-r from-[#047857] via-[#059669] to-[#0d9488] bg-clip-text text-transparent">
-                {tx("Nourish Every Community")}
-              </HeroSloganLine>
+              <span className="bg-gradient-to-r from-[#047857] via-[#059669] to-[#0d9488] bg-clip-text text-transparent">
+                {tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}
+              </span>
             </h1>
 
             {/* Subtitle */}
@@ -208,11 +183,6 @@ export function DesktopHero({
             </div>
           </div>
 
-          {/* Right Open Photography Zone + Slide Controls */}
-          <div className="flex flex-col items-end justify-end gap-1.5 lg:col-span-4 lg:self-end lg:pb-2">
-            <HeroStoryControls className="shadow-md" />
-            <HeroPhotoCredits />
-          </div>
         </div>
 
         {/* Bottom White Frosted Floating 4-Step Dock */}
