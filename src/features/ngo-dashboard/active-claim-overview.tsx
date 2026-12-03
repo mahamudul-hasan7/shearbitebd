@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Clock3, MapPin, PackageCheck } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { RescueStageSummary } from "@/components/progress/rescue-stage-summary";
 import {
   DashboardSectionHeading,
   DashboardWorkCard,
@@ -52,15 +52,15 @@ export function ActiveClaimOverview({ items }: { items: NGOActiveClaim[] }) {
                 data-status={claim.status}
                 key={claim.id}
               >
-                <div className={styles.claimTop}>
-                  <StatusBadge status={claim.status} />
-                </div>
                 <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
                 <p className={styles.area}>
                   <MapPin size={14} aria-hidden="true" />
                   {donation.pickup.approximateArea}
                 </p>
-                <p className={styles.nextStep}>{tx(next.description)}</p>
+                <div className={styles.stage}>
+                  <RescueStageSummary input={{ ...claim, publishedAt: donation.publishedAt }} />
+                  <p className={styles.nextStep}>{tx(next.description)}</p>
+                </div>
                 {expected && Number.isFinite(expected.getTime()) && (
                   <p className={styles.pickupTime}>
                     <Clock3 size={14} aria-hidden="true" />

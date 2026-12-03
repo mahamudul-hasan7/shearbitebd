@@ -6,23 +6,28 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import { formatDonationQuantity } from "@/features/donations/donation-presentation";
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { RescueClock } from "@/components/donor/rescue-clock";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { RescueStageSummary } from "@/components/progress/rescue-stage-summary";
+import { rescueNextStep } from "@/lib/rescue-next-step";
 import { DashboardWorkCard } from "@/components/dashboard/dashboard-ui";
 import ui from "@/components/dashboard/dashboard.module.css";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import type { DonationView } from "@/types/domain";
 import styles from "./donor-mobile.module.css";
+
+const pickupStatuses = new Set<DonationStatus>([
+  DonationStatus.PUBLISHED,
+  DonationStatus.AVAILABLE,
+  DonationStatus.RESERVED,
+  DonationStatus.ASSIGNED,
+]);
+
 export function ActiveDonationCard({ donation }: { donation: DonationView }) {
   const tx = useUiText();
-  const nextStep =
-    donation.status === DonationStatus.PICKED_UP
-      ? "The rider has collected this food. Follow the delivery progress."
-      : donation.status === DonationStatus.DELIVERED
-        ? "The NGO received this food. Distribution will be recorded next."
-        : donation.status === DonationStatus.DISPUTED
-          ? "This rescue is on hold while the report is reviewed."
-          : undefined;
+  const status: string = donation.status;
+  const claim = donation.latestClaim?.status === status ? donation.latestClaim : undefined;
+  const next = rescueNextStep({ role: "donor", status });
+  const pickupHandover = next.action === "PICKUP_CODE";
   return (
     <DashboardWorkCard
       data-testid="donor-active-donation"
@@ -40,7 +45,6 @@ export function ActiveDonationCard({ donation }: { donation: DonationView }) {
           />
         </div>
         <div className={styles.activeCopy}>
-          <StatusBadge status={donation.status} />
           <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
           <p>
             {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}
@@ -48,11 +52,17 @@ export function ActiveDonationCard({ donation }: { donation: DonationView }) {
         </div>
       </div>
       <div className={styles.activeDeadline}>
-        {nextStep ? (
-          <p className={styles.nextStep}>{tx(nextStep)}</p>
-        ) : (
-          <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />
-        )}
+        <RescueStageSummary input={{
+          status: donation.status,
+          routeStage: claim?.routeStage,
+          publishedAt: donation.publishedAt,
+          reservedAt: claim?.reservedAt,
+          assignedAt: claim?.assignedAt,
+          pickedUpAt: claim?.pickedUpAt,
+          deliveredAt: claim?.deliveredAt,
+        }} />
+        <p className={styles.nextStep}>{tx(pickupHandover ? "Show the pickup QR or code to the rider when handing over the food." : next.description)}</p>
+        {pickupStatuses.has(donation.status) && <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />}
       </div>
       <div className={styles.activeActions}>
         <Link
@@ -67,7 +77,7 @@ export function ActiveDonationCard({ donation }: { donation: DonationView }) {
           href={ROUTES.donor.donationTracking(donation.id)}
           className={ui.workAction}
         >
-          {tx("Track progress")}
+          {tx(pickupHandover ? "Open pickup handover" : "Track progress")}
           <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>

@@ -91,7 +91,11 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 </p>
               </div>
             </div>
-            <RescueNextAction model={model} stale={state.status === "error"} />
+            {data.distribution ? (
+              <DistributionEvidence record={data.distribution} />
+            ) : (
+              <RescueNextAction model={model} stale={state.status === "error"} />
+            )}
             {claim && claim.status === "ASSIGNED" && (
               <HandoverCodePanel
                 key={claim.id}
@@ -111,7 +115,6 @@ export function DonationTracking({ donationId }: { donationId: string }) {
               updatedAt={claim?.updatedAt || donation.updatedAt}
               stale={state.status === "error"}
             />
-            <DistributionEvidence record={data.distribution} />
             <div className={styles.contacts}>
               {data.volunteer && (
                 <RescueContactCard

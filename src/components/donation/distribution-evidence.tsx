@@ -14,7 +14,7 @@ export function DistributionEvidence({ record }: { record?: DistributionRecord }
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const metrics: [string, number][] = [["Meals distributed", record.mealsDistributed], ["People served", record.beneficiariesServed]];
   return <Card data-testid="distribution-evidence">
-    <CardHeader title={tx("NGO distribution report")} description={tx("Saved completion details and photos for your donation.")}
+    <CardHeader title={tx("Distribution complete")} description={tx("NGO distribution report")}
       action={<CheckCircle2 className="size-6 text-success-strong" aria-hidden="true" />} />
     <CardContent className="grid gap-4">
       <dl className="grid grid-cols-2 gap-3">

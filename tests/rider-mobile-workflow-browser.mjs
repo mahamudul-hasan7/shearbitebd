@@ -38,7 +38,7 @@ export async function runRiderMobileWorkflowChecks(h) {
         await page.goto("/volunteer/dashboard", { waitUntil: "networkidle" });
         const focus = page.getByTestId("rider-mission-focus");
         await focus.waitFor();
-        const primary = focus.getByRole("link", { name: t("Continue mission"), exact: true });
+        const primary = focus.getByRole("link", { name: t("Open pickup mission"), exact: true });
         const bottom = page.getByRole("navigation", { name: t("Mobile Bottom App Navigation"), exact: true });
         const visibleLimit = width < 1024 ? (await bottom.boundingBox()).y : height;
         assertBox(await primary.boundingBox(), visibleLimit, "Dashboard mission shortcut");

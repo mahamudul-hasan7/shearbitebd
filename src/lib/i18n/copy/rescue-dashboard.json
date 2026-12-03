@@ -1,0 +1,12 @@
+[
+  ["Open pickup handover", "সংগ্রহের QR বা কোড খুলুন"],
+  ["Open delivery handover", "ডেলিভারির QR বা কোড খুলুন"],
+  ["Show the pickup QR or code to the rider when handing over the food.", "খাবার হস্তান্তরের সময় রাইডারকে সংগ্রহের QR বা কোড দেখান।"],
+  ["Show the delivery QR or code to the rider when the food arrives.", "খাবার পৌঁছালে রাইডারকে ডেলিভারির QR বা কোড দেখান।"],
+  ["Open pickup mission", "খাবার সংগ্রহের মিশন খুলুন"],
+  ["Open delivery mission", "খাবার পৌঁছানোর মিশন খুলুন"],
+  ["View mission details", "মিশনের বিবরণ দেখুন"],
+  ["Latest completed distribution", "সর্বশেষ সম্পন্ন বিতরণ"],
+  ["View distribution report", "বিতরণের রিপোর্ট দেখুন"],
+  ["Distribution complete", "খাবার বিতরণ সম্পন্ন"]
+]

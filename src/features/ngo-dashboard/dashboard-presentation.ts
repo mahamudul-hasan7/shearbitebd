@@ -24,7 +24,7 @@ export function claimNextStep(status: ClaimStatus) {
   return ({
     RESERVED:{label:"Arrange food collection",description:"A rider needs to accept this delivery."},
     ASSIGNED:{label:"Follow the pickup",description:"The rider has been assigned to collect the food."},
-    PICKED_UP:{label:"Prepare to receive the food",description:"The food has been collected and is on its way."},
+    PICKED_UP:{label:"Open delivery handover",description:"Show the delivery QR or code to the rider when the food arrives."},
     DELIVERED:{label:"Continue receipt and distribution",description:"Delivery is verified. Check the receipt and distribution record."},
     DISPUTED:{label:"Review the reported issue",description:"This rescue is paused while the issue is reviewed."},
   } as Partial<Record<ClaimStatus,{label:string;description:string}>>)[status] || {label:"View rescue details",description:"Check the saved status before continuing."};
