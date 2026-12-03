@@ -5,7 +5,7 @@ import layout from "./home-layout.module.css";
 import responsive from "./home-responsive.module.css";
 import { DesktopHero } from "./desktop-hero";
 import { MobileHomeView } from "./mobile-home-view";
-import { HeroStoryProvider } from "./hero-story";
+import { HeroPhotoCredits, RescuePhotoStrip } from "./hero-story";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -476,7 +476,7 @@ export function HomeView() {
   };
 
   return (
-    <HeroStoryProvider><MobileHomeView /><div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop, layout.page)}>
+    <><MobileHomeView /><div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop, layout.page)}>
       {/* 1. Clean Airy Sticky Navbar */}
       <header
         data-scrolled={isScrolled}
@@ -804,6 +804,7 @@ export function HomeView() {
               </div>
             ))}
           </LiveIconGroup>
+          <RescuePhotoStrip />
         </div>
       </section>
 
@@ -1046,6 +1047,7 @@ export function HomeView() {
               <Link href={ROUTES.ngo.dashboard} className="hover:text-emerald-700">{t.nav.ngoPortal}</Link>
               <Link href={ROUTES.volunteer.dashboard} className="hover:text-emerald-700">{t.nav.volunteerPortal}</Link>
               <Link href={ROUTES.auth.login} className="hover:text-emerald-700">{t.nav.login}</Link>
+              <HeroPhotoCredits className="hover:text-emerald-700" />
             </div>
           </div>
 
@@ -1056,6 +1058,6 @@ export function HomeView() {
         </div>
       </footer>
 
-    </div></HeroStoryProvider>
+    </div></>
   );
 }

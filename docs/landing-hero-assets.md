@@ -1,15 +1,9 @@
-# Landing page photographs and layout
+# Landing photographs
 
-The landing hero uses five real documentary photographs of Bangladesh, replacing the generated images. The sequence covers home cooking, a familiar meal, a Dhaka restaurant, Mejban cooking in Chattogram, and community food distribution. These are illustrative scenes, not records of ShareBite BD activity.
+The landing page opens with a static photograph of meals laid out for a community iftar in Sylhet. Four photographs in the rescue process section illustrate food that can be shared, a handover, bicycle transport and community distribution.
 
-- Runtime image metadata: `src/components/home/hero-photos.json`.
-- Originals, photographers, licenses and modification notes: [`public/images/hero/CREDITS.md`](../public/images/hero/CREDITS.md). Each photograph retains its own Creative Commons license, including ShareAlike where applicable.
-- On-page attribution: the small **Photo credits** link beside the slideshow controls opens the complete attribution document, including all original file pages, photographers and licenses.
-- All five optimized WebP files are served locally; there is no third-party image request at runtime. The first image has priority; remaining photographs are requested after it loads.
-- Both responsive views retain the original background photograph layout and use one shared slideshow state. Cycling runs every six seconds while visible, supports manual navigation and pause, respects reduced motion, and skips failed images.
-- Desktop: the original blended background, typography, actions, highlights and workflow dock are restored. Header, hero, content sections and footer share a responsive 1600px outer container with the same 24–48px side gutters, keeping their edges aligned on wide displays. The background uses that same width cap; the minimum hero height stays capped at 780px. FAQ and closing copy retain their centred reading width inside the shared grid. An edge blend above 1600px keeps the background continuous. Headlines may wrap instead of overflowing at narrower desktop widths.
-- Mobile: the original full background, bottom gradient, copy placement and top-right slideshow controls are restored. There is no separate photo card. Individual photograph opacity remains controlled by slideshow state.
+All five photographs are local WebP files. The hero preloads the lead image, and the four process photos load as the visitor scrolls. The desktop backdrop stays aligned to the same 1600px maximum width as the header, sections and footer. Mobile uses the same lead image with its own crop.
 
-Validate with `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium node scripts/test-hero-browser.mjs` against a running production server. The script covers 320px through 3840px, Bangla/English, all five selections, next/previous wraparound, stable layout, timing, reduced motion, offscreen pause and multiple failed images.
+Runtime metadata lives in `src/components/home/hero-photos.json`. The **Photo credits** link in both footers opens [the attribution document](../public/images/hero/CREDITS.md), which lists original sources, authors, licenses and modifications.
 
-Full-page width checks: run `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium node scripts/test-home-width-browser.mjs`. These cover 320px–3840px, both desktop languages, matching section/header/workflow edges, readable text blocks, FAQ expansion and live window resizing.
+Against a running production server, run `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium node scripts/test-hero-browser.mjs` to verify the static hero, four process photographs and footer credits. Use `scripts/test-home-width-browser.mjs` for the full layout and resize checks.

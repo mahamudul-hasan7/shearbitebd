@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Play, Utensils, X } from "lucide-react";
@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { HeroVideoModal } from "./hero-video-modal";
 import { ReviewTrainMarquee } from "./review-train-marquee";
-import { HeroSloganLine, HeroStoryControls, HeroPhotoCredits, HeroStoryMedia, useHeroStory } from "./hero-story";
+import { HeroPhotoCredits, HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
 import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -50,21 +50,7 @@ export function MobileHomeView() {
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const { session } = useMockAuth();
-  const { stepSlide } = useHeroStory();
   const [videoOpen, setVideoOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-  const handleHeroTouchStart = (event: TouchEvent<HTMLElement>) => {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  };
-  const handleHeroTouchEnd = (event: TouchEvent<HTMLElement>) => {
-    if (touchStartX.current === null) return;
-    const endX = event.changedTouches[0]?.clientX;
-    if (typeof endX === "number") {
-      const delta = endX - touchStartX.current;
-      if (Math.abs(delta) > 45) stepSlide(delta < 0 ? 1 : -1);
-    }
-    touchStartX.current = null;
-  };
   const [menuState, setMenuState] = useState<"closed" | "open" | "closing">("closed");
   const menuOpen = menuState !== "closed";
   const dialog = useRef<HTMLDialogElement>(null);
@@ -166,14 +152,11 @@ export function MobileHomeView() {
         className={styles.hero}
         id="mobile-home"
         aria-labelledby="mobile-home-title"
-        onTouchStart={handleHeroTouchStart}
-        onTouchEnd={handleHeroTouchEnd}
       >
         <HeroStoryMedia imageClassName={styles.heroImage} />
-        <div className={styles.heroControls}><HeroStoryControls /><HeroPhotoCredits /></div>
         <div className={styles.heroContent}>
           <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
-          <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><HeroSloganLine>{tx("Nourish Every Community")}</HeroSloganLine></h1>
+          <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><span>{tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}</span></h1>
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
           <div className={styles.heroActions}>
             <Link className={styles.heroAction} href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={20} aria-hidden="true" /></Link>
@@ -203,6 +186,7 @@ export function MobileHomeView() {
           <div><h3>{tx(step.title)}</h3><p>{tx(step.description)}</p></div>
         </li>)}</ol>
         <div id="mobile-features" className={styles.handover}><KeyRound size={20} aria-hidden="true" /><p><strong>{tx("A code for every handover")}</strong><span>{tx("Separate pickup and delivery codes keep each step confirmed.")}</span></p></div>
+        <RescuePhotoStrip />
       </section>
 
       <section id="mobile-reviews" className={`${styles.section} ${styles.reviews}`} aria-labelledby="mobile-reviews-title">
@@ -221,7 +205,7 @@ export function MobileHomeView() {
     <footer className={styles.footer}>
       <div className={styles.footerJoin}><h2>{tx("A small step starts here.")}</h2><Link href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
       <div className={styles.footerBrand}><BrandLogo variant="classic" className={styles.brand} /><p>{tx("Less food waste. More shared meals.")}</p></div>
-      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("How sharing works")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link></nav>
+      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("How sharing works")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link><HeroPhotoCredits /></nav>
       <small>© 2026 ShareBite BD</small>
     </footer>
 
