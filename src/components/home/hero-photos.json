@@ -1,62 +1,32 @@
 [
   {
-    "src": "/images/hero/sylhet-meals-to-share.webp",
+    "src": "/images/hero/rescue-meal-pickup.webp",
     "label": "Meals ready to share",
-    "alt": "Rows of iftar plates arranged for a community meal in Sylhet, Bangladesh",
-    "position": "center",
-    "author": "Mohimahmed001",
-    "source": "https://commons.wikimedia.org/wiki/File:Iftar_for_All.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Iftar for All.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/4/42/Iftar_for_All.jpg"
+    "alt": "Two volunteers hand over packed meals across a cafeteria counter",
+    "position": "center"
   },
   {
-    "src": "/images/hero/bangladesh-meal.webp",
+    "src": "/images/hero/rescue-packed-meals.webp",
     "label": "Food ready to share",
-    "alt": "A Bangladeshi meal of rice, egg curry, dal, bhorta and bitter melon",
-    "position": "50% 55%",
-    "author": "Sm faysal",
-    "source": "https://commons.wikimedia.org/wiki/File:Plain_rice_with_egg_curry_dal_bhorta_%26_bitter_melon_fry.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Plain rice with egg curry dal bhorta & bitter melon fry.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Plain_rice_with_egg_curry_dal_bhorta_%26_bitter_melon_fry.jpg"
+    "alt": "Boxes of rice, lentils and vegetables prepared for sharing",
+    "position": "center"
   },
   {
-    "src": "/images/hero/bangladesh-food-handover.webp",
+    "src": "/images/hero/rescue-food-handover.webp",
     "label": "Handing over food packages",
-    "alt": "Volunteers handing over food packages at a distribution in Bangladesh",
-    "position": "58% 48%",
-    "author": "Al Manahil Welfare Foundation Bangladesh",
-    "source": "https://commons.wikimedia.org/wiki/File:Al_Manahil_food_distribution_28_October_2020.jpg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-    "title": "Al Manahil food distribution 28 October 2020.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/8/80/Al_Manahil_food_distribution_28_October_2020.jpg"
+    "alt": "Two people pass a sealed meal box across a counter",
+    "position": "center"
   },
   {
-    "src": "/images/hero/khulna-food-transport.webp",
+    "src": "/images/hero/rescue-bicycle-delivery.webp",
     "label": "Transporting food by bicycle",
-    "alt": "A bicycle carrying sacks of grain on a street in Khulna, Bangladesh",
-    "position": "50% 55%",
-    "author": "TanvirSdq",
-    "source": "https://commons.wikimedia.org/wiki/File:Elderly_cyclist_with_stacked_grain_sacks_outside_Tara_Steel_Corporation_Khulna.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Elderly cyclist with stacked grain sacks outside Tara Steel Corporation Khulna.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/2/26/Elderly_cyclist_with_stacked_grain_sacks_outside_Tara_Steel_Corporation_Khulna.jpg"
+    "alt": "A cyclist carries an insulated food delivery box on a Dhaka street",
+    "position": "center"
   },
   {
-    "src": "/images/hero/bangladesh-community-sharing.webp",
+    "src": "/images/hero/rescue-community-meals.webp",
     "label": "Sharing meals with the community",
-    "alt": "People gathered with food parcels at a Needy Foundation Ramadan distribution in Bangladesh",
-    "position": "50% 48%",
-    "author": "Needy Foundation (NF)",
-    "source": "https://commons.wikimedia.org/wiki/File:Ramadan_Food_Distribution_By_Needy_Foundation_03.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "title": "Ramadan Food Distribution By Needy Foundation 03.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/9/91/Ramadan_Food_Distribution_By_Needy_Foundation_03.jpg"
+    "alt": "Volunteers hand out packed meals at a neighborhood hall",
+    "position": "center"
   }
 ]

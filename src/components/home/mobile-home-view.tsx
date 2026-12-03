@@ -153,7 +153,7 @@ export function MobileHomeView() {
         id="mobile-home"
         aria-labelledby="mobile-home-title"
       >
-        <HeroStoryMedia imageClassName={styles.heroImage} />
+        <HeroStoryMedia className={styles.heroMedia} imageClassName={styles.heroImage} />
         <div className={styles.heroContent}>
           <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
           <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><span>{tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}</span></h1>

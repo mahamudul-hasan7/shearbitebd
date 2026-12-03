@@ -7,16 +7,16 @@ import photographs from "./hero-photos.json";
 
 const [hero, ...rescuePhotos] = photographs;
 
-export function HeroStoryMedia({ imageClassName }: { imageClassName?: string }) {
+export function HeroStoryMedia({ className, imageClassName }: { className?: string; imageClassName?: string }) {
   const tx = useUiText();
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="hero-story-media">
+    <div className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} data-testid="hero-story-media">
       <Image
         src={hero.src}
         alt={tx(hero.alt)}
         fill
         preload
-        sizes="(min-width: 1600px) 1600px, 100vw"
+        sizes="(max-width: 639px) 640px, (min-width: 1600px) 1600px, 100vw"
         draggable={false}
         className={cn("object-cover", imageClassName)}
       />
@@ -28,7 +28,7 @@ export function RescuePhotoStrip() {
   const tx = useUiText();
   return (
     <div className="mt-6 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-5"
-      role="group" aria-label={tx("Food rescue in photos")} data-testid="rescue-photo-strip">
+      role="group" aria-label={tx("Food rescue in pictures")} data-testid="rescue-photo-strip">
       {rescuePhotos.map(photo => (
         <figure key={photo.src} className="min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-white/80">
           <div className="relative aspect-[3/2] bg-emerald-50">
@@ -54,7 +54,7 @@ export function HeroPhotoCredits({ className }: { className?: string }) {
   const tx = useUiText();
   return (
     <a className={className} href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">
-      {tx("Photo credits")}
+      {tx("AI image credits")}
     </a>
   );
 }
