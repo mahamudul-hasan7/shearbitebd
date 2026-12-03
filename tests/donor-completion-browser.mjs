@@ -20,7 +20,7 @@ export async function runDonorCompletionChecks(h) {
   }
   async function checkEvidence(page, urls, t) {
     const report = page.getByTestId("distribution-evidence");
-    await report.getByRole("heading", { name: t("NGO distribution report"), exact: true }).waitFor({ timeout: 15000 });
+    await report.getByRole("heading", { name: t("Distribution complete"), exact: true }).waitFor({ timeout: 15000 });
     assert.equal(await report.locator("img").count(), urls.length);
     for (const url of urls) {
       const image = report.locator(`img[src="${url}"]`);
@@ -83,8 +83,15 @@ export async function runDonorCompletionChecks(h) {
         await donor.getByTestId("rescue-clock").screenshot({ path: `${artifacts}/${width}-${language}-stopped-clock.png` });
         await donor.reload({ waitUntil: "domcontentloaded" });
         await checkEvidence(donor, photos, t);
-        await donor.goto(path + "/tracking", { waitUntil: "domcontentloaded" });
+        await donor.goto("/donor/dashboard", { waitUntil: "domcontentloaded" });
+        const reportLink = donor.getByTestId("donor-latest-distribution").getByRole("link", { name: t("View distribution report"), exact: true });
+        assert.equal(await reportLink.getAttribute("href"), path + "/tracking");
+        await reportLink.click();
+        await donor.waitForURL(base + path + "/tracking");
         await checkEvidence(donor, photos, t);
+        assert.ok(await donor.getByTestId("distribution-evidence").evaluate(report =>
+          Boolean(report.compareDocumentPosition(document.querySelector('[data-testid="rescue-progress"]')) & Node.DOCUMENT_POSITION_FOLLOWING)
+        ), "The finished distribution and photos come before the timeline");
 
         if (width === 320) {
           const outsiderDonor = await secondLogin("DONOR"), outsiderNgo = await secondLogin("NGO");

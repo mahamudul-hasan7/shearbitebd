@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CircleHelp,
+  ClipboardCheck,
   HandHeart,
   History,
   Plus,
@@ -29,6 +30,7 @@ import {
   DashboardDisclosure,
   DashboardFeedback,
   DashboardSectionHeading,
+  DashboardWorkCard,
 } from "@/components/dashboard/dashboard-ui";
 import ui from "@/components/dashboard/dashboard.module.css";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -65,6 +67,10 @@ export function DonorDashboard() {
     data?.donations.filter(
       (donation) => donation.status === DonationStatus.DISTRIBUTED,
     ) ?? [];
+  const latestDistribution = completed.toSorted((a, b) =>
+    Date.parse(b.latestClaim?.distributedAt ?? b.updatedAt) -
+    Date.parse(a.latestClaim?.distributedAt ?? a.updatedAt),
+  )[0];
   const listings = (
     activeTab === "recent" ? (data?.donations ?? []) : completed
   ).slice(0, 3);
@@ -143,6 +149,22 @@ export function DonorDashboard() {
               />
               <ActiveDonationCard donation={data.activeDonation} />
             </section>
+          )}
+
+          {latestDistribution && (
+            <DashboardWorkCard data-testid="donor-latest-distribution" className="flex flex-wrap items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--role-soft)] text-[var(--role-ink)]">
+                <ClipboardCheck size={21} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1 basis-40 break-words">
+                <p className="text-xs font-semibold text-[var(--role-ink)]">{tx("Latest completed distribution")}</p>
+                <h2 className="font-heading text-base font-semibold">{latestDistribution.title}<DemoBadge show={latestDistribution.isDemo} /></h2>
+              </div>
+              <Link href={ROUTES.donor.donationTracking(latestDistribution.id)} className={ui.workAction}>
+                {tx("View distribution report")}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </DashboardWorkCard>
           )}
 
           {hasDonations && (

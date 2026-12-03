@@ -80,7 +80,17 @@ export async function runCoordinationBrowserChecks({
       const page = await context.newPage();
       pages[role] = page;
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(paths[role], { waitUntil: "domcontentloaded" });
+      await page.goto(`/${role}/dashboard`, { waitUntil: "domcontentloaded" });
+      const summary = page.getByTestId("rescue-stage-summary");
+      await summary.getByText("Rider assigned", { exact: true }).waitFor();
+      assert.equal(await summary.getAttribute("data-phase"), "rider");
+      assert.match(await summary.innerText(), /Step 3 of 6/);
+      const action = page.getByRole("link", { name: {
+        donor: "Open pickup handover", ngo: "Follow the pickup", volunteer: "Open pickup mission",
+      }[role], exact: true });
+      assert.equal(await action.getAttribute("href"), paths[role]);
+      await action.click();
+      await page.waitForURL(base + paths[role]);
       await page.getByTestId("rescue-next-action").waitFor();
       assert.equal(await page.getByTestId("location-map").count(), 0, "Closed rescue maps must not mount or request tiles");
       if (process.env.RUN_LAN_BROWSER === "1") {

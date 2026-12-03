@@ -7,22 +7,23 @@
   flex-shrink: 0;
 }
 .focus {
+  display: grid;
+  gap: 7px;
   padding: 16px;
   scroll-margin-top: 120px;
 }
 .focus h2 {
-  margin-top: 6px;
   font-size: 18px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .focus p {
-  margin-top: 4px;
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted-600);
 }
-.focus a { margin-top: 12px; width: 100%; min-height: 44px; }
+.focus a { width: 100%; min-height: 44px; }
+.warning { font-size: 12px; font-weight: 600; color: var(--role-ink); }
 .task { display: grid; gap: 12px; scroll-margin-top: 120px; }
 .task > section { scroll-margin-top: 120px; }
 .codeRoute { display: none; }
@@ -54,11 +55,19 @@
 }
 @media (max-width: 1023px) and (max-height: 500px) {
   .header { margin-bottom: 8px; }
-  .focus { padding: 10px; }
-  .focus h2 { font-size: 14px; margin-top: 2px; }
-  .focus > span { font-size: 10px; }
-  .focus p { display: none; }
-  .focus a { margin-top: 6px; height: 44px; }
+  .focus { padding: 10px; gap: 5px; }
+  .focus h2 { font-size: 14px; }
+  .focus .route { display: none; }
+  .focus a { height: 44px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .focus {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .focus :is(h2, .warning, p[role="status"], button) { grid-column: 1 / -1; }
+  .focus a { grid-area: 2 / 2; }
 }
 @media (max-width: 1023px) {
   .back { position: absolute; top: 0; left: 0; z-index: 2; margin: 0; }
