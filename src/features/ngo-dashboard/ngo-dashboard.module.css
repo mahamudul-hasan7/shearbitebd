@@ -328,6 +328,11 @@
     gap: 13px;
   }
 }
+@media (max-width: 359px) {
+  .activeCard h3 {
+    font-size: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .root * {
     transition: none !important;

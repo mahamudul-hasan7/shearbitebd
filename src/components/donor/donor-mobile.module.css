@@ -288,6 +288,9 @@
   }
 }
 @media (max-width: 359px) {
+  .activeCopy h3 {
+    font-size: 16px;
+  }
   .activePhoto {
     width: 66px;
     height: 76px;
