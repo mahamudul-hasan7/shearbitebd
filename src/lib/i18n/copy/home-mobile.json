@@ -74,6 +74,7 @@
   ["Who picks up the food?", "খাবার নিতে কে আসবে?"],
   ["After an NGO claims a post, a rider accepts the delivery and coordinates pickup with the donor.", "NGO পোস্ট ক্লেইম করার পর রাইডার ডেলিভারির দায়িত্ব নেন এবং দাতার সঙ্গে সংগ্রহের সময় মিলিয়ে নেন।"],
   ["Does the app check food quality?", "অ্যাপ কি খাবারের মান পরীক্ষা করে?"],
+  ["Riders confirm pickup and delivery with a QR scan or a six-digit code.", "রাইডার কিউআর স্ক্যান করে বা ছয় অঙ্কের কোড দিয়ে সংগ্রহ ও হস্তান্তর নিশ্চিত করেন।"],
   ["The app records the donor's information and handovers. It does not independently test food quality or temperature.", "অ্যাপ দাতার তথ্য ও হস্তান্তরের হিসাব রাখে। খাবারের মান বা তাপমাত্রা নিজে থেকে পরীক্ষা করে না।"],
   ["Where can I see food posts?", "খাবারের পোস্ট কোথায় দেখব?"],
   ["Sign in with an NGO account to see the food listings available to your account. Food details are shared according to account permissions.", "NGO অ্যাকাউন্টে লগইন করে তোমার জন্য পাওয়া খাবারের পোস্ট দেখো। অ্যাকাউন্টের অনুমতি অনুযায়ী খাবারের বিস্তারিত দেখা যায়।"],

@@ -119,8 +119,11 @@
   .brand > span:first-child { width:31px; height:31px; }
   .brand > span:nth-child(2) > span:first-child { font-size:16px; }
   .language button { padding-inline:6px; }
-  .hero { min-height:458px; padding-bottom:25px; }
+  .hero { min-height:458px; padding-block:170px 25px; }
   .intro { font-size:13px; }
+  .heroActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .heroAction,.heroVideoButton { width:100%; min-width:0; gap:7px; padding-inline:10px; }
+  .heroVideoButton { justify-content:center; }
   .role { padding-inline:5px; }
   .role strong { font-size:13px; }
   .role > span { font-size:10px; }

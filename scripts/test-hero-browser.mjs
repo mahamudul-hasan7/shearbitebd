@@ -16,7 +16,7 @@ const browser = await chromium.launch({
 });
 
 try {
-  const layouts = [[320, 568, "bn"], [390, 844, "en"], [768, 1024, "bn"], [1440, 900, "bn"], [1920, 1080, "en"], [3840, 2160, "bn"]];
+  const layouts = [[320, 568, "bn"], [320, 568, "en"], [390, 844, "en"], [768, 1024, "bn"], [1440, 900, "bn"], [1920, 1080, "en"], [3840, 2160, "bn"]];
   for (const [width, height, language] of layouts) {
     const context = await browser.newContext({ baseURL, viewport: { width, height } });
     await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
@@ -50,6 +50,23 @@ try {
     if (width >= 1024) {
       assert.ok(imageBounds.width <= 1601);
       assert.ok(Math.abs(imageBounds.x - (width - imageBounds.width) / 2) < 2, "Keep the desktop photo centred");
+      const headings = language === "bn"
+        ? ["কিউআর দিয়ে হস্তান্তর নিশ্চিত করুন", "সংগ্রহের সময়সীমা ও অগ্রগতি দেখুন"]
+        : ["Confirm handovers with QR", "See pickup deadlines and progress"];
+      for (const name of headings) {
+        await page.locator("#how-it-works").getByRole("heading", { name, exact: true }).waitFor();
+      }
+    }
+    if (width === 320) {
+      const actions = [
+        hero.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }),
+        hero.getByRole("button", { name: uiLabel("Watch demo", language), exact: true }),
+      ];
+      for (const action of actions) {
+        const bounds = await action.boundingBox();
+        assert.ok(bounds && bounds.height >= 44 && bounds.y >= 0 && bounds.y + bounds.height <= height,
+          `Both hero actions fit on the first screen at ${width} × ${height} (${language})`);
+      }
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: `.local-postgres/hero-story/hero-${width}-${language}.png` });
