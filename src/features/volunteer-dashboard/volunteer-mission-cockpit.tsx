@@ -130,8 +130,12 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     setQrImage(undefined);
     setNotice(undefined);
     setQrScannerKey(undefined);
-    window.requestAnimationFrame(() => document.getElementById(confirmId)?.focus());
-  }, [confirmId, pinKey]);
+  }, [pinKey]);
+  useEffect(() => {
+    if (!qrProof || busy || stale) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById(confirmId)?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [busy, confirmId, qrProof, stale]);
   const closeScanner = useCallback(() => setQrScannerKey(undefined), []);
   const useOtp = useCallback(() => {
     setQrValue(undefined);

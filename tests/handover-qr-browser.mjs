@@ -96,7 +96,7 @@ export async function runHandoverQrBrowserChecks(h) {
       assert.equal(await dialog().count(),0,'Selecting a QR file never requires opening the camera');
       assert.equal((await prisma.claim.findUniqueOrThrow({where:{id:r.claim.id}})).status,'ASSIGNED','Scan must never auto-confirm');
       const confirm=rider.getByRole('button',{name:t('Confirm pickup'),exact:true});
-      await rider.waitForFunction(label=>document.activeElement?.textContent?.trim()===label,t('Confirm pickup'));
+      await rider.waitForFunction(button=>document.activeElement===button,await confirm.elementHandle(),{timeout:5000});
       const confirmBox=await confirm.boundingBox();
       assert.ok(confirmBox.y>=0 && confirmBox.y+confirmBox.height<=rider.viewportSize().height,'QR confirmation stays in the phone viewport');
       if(width===320) {
