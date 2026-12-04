@@ -204,7 +204,7 @@ export function DonorDashboard() {
                   donation={selectedActive}
                   onCancelled={(cancelled) => {
                     setCancelledTitle(cancelled.title);
-                    if (selectedActiveId === cancelled.id) setSelectedActiveId(null);
+                    setSelectedActiveId((id) => id === cancelled.id ? null : id);
                     retry();
                   }}
                 />

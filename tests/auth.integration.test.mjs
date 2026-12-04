@@ -996,6 +996,64 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
   } finally { await browser.close(); }
 });
 
+test("browser donor mobile cancellation remains tied to the original post after a live update", { skip: process.env.RUN_DONOR_MOBILE_BROWSER !== "1", timeout: 75_000 }, async () => {
+  const { chromium } = await import("playwright");
+  const donor = await secondLogin("DONOR");
+  const { cookie: ngo } = await login("NGO");
+  const firstPost = await newDonation(donor, {
+    title: "First donor cancellation test post",
+    safePickupDeadline: new Date(Date.now() + 3_600_000).toISOString(),
+  });
+  const secondPost = await newDonation(donor, {
+    title: "Second donor cancellation test post",
+    safePickupDeadline: new Date(Date.now() + 3_900_000).toISOString(),
+  });
+  assert.equal(firstPost.response.status, 201);
+  assert.equal(secondPost.response.status, 201);
+  const first = firstPost.body.donation;
+  const second = secondPost.body.donation;
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  });
+  try {
+    const context = await englishBrowserContext(browser, { baseURL: base, viewport: { width: 390, height: 844 } });
+    const [name, value] = donor.split("=");
+    await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
+    const page = await context.newPage();
+    await page.goto("/donor/dashboard", { waitUntil: "networkidle" });
+    const card = page.getByTestId("donor-active-donation");
+    await card.waitFor();
+    assert.equal(await card.getAttribute("data-donation-id"), first.id);
+
+    await card.getByTestId("donor-active-cancel").click();
+    const dialog = page.getByRole("dialog", { name: uiName("অনুদান বাতিল নিশ্চিতকরণ"), exact: true });
+    await dialog.getByText(first.title, { exact: true }).waitFor();
+    const reason = await dialog.getByRole("combobox").selectOption({ index: 1 });
+    const { claim } = await jsonResult("/api/claims", { cookie: ngo, method: "POST", body: { donationId: second.id } }, 201);
+    await page.waitForFunction(id => document.querySelector('[data-testid="donor-active-donation"]')?.getAttribute("data-donation-id") === id, second.id);
+    assert.ok(await dialog.getByText(first.title, { exact: true }).isVisible());
+    assert.equal(await dialog.getByRole("combobox").inputValue(), reason[0]);
+
+    const [result] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/donations") && response.request().method() === "PATCH"),
+      dialog.getByRole("button", { name: uiName("বাতিল নিশ্চিত করুন"), exact: true }).click(),
+    ]);
+    assert.equal(result.status(), 200);
+    await dialog.waitFor({ state: "hidden" });
+    await page.getByText(uiName("Post cancelled: {0}").replace("{0}", first.title), { exact: true }).waitFor();
+    const savedFirst = await prisma.donation.findUniqueOrThrow({ where: { id: first.id } });
+    const savedSecond = await prisma.donation.findUniqueOrThrow({ where: { id: second.id } });
+    assert.equal(savedFirst.status, "CANCELLED");
+    assert.equal(savedFirst.cancellationReason, reason[0]);
+    assert.equal(savedSecond.status, "RESERVED");
+    assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: claim.id } })).status, "RESERVED");
+  } finally {
+    await browser.close();
+  }
+});
+
 test("browser animated rescue progress follows real handovers across donor NGO and rider", { skip: process.env.RUN_PROGRESS_BROWSER !== "1", timeout: 180_000 }, async () => {
   const { chromium } = await import("playwright");
   const { mkdir } = await import("node:fs/promises");

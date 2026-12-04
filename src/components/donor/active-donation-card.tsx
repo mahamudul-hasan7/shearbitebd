@@ -36,20 +36,20 @@ export function ActiveDonationCard({
 }) {
   const tx = useUiText();
   const { session } = useMockAuth();
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<DonationView>();
   const status: string = donation.status;
   const claim = donation.latestClaim?.status === status ? donation.latestClaim : undefined;
   const next = rescueNextStep({ role: "donor", status });
   const pickupHandover = next.action === "PICKUP_CODE";
   const allowQuickCancel = Boolean(onCancelled && canCancelDonation(donation.status));
 
-  async function confirmCancel(reason: string) {
-    await donationService.cancel(donation.id, reason, {
+  async function confirmCancel(target: DonationView, reason: string) {
+    await donationService.cancel(target.id, reason, {
       userId: session?.id,
       donorProfileId: session?.donorProfileId,
       role: session?.role,
     });
-    onCancelled?.(donation);
+    onCancelled?.(target);
   }
 
   return (
@@ -108,7 +108,7 @@ export function ActiveDonationCard({
           {allowQuickCancel && (
             <button
               type="button"
-              onClick={() => setCancelOpen(true)}
+              onClick={() => setCancelTarget(donation)}
               data-testid="donor-active-cancel"
               className={styles.cancelAction}
             >
@@ -119,12 +119,14 @@ export function ActiveDonationCard({
         </div>
       </DashboardWorkCard>
 
-      <CancelDonationDialog
-        open={cancelOpen}
-        donationTitle={donation.title}
-        onClose={() => setCancelOpen(false)}
-        onConfirm={confirmCancel}
-      />
+      {cancelTarget && (
+        <CancelDonationDialog
+          open
+          donationTitle={cancelTarget.title}
+          onClose={() => setCancelTarget(undefined)}
+          onConfirm={(reason) => confirmCancel(cancelTarget, reason)}
+        />
+      )}
     </>
   );
 }
