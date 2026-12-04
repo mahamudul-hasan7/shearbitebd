@@ -299,10 +299,6 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                     )}
                   />
                 )}
-                      </p>
-                    </div>
-                  </section>
-                )}
               </div>
             </div>
             <details className={styles.disclosure}>
