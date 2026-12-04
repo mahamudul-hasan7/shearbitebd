@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
+  ArrowUpRight,
   ChevronRight,
   Clock,
   ShieldCheck,
@@ -148,11 +148,13 @@ export function DesktopHero({
               </Link>
 
               <a
-                href="#how-it-works"
+                href="https://www.youtube.com/watch?v=AeFXIYDxsCQ"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-12 items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/95 px-5 py-3 text-sm font-semibold text-[#022c22] shadow-[0_8px_22px_-12px_rgba(2,44,34,0.2)] backdrop-blur-sm transition-all hover:border-emerald-200 hover:bg-emerald-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
               >
                 <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-700">
-                  <ArrowDown className="size-3.5" aria-hidden="true" />
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </span>
                 <span>{tx("See How It Works")}</span>
               </a>
