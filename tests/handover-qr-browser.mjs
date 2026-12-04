@@ -46,9 +46,10 @@ export async function runHandoverQrBrowserChecks(h) {
       assert.equal(await donor.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       const riderContext=await contextFor(r.volunteer,width,language);
       await riderContext.addInitScript(()=>{
-        window.__qrFrame='';window.__qrStopped=0;
+        window.__qrFrame='';window.__qrStopped=0;window.__qrDeny=false;
         if(!window.isSecureContext || !navigator.mediaDevices) return;
         Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+          if(window.__qrDeny) throw new DOMException('Camera permission denied','NotAllowedError');
           const canvas=document.createElement('canvas');canvas.width=640;canvas.height=640;
           const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);
           if(window.__qrFrame) {const image=new Image();image.src=window.__qrFrame;await image.decode();ctx.drawImage(image,0,0,640,640);}
@@ -58,30 +59,49 @@ export async function runHandoverQrBrowserChecks(h) {
       for(const stage of ['en_route_pickup','at_pickup']) assert.equal((await request('/api/missions',{cookie:r.volunteer,method:'PATCH',body:{claimId:r.claim.id,stage}})).status,200);
       const rider=await riderContext.newPage();rider.on('pageerror',e=>errors.push(e.message));
       await rider.goto(`/volunteer/missions/mission-${r.claim.id}`,{waitUntil:'networkidle'});
-      const scan=()=>rider.getByRole('button',{name:t('Scan handover QR'),exact:true});
-      const dialog=()=>rider.getByRole('dialog',{name:t('Scan handover QR code'),exact:true});
-      await scan().click();await dialog().waitFor();
       const secure=await rider.evaluate(()=>window.isSecureContext);
+      const handover=rider.getByTestId('mission-handover');
+      const scan=()=>handover.getByRole('button',{name:t(secure?'Scan handover QR':'More QR options'),exact:true});
+      const chooseImage=handover.getByRole('button',{name:t('Choose QR image'),exact:true});
+      const otp=handover.getByLabel(t('Six-digit handover code'),{exact:true});
+      const dialog=()=>rider.getByRole('dialog',{name:t('Scan handover QR code'),exact:true});
+      for(const control of [scan(),chooseImage,otp]) await control.waitFor({state:'visible'});
+      if(!secure) await handover.getByText(t('On this connection, choose a QR image or enter the six-digit code.'),{exact:true}).waitFor();
+      if(width===320) await handover.screenshot({path:`${out}/handover-options-${secure?'camera':'lan'}.png`});
+      await scan().click();await dialog().waitFor();
       if(secure) await dialog().getByText(t('Point the camera at the donor or NGO handover QR.'),{exact:true}).waitFor();
       else await dialog().getByText(t('Camera needs HTTPS or localhost. Upload a QR image or use the six-digit code.'),{exact:true}).waitFor();
       await rider.keyboard.press('Escape');await dialog().waitFor({state:'hidden'});
       if(secure) assert.ok(await rider.evaluate(()=>window.__qrStopped>0),'Closing scanner stops camera tracks');
       assert.notEqual(await rider.evaluate(()=>document.body.style.overflow),'hidden');
-      await scan().click();
-      const imageInput=dialog().getByLabel(t('Choose QR image'),{exact:true});
+      if(!secure || width===390) {
+        await rider.evaluate(()=>{window.__qrDeny=true;});
+        await scan().click();
+        if(secure) await dialog().getByText(t('Camera unavailable. Allow camera access, upload a QR image or use the six-digit code.'),{exact:true}).waitFor();
+        assert.equal(await dialog().locator('video').count(),0);
+        await dialog().getByRole('button',{name:t('Use six-digit code instead'),exact:true}).click();
+        await dialog().waitFor({state:'detached'});
+        await rider.waitForFunction(()=>document.activeElement?.getAttribute('autocomplete')==='one-time-code');
+        await rider.evaluate(()=>{window.__qrDeny=false;});
+      }
+      const imageInput=handover.getByTestId('mission-qr-image');
       const foreign=displayedPayload.replace(`/v1/${r.claim.id}/`,'/v1/foreign-mission/');
       await imageInput.setInputFiles({name:'other-qr.png',mimeType:'image/png',buffer:await QRCode.toBuffer(foreign)});
-      await dialog().getByRole('alert').filter({hasText:t('This QR belongs to another mission or handover stage.')}).waitFor();
+      await handover.getByRole('alert').filter({hasText:t('This QR belongs to another mission or handover stage.')}).waitFor();
       await imageInput.setInputFiles({name:'text-qr.png',mimeType:'image/png',buffer:await QRCode.toBuffer('order 123456')});
-      await dialog().getByRole('alert').filter({hasText:t('Use a valid ShareBite handover QR.')}).waitFor();
-      await imageInput.setInputFiles({name:'pickup.png',mimeType:'image/png',buffer:pickupPng});
+      await handover.getByRole('alert').filter({hasText:t('Use a valid ShareBite handover QR.')}).waitFor();
+      const [fileChooser]=await Promise.all([rider.waitForEvent('filechooser'),chooseImage.click()]);
+      await fileChooser.setFiles({name:'pickup.png',mimeType:'image/png',buffer:pickupPng});
       await rider.getByTestId('scanned-handover-qr').waitFor();
+      assert.equal(await dialog().count(),0,'Selecting a QR file never requires opening the camera');
       assert.equal((await prisma.claim.findUniqueOrThrow({where:{id:r.claim.id}})).status,'ASSIGNED','Scan must never auto-confirm');
-      const confirmBox=await rider.getByRole('button',{name:t('Confirm pickup'),exact:true}).boundingBox();
+      const confirm=rider.getByRole('button',{name:t('Confirm pickup'),exact:true});
+      await rider.waitForFunction(label=>document.activeElement?.textContent?.trim()===label,t('Confirm pickup'));
+      const confirmBox=await confirm.boundingBox();
       assert.ok(confirmBox.y>=0 && confirmBox.y+confirmBox.height<=rider.viewportSize().height,'QR confirmation stays in the phone viewport');
       if(width===320) {
         await rider.getByRole('button',{name:t('Use six-digit code instead'),exact:true}).click();
-        await rider.getByLabel(t('Six-digit handover code'),{exact:true}).fill(pickupCode.trim());
+        await otp.fill(pickupCode.trim());
       }
       await rider.getByRole('button',{name:t('Confirm pickup'),exact:true}).click();
       await rider.getByRole('button',{name:t('Start delivery trip'),exact:true}).waitFor();
@@ -95,9 +115,9 @@ export async function runHandoverQrBrowserChecks(h) {
       const deliveryPayload=await shownQr(receiver.getByRole('img',{name:t('Handover QR code'),exact:true}));
       const deliveryPng=await QRCode.toBuffer(deliveryPayload,{width:480,margin:4});
       await rider.evaluate(image=>{window.__qrFrame=image;},'data:image/png;base64,'+deliveryPng.toString('base64'));
-      await rider.bringToFront();await scan().click();
-      if(secure) await rider.getByTestId('scanned-handover-qr').waitFor({timeout:15_000});
-      else await dialog().getByLabel(t('Choose QR image'),{exact:true}).setInputFiles({name:'delivery.png',mimeType:'image/png',buffer:deliveryPng});
+      await rider.bringToFront();
+      if(secure) await scan().click();
+      else await imageInput.setInputFiles({name:'delivery.png',mimeType:'image/png',buffer:deliveryPng});
       await rider.getByTestId('scanned-handover-qr').waitFor();
       assert.equal((await prisma.claim.findUniqueOrThrow({where:{id:r.claim.id}})).status,'PICKED_UP');
       await rider.getByRole('button',{name:t('Confirm delivery'),exact:true}).click();
@@ -106,7 +126,7 @@ export async function runHandoverQrBrowserChecks(h) {
       assert.equal(await rider.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await rider.screenshot({path:`${out}/completed-${width}-${language}.png`});
       await ownerContext.close();await ngoContext.close();await riderContext.close();
-      console.log(`QR handover passed: ${width}px ${language}; SVG/PNG decoding, wrong-QR rejection, explicit confirmation, ${secure?'camera frames':'LAN image fallback'}, OTP fallback and camera cleanup.`);
+      console.log(`QR handover passed: ${width}px ${language}; direct QR image input, wrong-QR rejection, explicit confirmation, ${secure?'camera frames':'LAN image fallback'}, OTP fallback and camera cleanup.`);
     }
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}

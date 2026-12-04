@@ -4,25 +4,26 @@ import { Camera, ImageUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { parseHandoverQr, type HandoverQrKind } from "@/lib/handover-qr";
+import type { HandoverQrKind } from "@/lib/handover-qr";
+import { canScanHandoverQr, handoverQrImageTypes, readHandoverQr, readHandoverQrImage, type HandoverQrRead } from "./handover-qr-image";
 import styles from "./handover-qr-scanner.module.css";
 
-export function HandoverQrScanner({ claimId, kind, onScan, onClose }: {
-  claimId: string; kind: HandoverQrKind; onScan: (payload: string) => void; onClose: () => void;
+export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: {
+  claimId: string; kind: HandoverQrKind; onScan: (payload: string) => void; onUseOtp: () => void; onClose: () => void;
 }) {
   const tx = useUiText();
   const dialog = useRef<HTMLDialogElement>(null), video = useRef<HTMLVideoElement>(null);
   const mounted = useRef(true), accepted = useRef(false);
   const [payload, setPayload] = useState(""), [error, setError] = useState("");
   const [cameraStatus, setCameraStatus] = useState("Starting camera…"), [reading, setReading] = useState(false);
-  const accept = useCallback((raw: string) => {
+  const [cameraFailed, setCameraFailed] = useState(false);
+  const cameraAvailable = canScanHandoverQr();
+  const accept = useCallback((result: HandoverQrRead) => {
     if (!mounted.current || accepted.current) return;
-    const proof = parseHandoverQr(raw);
-    if (!proof) { setError("Use a valid ShareBite handover QR."); return; }
-    if (proof.claimId !== claimId || proof.kind !== kind) { setError("This QR belongs to another mission or handover stage."); return; }
+    if ("error" in result) { setError(result.error); return; }
     accepted.current = true;
-    onScan(raw.trim());
-  }, [claimId, kind, onScan]);
+    onScan(result.payload);
+  }, [onScan]);
 
   useEffect(() => {
     mounted.current = true;
@@ -41,7 +42,7 @@ export function HandoverQrScanner({ claimId, kind, onScan, onClose }: {
   useEffect(() => {
     let cancelled = false, stream: MediaStream | undefined, timer: ReturnType<typeof setInterval> | undefined;
     async function start() {
-      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      if (!cameraAvailable) {
         setCameraStatus("Camera needs HTTPS or localhost. Upload a QR image or use the six-digit code.");
         return;
       }
@@ -66,46 +67,32 @@ export function HandoverQrScanner({ claimId, kind, onScan, onClose }: {
           context.drawImage(element, 0, 0, canvas.width, canvas.height);
           const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
           const found = decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" });
-          if (found) accept(found.data);
+          if (found) accept(readHandoverQr(found.data, claimId, kind));
         }, 350);
       } catch {
         stream?.getTracks().forEach(track => track.stop());
-        if (!cancelled) setCameraStatus("Camera unavailable. Allow camera access, upload a QR image or use the six-digit code.");
+        if (!cancelled) {
+          setCameraFailed(true);
+          setCameraStatus("Camera unavailable. Allow camera access, upload a QR image or use the six-digit code.");
+        }
       }
     }
     void start();
     return () => { cancelled = true; if (timer) clearInterval(timer); stream?.getTracks().forEach(track => track.stop()); };
-  }, [accept]);
+  }, [accept, cameraAvailable, claimId, kind]);
 
   async function readImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setError("");
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setError("Choose a PNG, JPG or WebP QR image under 5 MB."); return; }
     setReading(true);
-    const url = URL.createObjectURL(file);
-    try {
-      const decode = (await import("jsqr")).default;
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      if (!mounted.current) return;
-      const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("Canvas unavailable");
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-      const found = decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" });
-      if (found) accept(found.data);
-      else setError("No readable QR found. Choose a clear QR image or use the six-digit code.");
-    } catch { if (mounted.current) setError("This image could not be read. Try another QR image."); }
-    finally { URL.revokeObjectURL(url); if (mounted.current) setReading(false); }
+    const result = await readHandoverQrImage(file, claimId, kind);
+    if (!mounted.current) return;
+    setReading(false);
+    accept(result);
   }
-  function submit(event: FormEvent) { event.preventDefault(); accept(payload); }
+  function submit(event: FormEvent) { event.preventDefault(); accept(readHandoverQr(payload, claimId, kind)); }
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby="qr-scanner-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className={styles.header}>
       <h2 id="qr-scanner-title"><Camera size={20} aria-hidden="true" />{tx("Scan handover QR code")}</h2>
@@ -113,11 +100,12 @@ export function HandoverQrScanner({ claimId, kind, onScan, onClose }: {
     </div>
     <div className={styles.body}>
       <p>{tx(kind === "PICKUP" ? "Scan the donor QR for this pickup." : "Scan the NGO QR for this delivery.")}</p>
-      <div className={styles.camera}><video ref={video} autoPlay playsInline muted aria-label={tx("Live QR camera")} /></div>
+      {cameraAvailable && !cameraFailed && <div className={styles.camera}><video ref={video} autoPlay playsInline muted aria-label={tx("Live QR camera")} /></div>}
       <p role="status">{tx(cameraStatus)}</p>
       <label className={styles.upload}><ImageUp size={18} aria-hidden="true" />{tx(reading ? "Reading QR image…" : "Choose QR image")}
-        <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={tx("Choose QR image")} disabled={reading} onChange={event => void readImage(event)} />
+        <input type="file" accept={handoverQrImageTypes} aria-label={tx("Choose QR image")} disabled={reading} onChange={event => void readImage(event)} />
       </label>
+      <Button variant="outline" onClick={onUseOtp}>{tx("Use six-digit code instead")}</Button>
       <form onSubmit={submit} className={styles.form}>
         <Input label={tx("Paste ShareBite QR text")} value={payload} maxLength={260} onChange={event => { setPayload(event.target.value); setError(""); }} autoComplete="off" spellCheck={false} />
         <Button type="submit" disabled={!payload.trim()}>{tx("Use this QR")}</Button>
