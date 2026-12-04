@@ -1,13 +1,14 @@
 "use client";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
+import { canScanHandoverQr, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Navigation, QrCode } from "lucide-react";
+import { ChevronDown, ImageUp, Navigation, QrCode } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -58,8 +59,13 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     [pinValue, setPinValue] = useState<{ key: string; value: string }>(),
     [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<{ success: boolean; message: string }>();
-  const [qrOpen, setQrOpen] = useState(false);
+  const [qrScannerKey, setQrScannerKey] = useState<string>();
   const [qrValue, setQrValue] = useState<{ key: string; payload: string }>();
+  const [qrImage, setQrImage] = useState<{ key: string; reading: boolean; error?: string }>();
+  const qrImageInput = useRef<HTMLInputElement>(null);
+  const qrImageRead = useRef<AbortController | null>(null);
+  const otpId = useId();
+  const confirmId = useId();
   const lock = useRef(false);
   const task = useRef<HTMLDivElement>(null);
   function focusNextStep() {
@@ -114,18 +120,37 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const pin = pinValue?.key === pinKey ? pinValue.value : "";
   const setPin = (value: string) => { setPinValue({ key: pinKey, value }); setQrValue(undefined); };
   const qrProof = qrValue?.key === pinKey ? qrValue.payload : undefined;
+  const currentQrImage = qrImage?.key === pinKey ? qrImage : undefined;
+  const readingQrImage = currentQrImage?.reading ?? false;
+  const cameraAvailable = canScanHandoverQr();
+  const handoverKind = model.action === "PICKUP_CODE" ? "PICKUP" : model.action === "DELIVERY_CODE" ? "DELIVERY" : undefined;
   const acceptQr = useCallback((payload: string) => {
     setQrValue({ key: pinKey, payload });
     setPinValue(undefined);
+    setQrImage(undefined);
     setNotice(undefined);
-    setQrOpen(false);
+    setQrScannerKey(undefined);
   }, [pinKey]);
-  const closeScanner = useCallback(() => setQrOpen(false), []);
+  useEffect(() => {
+    if (!qrProof || busy || stale) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById(confirmId)?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [busy, confirmId, qrProof, stale]);
+  const closeScanner = useCallback(() => setQrScannerKey(undefined), []);
+  const useOtp = useCallback(() => {
+    setQrValue(undefined);
+    setQrImage(undefined);
+    setQrScannerKey(undefined);
+    window.requestAnimationFrame(() => document.getElementById(otpId)?.focus());
+  }, [otpId]);
+  useEffect(() => () => {
+    qrImageRead.current?.abort();
+    qrImageRead.current = null;
+  }, [pinKey]);
   const stageAction = Object.keys(ACTIONS).includes(model.action || "")
     ? (model.action as MissionStage)
     : undefined;
-  const codeAction =
-    model.action === "PICKUP_CODE" || model.action === "DELIVERY_CODE";
+  const codeAction = handoverKind !== undefined;
   const active =
     !!mission &&
     !mission.incidentPaused &&
@@ -141,6 +166,22 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
   const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
+  async function chooseQrImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || !mission?.claimId || !handoverKind || !active || busy || lock.current || stale || qrImageRead.current) return;
+
+    const controller = new AbortController();
+    qrImageRead.current = controller;
+    setQrImage({ key: pinKey, reading: true });
+    setQrValue(undefined);
+    setNotice(undefined);
+    const result = await readHandoverQrImage(file, mission.claimId, handoverKind);
+    if (controller.signal.aborted) return;
+    qrImageRead.current = null;
+    if ("error" in result) setQrImage({ key: pinKey, reading: false, error: result.error });
+    else acceptQr(result.payload);
+  }
   async function progress(stage: MissionStage) {
     if (lock.current || stale || !active) return;
     lock.current = true;
@@ -180,7 +221,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   }
   async function verify(event: FormEvent) {
     event.preventDefault();
-    if (lock.current || stale || !active || !codeAction) return;
+    if (lock.current || stale || !active || !codeAction || readingQrImage || qrImageRead.current) return;
     lock.current = true;
     setBusy(true);
     setNotice(undefined);
@@ -333,11 +374,45 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                 </div>
                 <div className={styles.panelBody}>
                   <form className={styles.codeForm} onSubmit={verify}>
+                    <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                        disabled={busy || stale || readingQrImage}
+                        leftIcon={<QrCode className="size-4" aria-hidden="true" />}
+                        onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
+                      >
+                        {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                        disabled={busy || stale || readingQrImage}
+                        leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
+                        onClick={() => qrImageInput.current?.click()}
+                      >
+                        {tx("Choose QR image")}
+                      </Button>
+                      <input
+                        ref={qrImageInput}
+                        type="file"
+                        hidden
+                        tabIndex={-1}
+                        accept={handoverQrImageTypes}
+                        data-testid="mission-qr-image"
+                        onChange={event => void chooseQrImage(event)}
+                      />
+                    </div>
+                    {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
+                    {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
+                    {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
                     {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
                       <p className="font-semibold">{tx("QR ready to verify")}</p>
                       <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
-                      <Button type="button" variant="outline" disabled={busy} onClick={() => { setQrValue(undefined); setPin(""); }}>{tx("Use six-digit code instead")}</Button>
                     </div> : <Input
+                      id={otpId}
                       label={tx("Six-digit handover code")}
                       autoComplete="one-time-code"
                       inputMode="numeric"
@@ -345,15 +420,16 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       maxLength={6}
                       required
                       value={pin}
-                      disabled={busy || stale}
+                      disabled={busy || stale || readingQrImage}
                       onChange={(event) =>
                         setPin(event.target.value.replace(/\D/g, ""))
                       }
                     />}
                     <div className="flex flex-wrap gap-2.5">
                       <Button
+                        id={confirmId}
                         type="submit"
-                        disabled={busy || stale || (!qrProof && pin.length !== 6)}
+                        disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
                       >
                         {tx(
                           busy
@@ -363,17 +439,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                               : "Confirm delivery",
                         )}
                       </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy || stale}
-                        leftIcon={<QrCode className="size-4" />}
-                        onClick={() => {
-                          setQrOpen(true);
-                        }}
-                      >
-                        {tx("Scan handover QR")}
-                      </Button>
+                      {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
                     </div>
                     <p className={styles.status}>
                       {tx(
@@ -489,7 +555,9 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
           </>
         )}
       </div>
-      {qrOpen && active && codeAction && mission?.claimId && <HandoverQrScanner key={pinKey} claimId={mission.claimId} kind={model.action === "PICKUP_CODE" ? "PICKUP" : "DELIVERY"} onScan={acceptQr} onClose={closeScanner} />}
+      {qrScannerKey === pinKey && active && handoverKind && mission?.claimId && (
+        <HandoverQrScanner key={pinKey} claimId={mission.claimId} kind={handoverKind} onScan={acceptQr} onUseOtp={useOtp} onClose={closeScanner} />
+      )}
     </PortalShell>
   );
 }
