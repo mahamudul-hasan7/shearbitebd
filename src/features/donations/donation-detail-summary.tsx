@@ -64,7 +64,7 @@ function DonationDetailLoading() {
 export function DonationDetailSummary({ donationId }: { donationId: string }) {
   const tx = useUiText();
   const { state, refresh, viewer } = useDonationTracking(donationId);
-  const [notice, setNotice] = useState<{ tone: AlertTone; title: string; description: string }>();
+  const [notice, setNotice] = useState<{ tone: AlertTone; title: string; description: string; backToDashboard?: boolean }>();
   const [copiedId, setCopiedId] = useState(false);
   const data = state.data;
   const donation = data?.donation;
@@ -85,7 +85,9 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
       tone: "warning",
       title: "অনুদান বাতিল করা হয়েছে",
       description: "বাতিলের কারণটি ড্যাশবোর্ডে সংরক্ষিত হয়েছে এবং সক্রিয় ক্লেইম থাকলে তা অবমুক্ত করা হয়েছে।",
+      backToDashboard: true,
     });
+    window.scrollTo({ top: 0, behavior: "smooth" });
     refresh();
   }
 
@@ -201,7 +203,20 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
       {data && donation && (
         <div className="grid gap-6">
           {/* Action notices */}
-          {notice && <Alert tone={notice.tone} title={notice.title} description={notice.description} />}
+          {notice && (
+            <Alert
+              tone={notice.tone}
+              title={notice.title}
+              description={notice.description}
+              action={
+                notice.backToDashboard ? (
+                  <ButtonLink href={ROUTES.donor.dashboard} size="sm" variant="outline">
+                    {tx("ড্যাশবোর্ডে ফিরুন")}
+                  </ButtonLink>
+                ) : undefined
+              }
+            />
+          )}
           {state.status === "loading" && (
             <Alert tone="info" title={tx("তথ্য রিফ্রেশ হচ্ছে...")} description={tx("সর্বশেষ ডাটাবেজ স্টেট সিঙ্ক করা হচ্ছে।")} />
           )}

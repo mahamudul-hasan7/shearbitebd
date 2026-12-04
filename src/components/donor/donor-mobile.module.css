@@ -191,6 +191,62 @@
   gap: 9px;
   grid-template-columns: minmax(0, 1fr);
 }
+.cancelAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(225 29 72 / 25%);
+  background: rgb(255 241 242 / 78%);
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms, border-color 180ms;
+}
+.cancelAction:hover {
+  background: rgb(255 228 230 / 95%);
+  border-color: rgb(225 29 72 / 42%);
+}
+.activePager {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  -webkit-backdrop-filter: var(--glass-blur-tile);
+  backdrop-filter: var(--glass-blur-tile);
+  box-shadow: var(--glass-shadow-tile);
+}
+.activePagerButton {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--ink-700);
+  background: transparent;
+  cursor: pointer;
+  transition: background 180ms, color 180ms;
+}
+.activePagerButton:hover {
+  background: var(--role-soft, var(--brand-50));
+  color: var(--role-ink, var(--brand-800));
+}
+.activePagerCount {
+  min-width: 34px;
+  padding-inline: 2px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-800, var(--ink-700));
+}
 .emptyOverview {
   display: flex;
   align-items: flex-start;
@@ -268,6 +324,17 @@
 @media (min-width: 380px) {
   .activeActions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activeActions[data-has-cancel="true"] .cancelAction {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 640px) {
+  .activeActions[data-has-cancel="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .activeActions[data-has-cancel="true"] .cancelAction {
+    grid-column: auto;
   }
 }
 @media (min-width: 768px) {

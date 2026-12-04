@@ -69,7 +69,7 @@
   font-size: 13px;
   line-height: 1.8;
 }
-.sectionHeading > a {
+.sectionHeading a {
   display: inline-flex;
   min-height: 44px;
   flex-shrink: 0;

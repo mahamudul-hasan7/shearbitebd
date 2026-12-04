@@ -1,7 +1,12 @@
 "use client";
+import { useState } from "react";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, Ban, FileText } from "lucide-react";
+import { CancelDonationDialog } from "@/components/donation/cancel-donation-dialog";
+import { canCancelDonation } from "@/features/donations/donation-management";
+import { useMockAuth } from "@/features/auth/mock-auth";
+import { donationService } from "@/services/donation.service";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { formatDonationQuantity } from "@/features/donations/donation-presentation";
 import { DonationPhoto } from "@/components/donation/donation-photo";
@@ -22,65 +27,104 @@ const pickupStatuses = new Set<DonationStatus>([
   DonationStatus.ASSIGNED,
 ]);
 
-export function ActiveDonationCard({ donation }: { donation: DonationView }) {
+export function ActiveDonationCard({
+  donation,
+  onCancelled,
+}: {
+  donation: DonationView;
+  onCancelled?: (donation: DonationView) => void;
+}) {
   const tx = useUiText();
+  const { session } = useMockAuth();
+  const [cancelOpen, setCancelOpen] = useState(false);
   const status: string = donation.status;
   const claim = donation.latestClaim?.status === status ? donation.latestClaim : undefined;
   const next = rescueNextStep({ role: "donor", status });
   const pickupHandover = next.action === "PICKUP_CODE";
+  const allowQuickCancel = Boolean(onCancelled && canCancelDonation(donation.status));
+
+  async function confirmCancel(reason: string) {
+    await donationService.cancel(donation.id, reason, {
+      userId: session?.id,
+      donorProfileId: session?.donorProfileId,
+      role: session?.role,
+    });
+    onCancelled?.(donation);
+  }
+
   return (
-    <DashboardWorkCard
-      data-testid="donor-active-donation"
-      data-donation-id={donation.id}
-      data-status={donation.status}
-    >
-      <div className={styles.activeTop}>
-        <div className={styles.activePhoto}>
-          <DonationPhoto
-            donation={donation}
-            hideSampleBadge
-            fill
-            sizes="(min-width:768px) 112px, 80px"
-            className="object-cover"
-          />
+    <>
+      <DashboardWorkCard
+        data-testid="donor-active-donation"
+        data-donation-id={donation.id}
+        data-status={donation.status}
+      >
+        <div className={styles.activeTop}>
+          <div className={styles.activePhoto}>
+            <DonationPhoto
+              donation={donation}
+              hideSampleBadge
+              fill
+              sizes="(min-width:768px) 112px, 80px"
+              className="object-cover"
+            />
+          </div>
+          <div className={styles.activeCopy}>
+            <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
+            <p>
+              {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}
+            </p>
+          </div>
         </div>
-        <div className={styles.activeCopy}>
-          <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
-          <p>
-            {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}
-          </p>
+        <div className={styles.activeDeadline}>
+          <RescueStageSummary input={{
+            status: donation.status,
+            routeStage: claim?.routeStage,
+            publishedAt: donation.publishedAt,
+            reservedAt: claim?.reservedAt,
+            assignedAt: claim?.assignedAt,
+            pickedUpAt: claim?.pickedUpAt,
+            deliveredAt: claim?.deliveredAt,
+          }} />
+          <p className={styles.nextStep}>{tx(pickupHandover ? "Show the pickup QR or code to the rider when handing over the food." : next.description)}</p>
+          {pickupStatuses.has(donation.status) && <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />}
         </div>
-      </div>
-      <div className={styles.activeDeadline}>
-        <RescueStageSummary input={{
-          status: donation.status,
-          routeStage: claim?.routeStage,
-          publishedAt: donation.publishedAt,
-          reservedAt: claim?.reservedAt,
-          assignedAt: claim?.assignedAt,
-          pickedUpAt: claim?.pickedUpAt,
-          deliveredAt: claim?.deliveredAt,
-        }} />
-        <p className={styles.nextStep}>{tx(pickupHandover ? "Show the pickup QR or code to the rider when handing over the food." : next.description)}</p>
-        {pickupStatuses.has(donation.status) && <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />}
-      </div>
-      <div className={styles.activeActions}>
-        <Link
-          href={ROUTES.donor.donation(donation.id)}
-          className={ui.workAction}
-          data-secondary="true"
-        >
-          <FileText size={15} aria-hidden="true" />
-          {tx("Post details")}
-        </Link>
-        <Link
-          href={ROUTES.donor.donationTracking(donation.id)}
-          className={ui.workAction}
-        >
-          {tx(pickupHandover ? "Open pickup handover" : "Track progress")}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      </div>
-    </DashboardWorkCard>
+        <div className={styles.activeActions} data-has-cancel={allowQuickCancel ? "true" : undefined}>
+          <Link
+            href={ROUTES.donor.donation(donation.id)}
+            className={ui.workAction}
+            data-secondary="true"
+          >
+            <FileText size={15} aria-hidden="true" />
+            {tx("Post details")}
+          </Link>
+          <Link
+            href={ROUTES.donor.donationTracking(donation.id)}
+            className={ui.workAction}
+          >
+            {tx(pickupHandover ? "Open pickup handover" : "Track progress")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+          {allowQuickCancel && (
+            <button
+              type="button"
+              onClick={() => setCancelOpen(true)}
+              data-testid="donor-active-cancel"
+              className={styles.cancelAction}
+            >
+              <Ban size={15} aria-hidden="true" />
+              {tx("Cancel post")}
+            </button>
+          )}
+        </div>
+      </DashboardWorkCard>
+
+      <CancelDonationDialog
+        open={cancelOpen}
+        donationTitle={donation.title}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={confirmCancel}
+      />
+    </>
   );
 }

@@ -56,5 +56,13 @@
   ["Quick amounts", "সহজে পরিমাণ বেছে নাও"],
   ["Use {0} {1}", "{0} {1} বেছে নাও"],
   ["Estimated servings: {0}", "আনুমানিক খাবার: {0} জনের"],
-  ["An estimate only. Actual meals are recorded after distribution.", "এটা শুধু একটি ধারণা। বিতরণের পর আসল হিসাব যোগ হবে।"]
+  ["An estimate only. Actual meals are recorded after distribution.", "এটা শুধু একটি ধারণা। বিতরণের পর আসল হিসাব যোগ হবে।"],
+  ["This donation has already been cancelled", "এই অনুদানটি ইতোমধ্যেই বাতিল করা হয়েছে"],
+  ["Previous active post", "আগের চলমান পোস্ট"],
+  ["Next active post", "পরের চলমান পোস্ট"],
+  ["Cancel post", "পোস্ট বাতিল"],
+  ["Post cancelled: {0}", "পোস্ট বাতিল হয়েছে: {0}"],
+  ["Active rescue list cleared. Remaining posts stay updated below.", "বাতিলের তথ্য সেভ হয়েছে এবং তালিকা আপডেট করা হয়েছে।"],
+  ["Confirm post cancellation", "অনুদান বাতিল নিশ্চিতকরণ"],
+  ["Cancelling removes this food post and releases any active NGO claim.", "অনুদান বাতিল করলে সক্রিয় এনজিও ক্লেইম অবমুক্ত হবে এবং তালিকাটি আর দৃশ্যমান থাকবে না।"]
 ]

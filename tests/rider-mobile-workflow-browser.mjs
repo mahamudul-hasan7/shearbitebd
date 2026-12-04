@@ -49,10 +49,10 @@ export async function runRiderMobileWorkflowChecks(h) {
           const tops = await Promise.all(cards.map(card => card.boundingBox().then(box => box.y)));
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
           const demo = page.getByTestId("demo-role-switcher");
-          assert.equal(await demo.evaluate(node => getComputedStyle(node).position), "relative");
-          await demo.getByRole("button", { name: t("Demo roles"), exact: true }).click();
+          assert.equal(await demo.evaluate(node => getComputedStyle(node).position), "fixed");
+          await demo.getByTestId("demo-role-toggle").click();
           await demo.getByRole("button", { name: "Donor", exact: true }).waitFor();
-          await demo.getByRole("button", { name: t("Demo roles"), exact: true }).click();
+          await demo.getByTestId("demo-role-toggle").click();
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

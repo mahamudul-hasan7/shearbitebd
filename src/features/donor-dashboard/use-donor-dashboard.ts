@@ -9,7 +9,7 @@ import { impactService } from "@/services/impact.service";
 import { notificationService } from "@/services/notification.service";
 import { profileService } from "@/services/profile.service";
 import type { DonorDashboardData } from "@/features/donor-dashboard/types";
-import { selectActiveDonation } from "./active-donation";
+import { selectActiveDonations } from "./active-donation";
 import { VerificationStatus } from "@/lib/constants/domain";
 
 export function useDonorDashboard() {
@@ -35,12 +35,13 @@ export function useDonorDashboard() {
       notificationService.listForUser(userId, {}, options),
         ]);
       if (controller.signal.aborted) return;
+      const activeDonations = selectActiveDonations(donations);
       const name = profile.donorProfile?.organizationName || profile.user.displayName;
       setSnapshot({ owner: userId, state: asyncState.success({
         setup: { hasContact: Boolean(profile.user.displayName.trim() && profile.user.phone?.trim()), hasPickupAddress: profile.addresses.some(address => Boolean(address.addressLine.trim())), verificationStatus: profile.donorProfile?.verificationStatus ?? VerificationStatus.NOT_SUBMITTED },
         profile: { name, email: profile.user.email, initials: name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(), description: profile.donorProfile?.verificationStatus === "VERIFIED" ? "Verified food donor" : "Food donor — verification pending" },
         stats: { totalDonations: impact.totalDonations, activeDonations: impact.activeDonations, mealsRescued: impact.mealsRescued, ngosHelped: impact.ngosHelped, donorScore: impact.donorScore, donorScoreDescription: impact.donorScoreDescription },
-        donations, activeDonation: selectActiveDonation(donations),
+        donations, activeDonation: activeDonations[0], activeDonations,
         activities: donations.slice(0, 6).map((d) => ({ id: d.id, kind: "donation", title: d.title, description: STATUS_META[d.status].label, timestamp: d.updatedAt, href: `/donor/donations/${d.id}` })),
         supportedNgos: [], impactRecords: impact.recentRecords, unreadNotifications: notifications.filter((n) => !n.readAt).length,
       }) });

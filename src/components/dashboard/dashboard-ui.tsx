@@ -23,6 +23,7 @@ export function DashboardSectionHeading({
   href,
   count,
   linkLabel = "View all",
+  controls,
 }: {
   id?: string;
   title: string;
@@ -30,6 +31,7 @@ export function DashboardSectionHeading({
   href?: string;
   count?: number;
   linkLabel?: string;
+  controls?: ReactNode;
 }) {
   const tx = useUiText();
   const { language } = useLanguage();
@@ -46,11 +48,16 @@ export function DashboardSectionHeading({
         </h2>
         {description && <p>{tx(description)}</p>}
       </div>
-      {href && (
-        <Link href={href}>
-          {tx(linkLabel)}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
+      {(controls || href) && (
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {controls}
+          {href && (
+            <Link href={href}>
+              {tx(linkLabel)}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

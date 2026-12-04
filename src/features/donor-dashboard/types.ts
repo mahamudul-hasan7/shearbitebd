@@ -37,6 +37,7 @@ export interface DonorDashboardData {
   };
   donations: DonationView[];
   activeDonation?: DonationView;
+  activeDonations: DonationView[];
   activities: DashboardActivity[];
   supportedNgos: SupportedNGOSummary[];
   impactRecords: ImpactRecord[];

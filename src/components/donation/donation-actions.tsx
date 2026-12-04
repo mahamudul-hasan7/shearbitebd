@@ -3,6 +3,7 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { AlertTriangle, Ban, Pencil, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { CancelDonationDialog } from "@/components/donation/cancel-donation-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ExecutiveDialog } from "@/components/ui/executive-dialog";
@@ -16,7 +17,7 @@ import { validateDonationTimes } from "@/lib/validators/date-time";
 import { toServiceError, type CreateDonationIncidentInput, type UpdateDonationInput } from "@/services";
 import type { DonationView } from "@/types/domain";
 
-type ActionKind = "edit" | "cancel" | "issue";
+type ActionKind = "edit" | "issue";
 
 const INCIDENT_LABELS_BN: Record<IncidentType, string> = {
   [IncidentType.DAMAGED_FOOD]: "খাবার বা প্যাকেজিং ক্ষতিগ্রস্ত / অনুপযুক্ত",
@@ -26,15 +27,6 @@ const INCIDENT_LABELS_BN: Record<IncidentType, string> = {
   [IncidentType.SAFETY_CONCERN]: "খাদ্য সুরক্ষা বা হাইজিন সংক্রান্ত উদ্বেগ",
   [IncidentType.OTHER]: "অন্যান্য সমস্যা",
 };
-
-const CANCELLATION_REASONS_BN = [
-  { value: "খাবারটি ইতোমধ্যে স্থানীয়ভাবে বিতরণ করা হয়েছে", label: "খাবারটি ইতোমধ্যে স্থানীয়ভাবে বিতরণ করা হয়েছে" },
-  { value: "নিরাপদ পিকআপের নির্ধারিত সময় আর রক্ষা করা সম্ভব নয়", label: "নিরাপদ পিকআপের নির্ধারিত সময় আর রক্ষা করা সম্ভব নয়" },
-  { value: "পোস্টকৃত তথ্যে গুরুতর ভুল রয়েছে (নতুন করে পোস্ট করা হবে)", label: "পোস্টকৃত তথ্যে গুরুতর ভুল রয়েছে (নতুন করে পোস্ট করা হবে)" },
-  { value: "পিকআপ লোকেশনে অনাকাঙ্ক্ষিত জরুরি পরিস্থিতি বা বিদ্যুৎ বিভ্রাট", label: "পিকআপ লোকেশনে অনাকাঙ্ক্ষিত জরুরি পরিস্থিতি বা বিদ্যুৎ বিভ্রাট" },
-  { value: "খাবারের গুণমান সন্তোষজনক না থাকায় বাতিল করা হয়েছে", label: "খাবারের গুণমান সন্তোষজনক না থাকায় বাতিল করা হয়েছে" },
-  { value: "অন্যান্য কারণ", label: "অন্যান্য কারণ" },
-];
 
 function localDateTime(value: string) {
   const date = new Date(value);
@@ -66,6 +58,7 @@ export function DonationActions({
   const tx = useUiText();
   const formId = useId();
   const [openModal, setOpenModal] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [action, setAction] = useState<ActionKind>("edit");
   const [busy, setBusy] = useState(false);
   const [publishError, setPublishError] = useState<string>();
@@ -79,8 +72,6 @@ export function DonationActions({
   const [pickupStart, setPickupStart] = useState(localDateTime(donation.pickup.windowStart));
   const [pickupEnd, setPickupEnd] = useState(localDateTime(donation.pickup.windowEnd));
   const [instructions, setInstructions] = useState(donation.specialInstructions ?? "");
-  const [cancelReason, setCancelReason] = useState("");
-  const [cancelDetails, setCancelDetails] = useState("");
   const [incidentType, setIncidentType] = useState<IncidentType>(IncidentType.LATE_DELIVERY);
   const [severity, setSeverity] = useState<PriorityLevel>(PriorityLevel.MEDIUM);
   const [issueDescription, setIssueDescription] = useState("");
@@ -139,12 +130,6 @@ export function DonationActions({
           pickupWindowEnd: new Date(pickupEnd).toISOString(),
           specialInstructions: instructions,
         });
-      } else if (action === "cancel") {
-        if (!cancelReason) {
-          setFieldErrors({ cancellationReason: "অনুদান বাতিলের একটি কারণ নির্বাচন করুন।" });
-          return;
-        }
-        await onCancel(`${cancelReason}${cancelDetails.trim() ? `: ${cancelDetails.trim()}` : ""}`);
       } else {
         if (issueDescription.trim().length < 12) {
           setFieldErrors({ description: "সমস্যার বিস্তারিত বর্ণনায় কমপক্ষে ১২টি অক্ষর লিখুন।" });
@@ -170,15 +155,11 @@ export function DonationActions({
   const titleText =
     action === "edit"
       ? "অনুদানের তথ্য সম্পাদনা"
-      : action === "cancel"
-      ? "অনুদান বাতিল নিশ্চিতকরণ"
       : "রেসকিউ সমস্যা রিপোর্ট করুন";
 
   const descriptionText =
     action === "edit"
       ? "এনজিও ক্লেইম করার আগ পর্যন্ত তথ্য পরিমার্জন করা যাবে।"
-      : action === "cancel"
-      ? "অনুদান বাতিল করলে সক্রিয় এনজিও ক্লেইম অবমুক্ত হবে এবং তালিকাটি আর দৃশ্যমান থাকবে না।"
       : "কোনো অপ্রত্যাশিত সমস্যা বা খাদ্য নিরাপত্তা ঝুঁকি তৈরি হলে রিপোর্ট করুন, সাপোর্ট টিম অবিলম্বে পর্যালোচনায় নেবে।";
 
   const unitLabel = UNIT_LABELS_BN[donation.quantity.unit] || donation.quantity.unit;
@@ -239,25 +220,32 @@ export function DonationActions({
           variant="danger"
           leftIcon={<Ban className="size-4" />}
           disabled={!canCancel}
-          onClick={() => open("cancel")}
+          onClick={() => setCancelOpen(true)}
           className="w-full justify-start font-bold"
         >
-          {tx("অনুদান বাতিল করুন")}</Button>
+          {donation.status === DonationStatus.CANCELLED
+            ? tx("This donation has already been cancelled")
+            : tx("অনুদান বাতিল করুন")}</Button>
       </div>
+
+      <CancelDonationDialog
+        open={cancelOpen}
+        donationTitle={donation.title}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={onCancel}
+      />
 
       <ExecutiveDialog
         open={openModal}
         onClose={close}
         busy={busy}
-        tone={action === "cancel" ? "rose" : action === "issue" ? "amber" : "emerald"}
+        tone={action === "issue" ? "amber" : "emerald"}
         size="lg"
         title={titleText}
         subtitle={descriptionText}
         leading={
           action === "edit" ? (
             <Pencil className="size-5" />
-          ) : action === "cancel" ? (
-            <Ban className="size-5" />
           ) : (
             <AlertTriangle className="size-5" />
           )
@@ -270,7 +258,7 @@ export function DonationActions({
             <Button
               type="submit"
               form={formId}
-              variant={action === "cancel" ? "danger" : "primary"}
+              variant="primary"
               rightIcon={<Send className="size-4" />}
               disabled={busy}
             >
@@ -278,9 +266,7 @@ export function DonationActions({
                 ? tx("সংরক্ষণ করা হচ্ছে...")
                 : action === "edit"
                   ? tx("তথ্য আপডেট করুন")
-                  : action === "cancel"
-                    ? tx("বাতিল নিশ্চিত করুন")
-                    : tx("রিপোর্ট জমা দিন")}
+                  : tx("রিপোর্ট জমা দিন")}
             </Button>
           </>
         }
@@ -359,36 +345,6 @@ export function DonationActions({
                   value={instructions}
                   onChange={(event) => setInstructions(event.target.value)}
                   placeholder={tx("ক্যাফেটেরিয়ার পেছনের সার্ভিস গেট ব্যবহার করুন...")}
-                />
-              </>
-            )}
-
-            {action === "cancel" && (
-              <>
-                <Alert
-                  tone="warning"
-                  title={tx("বাতিলের কারণ আবশ্যক")}
-                  description={tx("অনুদান বাতিল করলে সেটি অপরিবর্তনীয় এবং অনুদানের হিস্ট্রিতে কারণটি স্থায়ীভাবে সংরক্ষিত থাকবে।")}
-                />
-                <Select
-                  label={tx("বাতিলের সুনির্দিষ্ট কারণ নির্বাচন করুন")}
-                  value={cancelReason}
-                  onChange={(event) => setCancelReason(event.target.value)}
-                  error={fieldErrors.cancellationReason}
-                  required
-                >
-                  <option value="">{tx("একটি কারণ নির্বাচন করুন")}</option>
-                  {CANCELLATION_REASONS_BN.map((reason) => (
-                    <option key={reason.value} value={reason.value}>
-                      {tx(reason.label)}
-                    </option>
-                  ))}
-                </Select>
-                <Textarea
-                  label={tx("অতিরিক্ত মন্তব্য বা ব্যাখ্যা (ঐচ্ছিক)")}
-                  value={cancelDetails}
-                  onChange={(event) => setCancelDetails(event.target.value)}
-                  placeholder={tx("বিস্তারিত নোট লিখুন...")}
                 />
               </>
             )}

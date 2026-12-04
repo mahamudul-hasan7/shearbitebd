@@ -7,7 +7,6 @@ import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
 import { UserRole } from "@/lib/constants/roles";
 import { cn } from "@/lib/utils";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import styles from "./demo-role-switcher.module.css";
 
 const ROLES = [
   { label: "Donor", role: UserRole.DONOR, email: "donor@sharebite.demo", pass: "Demo1234" },
@@ -19,9 +18,8 @@ const ROLES = [
 export function DemoRoleSwitcher() {
   const pathname = usePathname() ?? "";
   const tx = useUiText();
-  const isRider = pathname.startsWith("/volunteer/");
   const router = useRouter();
-  const { session, signIn } = useMockAuth();
+  const { session } = useMockAuth();
   const isFocusedMobileFlow =
     /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
     pathname.includes("/missions/");
@@ -53,7 +51,17 @@ export function DemoRoleSwitcher() {
     if (busyRole) return;
     setBusyRole(target.role);
     try {
-      await signIn({ email: target.email, password: target.pass, remember: true });
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: target.email, password: target.pass, remember: true }),
+      });
+      if (!response.ok) return;
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("sharebite-auth");
+        channel.postMessage("changed");
+        channel.close();
+      }
       setOpen(false);
       window.location.assign(getRoleLandingRoute(target.role));
     } finally {
@@ -67,7 +75,6 @@ export function DemoRoleSwitcher() {
       className={cn(
         "pointer-events-none fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-3 z-40 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-4 lg:bottom-4",
         isFocusedMobileFlow ? "hidden lg:flex" : "flex",
-        isRider && styles.riderDock,
       )}
     >
       {!minimized && lastEvent && (
@@ -122,11 +129,14 @@ export function DemoRoleSwitcher() {
           <span>{liveStatus === "live" ? "Live" : "Sync"}</span>
         </button>
       ) : (
-        <div className={cn("pointer-events-auto inline-flex items-center overflow-hidden rounded-full border border-emerald-500/40 bg-[#03241b]/95 backdrop-blur-md text-[11px] sm:text-xs font-bold text-white shadow-lg", isRider && styles.desktopControls)}>
+        <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-full border border-emerald-500/40 bg-[#03241b]/95 backdrop-blur-md text-[11px] sm:text-xs font-bold text-white shadow-lg">
           <button
             type="button"
+            data-testid="demo-role-toggle"
+            aria-label={tx("Demo roles")}
+            aria-expanded={open}
             onClick={() => setOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:pl-3.5 sm:pr-2.5 sm:py-2 hover:bg-[#063c2e] transition cursor-pointer"
+            className="inline-flex min-h-10 lg:min-h-8 items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:pl-3.5 sm:pr-2.5 sm:py-2 hover:bg-[#063c2e] transition cursor-pointer"
           >
             <Radio
               className={cn(
@@ -151,15 +161,12 @@ export function DemoRoleSwitcher() {
               setOpen(false);
               setMinimized(true);
             }}
-            className="grid size-7 sm:size-8 place-items-center border-l border-white/15 text-white/75 hover:bg-[#063c2e] hover:text-white transition cursor-pointer"
+            className="grid min-h-10 min-w-8 lg:min-h-8 place-items-center border-l border-white/15 text-white/75 hover:bg-[#063c2e] hover:text-white transition cursor-pointer"
           >
             <ChevronDown className="size-3.5" />
           </button>
         </div>
       )}
-      {isRider && !minimized && <button type="button" className={styles.riderMobileControls} onClick={() => setOpen(value => !value)} aria-expanded={open}>
-        <Repeat size={16} aria-hidden="true" />{tx("Demo roles")}
-      </button>}
     </div>
   );
 }

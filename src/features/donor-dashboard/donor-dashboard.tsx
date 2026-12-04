@@ -5,12 +5,15 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   CircleHelp,
   ClipboardCheck,
   HandHeart,
   History,
   Plus,
 } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { ActiveDonationCard } from "@/components/donor/active-donation-card";
 import { DonorFirstDonation } from "@/components/donor/donor-first-donation";
 import { CommunityAchievements } from "@/features/achievements/community-achievements";
@@ -54,6 +57,12 @@ export function DonorDashboard() {
   const [activeTab, setActiveTab] = useState<"recent" | "distributed">(
     "recent",
   );
+  const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
+  const [cancelledTitle, setCancelledTitle] = useState<string | null>(null);
+  const selectedActive =
+    (selectedActiveId &&
+      data?.activeDonations.find((item) => item.id === selectedActiveId)) ??
+    data?.activeDonation;
   const donorName =
     session?.displayName || data?.profile.name || tx("Food donor");
   const donorInitials =
@@ -136,22 +145,74 @@ export function DonorDashboard() {
           className={`${ui.stack} ${styles.dashboard}`}
           data-testid="donor-mobile-dashboard"
         >
-          {data.activeDonation && (
-            <section
-              className={styles.section}
-              aria-labelledby="donor-active-heading"
-            >
-              <DashboardSectionHeading
-                id="donor-active-heading"
-                title="Your active rescue"
-                linkLabel="View status"
-                href={ROUTES.donor.donationTracking(data.activeDonation.id)}
-              />
-              <ActiveDonationCard donation={data.activeDonation} />
-            </section>
+          {cancelledTitle && (
+            <Alert
+              tone="warning"
+              title={tx("Post cancelled: {0}", cancelledTitle)}
+              description={tx("Active rescue list cleared. Remaining posts stay updated below.")}
+            />
           )}
 
-          {latestDistribution && (
+          {selectedActive && data.activeDonation && (() => {
+            const totalActive = data.activeDonations.length;
+            const activeIndex = Math.max(
+              0,
+              data.activeDonations.findIndex((item) => item.id === selectedActive.id),
+            );
+            const stepActive = (delta: number) => {
+              const nextIndex = (activeIndex + delta + totalActive) % totalActive;
+              setSelectedActiveId(data.activeDonations[nextIndex]?.id ?? null);
+            };
+            return (
+              <section
+                className={styles.section}
+                aria-labelledby="donor-active-heading"
+              >
+                <DashboardSectionHeading
+                  id="donor-active-heading"
+                  title="Your active rescue"
+                  count={totalActive}
+                  linkLabel="View status"
+                  href={ROUTES.donor.donationTracking(selectedActive.id)}
+                  controls={
+                    totalActive > 1 ? (
+                      <div className={styles.activePager} data-testid="donor-active-switcher">
+                        <button
+                          type="button"
+                          aria-label={tx("Previous active post")}
+                          onClick={() => stepActive(-1)}
+                          className={styles.activePagerButton}
+                        >
+                          <ChevronLeft size={16} aria-hidden="true" />
+                        </button>
+                        <span className={styles.activePagerCount}>
+                          {number(activeIndex + 1)} / {number(totalActive)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={tx("Next active post")}
+                          onClick={() => stepActive(1)}
+                          className={styles.activePagerButton}
+                        >
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : undefined
+                  }
+                />
+                <ActiveDonationCard
+                  donation={selectedActive}
+                  onCancelled={(cancelled) => {
+                    setCancelledTitle(cancelled.title);
+                    if (selectedActiveId === cancelled.id) setSelectedActiveId(null);
+                    retry();
+                  }}
+                />
+              </section>
+            );
+          })()}
+
+          {!data.activeDonation && latestDistribution && (
             <DashboardWorkCard data-testid="donor-latest-distribution" className="flex flex-wrap items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--role-soft)] text-[var(--role-ink)]">
                 <ClipboardCheck size={21} aria-hidden="true" />

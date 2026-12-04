@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectActiveDonation } from "../src/features/donor-dashboard/active-donation";
+import { selectActiveDonation, selectActiveDonations } from "../src/features/donor-dashboard/active-donation";
 import { DonationStatus } from "../src/lib/constants/statuses";
 const food = (status: DonationStatus, hours = 1) => ({ status, safePickupDeadline: new Date(Date.now() + hours * 3600000).toISOString() });
 test("active handovers take priority over newer available food", () => {
@@ -17,4 +17,9 @@ test("held rescues need attention and finished or closed food is excluded", () =
 test("the nearest deadline breaks ties within the same stage", () => {
   const sooner = food(DonationStatus.ASSIGNED, 1), later = food(DonationStatus.ASSIGNED, 2);
   assert.equal(selectActiveDonation([later, sooner]), sooner);
+});
+test("selectActiveDonations returns all open rescues in priority order", () => {
+  const picked = food(DonationStatus.PICKED_UP), assigned = food(DonationStatus.ASSIGNED), avail = food(DonationStatus.AVAILABLE);
+  const closed = food(DonationStatus.CANCELLED);
+  assert.deepEqual(selectActiveDonations([avail, closed, assigned, picked]), [picked, assigned, avail]);
 });
