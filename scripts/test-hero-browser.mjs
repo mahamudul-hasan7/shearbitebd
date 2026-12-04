@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { uiLabel } from "../tests/ui-labels.mjs";
 
 const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
+const demoUrl = "https://www.youtube.com/watch?v=AeFXIYDxsCQ";
 const photos = JSON.parse(await readFile(new URL("../src/components/home/hero-photos.json", import.meta.url), "utf8"));
 const [leadPhoto, ...galleryPhotos] = photos;
 assert.equal(photos.length, 5);
@@ -61,7 +62,8 @@ try {
     const processHref = width < 1024 ? "#mobile-process" : "#how-it-works";
     const processLabel = width < 1024 ? "How sharing works" : "See How It Works";
     const processLink = hero.getByRole("link", { name: uiLabel(processLabel, language), exact: true });
-    assert.equal(await processLink.getAttribute("href"), processHref);
+    assert.equal(await processLink.getAttribute("href"), demoUrl);
+    assert.equal(await processLink.getAttribute("target"), "_blank");
     assert.equal(await page.locator(processHref).count(), 1);
     if (width === 320) {
       const actions = [
@@ -77,9 +79,11 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: `.local-postgres/hero-story/hero-${width}-${language}.png` });
     if (width === 320 || width === 1440) {
-      await processLink.click();
-      await page.waitForURL(url => url.hash === processHref);
-      await page.locator(processHref).getByRole("heading", { level: 2 }).waitFor({ state: "visible" });
+      await context.route(demoUrl, route => route.fulfill({ contentType: "text/html", body: "<title>ShareBite demo</title>" }));
+      const [videoTab] = await Promise.all([context.waitForEvent("page"), processLink.click()]);
+      await videoTab.waitForURL(demoUrl);
+      assert.equal(page.url(), new URL("/", baseURL).href);
+      await videoTab.close();
     }
 
     const gallery = page.getByTestId("rescue-photo-strip").filter({ visible: true });

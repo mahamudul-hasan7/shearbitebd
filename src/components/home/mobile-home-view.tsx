@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Utensils, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Utensils, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { ReviewTrainMarquee } from "./review-train-marquee";
@@ -158,7 +158,15 @@ export function MobileHomeView() {
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
           <div className={styles.heroActions}>
             <Link className={styles.heroAction} href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={20} aria-hidden="true" /></Link>
-            <a className={styles.heroProcessLink} href="#mobile-process"><span className={styles.heroProcessBadge}><ArrowDown size={14} aria-hidden="true" /></span><span>{tx("How sharing works")}</span></a>
+            <a
+              className={styles.heroProcessLink}
+              href="https://www.youtube.com/watch?v=AeFXIYDxsCQ"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className={styles.heroProcessBadge}><ArrowUpRight size={14} aria-hidden="true" /></span>
+              <span>{tx("How sharing works")}</span>
+            </a>
           </div>
         </div>
       </section>
