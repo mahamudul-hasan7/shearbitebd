@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Play, Utensils, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Utensils, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
-import { HeroVideoModal } from "./hero-video-modal";
 import { ReviewTrainMarquee } from "./review-train-marquee";
 import { HeroPhotoCredits, HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
@@ -50,7 +49,6 @@ export function MobileHomeView() {
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const { session } = useMockAuth();
-  const [videoOpen, setVideoOpen] = useState(false);
   const [menuState, setMenuState] = useState<"closed" | "open" | "closing">("closed");
   const menuOpen = menuState !== "closed";
   const dialog = useRef<HTMLDialogElement>(null);
@@ -160,11 +158,10 @@ export function MobileHomeView() {
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
           <div className={styles.heroActions}>
             <Link className={styles.heroAction} href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={20} aria-hidden="true" /></Link>
-            <button type="button" className={styles.heroVideoButton} onClick={() => setVideoOpen(true)}><span className={styles.heroVideoBadge}><Play size={11} fill="currentColor" aria-hidden="true" /></span><span>{tx("Watch demo")}</span></button>
+            <a className={styles.heroProcessLink} href="#mobile-process"><span className={styles.heroProcessBadge}><ArrowDown size={14} aria-hidden="true" /></span><span>{tx("How sharing works")}</span></a>
           </div>
         </div>
       </section>
-      <HeroVideoModal open={videoOpen} onClose={() => setVideoOpen(false)} stepsHref="#mobile-process" />
 
       <section id="mobile-roles" className={`${styles.section} ${styles.rolesSection}`} aria-labelledby="mobile-roles-title">
         <h2 id="mobile-roles-title">{tx("Find your way to help")}</h2>

@@ -22,11 +22,7 @@ try {
     await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
     const page = await context.newPage();
     const errors = [];
-    const videoRequests = [];
     page.on("pageerror", error => errors.push(error.message));
-    page.on("request", request => {
-      if (new URL(request.url()).pathname.endsWith("/sharebite-walkthrough.mp4")) videoRequests.push(request.url());
-    });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForFunction(lang => document.documentElement.lang === lang, language);
 
@@ -37,40 +33,7 @@ try {
     assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language));
     await image.evaluate(img => img.decode());
     assert.equal(await image.getAttribute("loading"), null, "Lead image is not lazy loaded");
-    assert.equal(videoRequests.length, 0, "Only download the walkthrough after opening the player");
-    if (width === 320 || width === 1920) {
-      const opener = width >= 1024
-        ? hero.getByTestId("open-hero-video")
-        : hero.getByRole("button", { name: uiLabel("Watch demo", language), exact: true });
-      const dialog = page.getByTestId("hero-video-modal");
-      const video = dialog.getByTestId("rescue-walkthrough-video");
-      await opener.click();
-      await dialog.waitFor({ state: "visible" });
-      await page.waitForFunction(() => {
-        const player = document.querySelector("[data-testid=rescue-walkthrough-video]");
-        return player?.readyState >= 2 && player.currentTime > 0;
-      });
-      const playback = await video.evaluate(player => ({
-        duration: player.duration,
-        source: player.currentSrc,
-        captions: Array.from(player.querySelectorAll("track"), track => [track.srclang, track.default]),
-      }));
-      assert.ok(playback.duration >= 30 && playback.duration <= 45);
-      assert.equal(new URL(playback.source).origin, new URL(page.url()).origin);
-      assert.deepEqual(playback.captions, [["bn", language === "bn"], ["en", language === "en"]]);
-      const captions = await page.request.get(`/media/sharebite-walkthrough.${language}.vtt`);
-      assert.ok(captions.ok());
-      assert.match(await captions.text(), /^WEBVTT/);
-      const bounds = await dialog.boundingBox();
-      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
-      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height);
-      if (width === 320) await page.keyboard.press("Escape");
-      else await dialog.getByTestId("close-hero-video").click();
-      await dialog.waitFor({ state: "detached" });
-      assert.ok(await opener.evaluate(button => button === document.activeElement));
-      assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden");
-      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-    }
+    assert.equal(await page.locator("video").count(), 0);
     const src = await image.getAttribute("src");
     await page.clock.install();
     await page.clock.fastForward(18_000);
@@ -95,10 +58,15 @@ try {
         await page.locator("#how-it-works").getByRole("heading", { name, exact: true }).waitFor();
       }
     }
+    const processHref = width < 1024 ? "#mobile-process" : "#how-it-works";
+    const processLabel = width < 1024 ? "How sharing works" : "See How It Works";
+    const processLink = hero.getByRole("link", { name: uiLabel(processLabel, language), exact: true });
+    assert.equal(await processLink.getAttribute("href"), processHref);
+    assert.equal(await page.locator(processHref).count(), 1);
     if (width === 320) {
       const actions = [
         hero.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }),
-        hero.getByRole("button", { name: uiLabel("Watch demo", language), exact: true }),
+        processLink,
       ];
       for (const action of actions) {
         const bounds = await action.boundingBox();
@@ -108,6 +76,11 @@ try {
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: `.local-postgres/hero-story/hero-${width}-${language}.png` });
+    if (width === 320 || width === 1440) {
+      await processLink.click();
+      await page.waitForURL(url => url.hash === processHref);
+      await page.locator(processHref).getByRole("heading", { level: 2 }).waitFor({ state: "visible" });
+    }
 
     const gallery = page.getByTestId("rescue-photo-strip").filter({ visible: true });
     assert.equal(await gallery.locator("figure").count(), galleryPhotos.length);

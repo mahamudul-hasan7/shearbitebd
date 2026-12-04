@@ -1,18 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   ChevronRight,
   Clock,
-  Play,
   ShieldCheck,
   Sparkles,
   Bike,
 } from "lucide-react";
 import { HeroStoryMedia } from "@/components/home/hero-story";
-import { HeroVideoModal } from "@/components/home/hero-video-modal";
 import {
   ConfirmedIcon,
   FoodBoxIcon,
@@ -81,7 +79,6 @@ export function DesktopHero({
   dashboardHref: string;
 }) {
   const tx = useUiText();
-  const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   return (
     <section
@@ -150,17 +147,15 @@ export function DesktopHero({
                 />
               </Link>
 
-              <button
-                type="button"
-                onClick={() => setIsVideoOpen(true)}
-                data-testid="open-hero-video"
-                className="inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/95 px-5 py-3 text-sm font-semibold text-[#022c22] shadow-[0_8px_22px_-12px_rgba(2,44,34,0.2)] backdrop-blur-sm transition-all hover:border-emerald-200 hover:bg-emerald-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
+              <a
+                href="#how-it-works"
+                className="inline-flex min-h-12 items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/95 px-5 py-3 text-sm font-semibold text-[#022c22] shadow-[0_8px_22px_-12px_rgba(2,44,34,0.2)] backdrop-blur-sm transition-all hover:border-emerald-200 hover:bg-emerald-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
               >
                 <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-700">
-                  <Play className="size-3 fill-current" aria-hidden="true" />
+                  <ArrowDown className="size-3.5" aria-hidden="true" />
                 </span>
                 <span>{tx("See How It Works")}</span>
-              </button>
+              </a>
             </div>
 
             {/* 3 Minimal Icon Highlights */}
@@ -234,7 +229,6 @@ export function DesktopHero({
         </div>
       </div>
 
-      <HeroVideoModal open={isVideoOpen} onClose={() => setIsVideoOpen(false)} stepsHref="#how-it-works" />
     </section>
   );
 }
