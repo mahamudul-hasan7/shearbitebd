@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import styles from "./rescue-coordination.module.css";
@@ -14,6 +14,7 @@ export function RescueNextAction({
   stale?: boolean;
 }) {
   const tx = useUiText();
+  const label = model.action && !stale ? "Your next step" : model.tone === "active" ? "Next in this rescue" : "Rescue status";
   return (
     <section
       className={styles.next}
@@ -22,12 +23,8 @@ export function RescueNextAction({
     >
       <div className={styles.nextTop}>
         <span>
-          <ArrowRight size={16} />
-          {tx("Next in this rescue")}
-        </span>
-        <span>
-          <ShieldCheck size={15} />
-          {tx("Saved workflow")}
+          <ArrowRight size={16} aria-hidden="true" />
+          {tx(label)}
         </span>
       </div>
       <h2>{tx(model.title)}</h2>

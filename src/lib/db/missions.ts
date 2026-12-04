@@ -15,6 +15,8 @@ export function missionDto(row: MissionRow): VolunteerMission {
   const pickupCoordinates = locationVisible ? coordinates(donation.pickupLatitude, donation.pickupLongitude) : undefined;
   const dropoffCoordinates = locationVisible ? dropoff?.coordinates : undefined;
   return { isDemo: isDemoAccount(donation.donor.user.email), volunteerProfileId: row.volunteerProfileId || undefined, pickupWindowStart: donation.windowStart.toISOString(), pickupWindowEnd: donation.windowEnd.toISOString(), id: `mission-${row.id}`, claimId: row.id, updatedAt: row.updatedAt.toISOString(), pickedUpAt: row.pickedUpAt?.toISOString(), deliveredAt: row.deliveredAt?.toISOString(), pickupCoordinates, dropoffCoordinates, claimStatus: row.status, incidentPaused: row.status === "DISPUTED", donorName: donation.donor.organizationName || donation.donor.user.displayName,
+    publishedAt: donation.publishedAt?.toISOString(), reservedAt: row.reservedAt?.toISOString(), distributedAt: row.distributedAt?.toISOString(),
+    cancellationReason: donation.cancellationReason || undefined,
     donorAddress: locationVisible ? donation.pickupAddress.addressLine : donation.approximateArea, donorArea: donation.approximateArea, donorPhone: locationVisible ? donation.contactPhone : "", donorContact: locationVisible ? donation.contactName : "",
     ngoName: row.ngo.organizationName, ngoAddress: locationVisible ? dropoff?.addressLine || "" : "", ngoArea: dropoff?.area || row.ngo.serviceAreas.join(", "), ngoPhone: locationVisible ? row.ngo.publicPhone : "", ngoContact: locationVisible ? row.ngo.user.displayName : "",
     foodTitle: donation.title, quantity: `${row.deliveryReceipt?.actualQuantity ?? donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,

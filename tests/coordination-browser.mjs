@@ -137,8 +137,21 @@ export async function runCoordinationBrowserChecks({
             await page
               .getByTestId("rescue-progress")
               .getAttribute("data-phase"),
-            role === "volunteer" ? "assigned" : "rider",
+            "rider",
           );
+          const journey = page.getByTestId("rescue-journey-layout");
+          const actionBox = await journey.getByTestId("rescue-next-action").boundingBox();
+          const progress = journey.getByTestId("rescue-progress");
+          const progressBox = await progress.boundingBox();
+          const mapBox = await journey.getByTestId("rescue-journey-map").boundingBox();
+          assert.ok(actionBox && progressBox && mapBox);
+          if (width < 1024) {
+            assert.ok(actionBox.y < progressBox.y && progressBox.y < mapBox.y, "The next action precedes progress and the map on mobile");
+            assert.equal(await progress.locator("li:visible").count(), 1, "Collapsed progress shows the current checkpoint");
+          } else {
+            assert.ok(progressBox.x + progressBox.width <= actionBox.x && mapBox.y >= actionBox.y + actionBox.height, "Progress is next to the action and map");
+            assert.equal(await progress.locator("li:visible").count(), 6, "Desktop shows all checkpoints");
+          }
           if (width === 390 || width === 1440)
             await page.screenshot({
               path: `${artifacts}/${role}-${language}-${width}.png`,
@@ -157,12 +170,14 @@ export async function runCoordinationBrowserChecks({
         button.click();
         button.click();
       });
-    await phase(rider, "en_route_pickup");
+    await phase(rider, "rider");
+    await rider.getByTestId("rescue-progress").getByRole("heading", { name: "Travelling to pickup", exact: true }).waitFor();
     await Promise.all([phase(donor, "rider"), phase(ngo, "rider")]);
     await rider
       .getByRole("button", { name: "I have arrived at pickup", exact: true })
       .click();
-    await phase(rider, "at_pickup");
+    await phase(rider, "rider");
+    await rider.getByTestId("rescue-progress").getByRole("heading", { name: "At donor location", exact: true }).waitFor();
     await donor
       .getByRole("button", {
         name: uiName("Generate six-digit code"),
@@ -212,7 +227,8 @@ export async function runCoordinationBrowserChecks({
       .getByRole("alert")
       .filter({ hasText: /Incorrect code/ })
       .waitFor();
-    await phase(rider, "at_pickup");
+    await phase(rider, "rider");
+    await rider.getByTestId("rescue-progress").getByRole("heading", { name: "At donor location", exact: true }).waitFor();
     let verifies = 0;
     rider.on("request", (req) => {
       if (req.url() === base + "/api/handovers" && req.method() === "POST")
@@ -225,14 +241,15 @@ export async function runCoordinationBrowserChecks({
         button.click();
         button.click();
       });
-    await phase(rider, "cargo_loaded");
+    await phase(rider, "pickup");
     await Promise.all([phase(donor, "pickup"), phase(ngo, "pickup")]);
     assert.equal(verifies, 1);
     assert.equal(await input.count(), 0);
     await rider
       .getByRole("button", { name: "Start delivery trip", exact: true })
       .click();
-    await phase(rider, "en_route_dropoff");
+    await phase(rider, "pickup");
+    await rider.getByTestId("rescue-progress").getByRole("heading", { name: "Travelling to NGO", exact: true }).waitFor();
     const routeState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
     assert.equal(routeState.activeMission.dropoffCoordinates?.latitude, 23.79, "The claimed NGO destination must remain available during delivery");
     await rider.screenshot({ path: artifacts + "/delivery-route.png", fullPage: true });
@@ -258,7 +275,7 @@ export async function runCoordinationBrowserChecks({
     await rider
       .getByRole("button", { name: uiName("Confirm delivery"), exact: true })
       .click();
-    await phase(rider, "completed", "complete");
+    await phase(rider, "delivery");
     await Promise.all([phase(donor, "delivery"), phase(ngo, "delivery")]);
     assert.equal(await rider.getByTestId("mission-handover").count(), 0);
     assert.equal(
@@ -330,7 +347,7 @@ export async function runCoordinationBrowserChecks({
       phase(ngo, "distributed", "complete"),
     ]);
     await rider.reload({ waitUntil: "domcontentloaded" });
-    await phase(rider, "completed", "complete");
+    await phase(rider, "distributed", "complete");
     await ngo.screenshot({
       path: `${artifacts}/ngo-distributed.png`,
       fullPage: true,

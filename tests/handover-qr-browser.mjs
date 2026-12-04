@@ -121,7 +121,7 @@ export async function runHandoverQrBrowserChecks(h) {
       await rider.getByTestId('scanned-handover-qr').waitFor();
       assert.equal((await prisma.claim.findUniqueOrThrow({where:{id:r.claim.id}})).status,'PICKED_UP');
       await rider.getByRole('button',{name:t('Confirm delivery'),exact:true}).click();
-      await rider.locator('[data-testid="rescue-progress"][data-phase="completed"]').waitFor();
+      await rider.locator('[data-testid="rescue-progress"][data-phase="delivery"]').waitFor();
       assert.equal((await prisma.handoverChallenge.findUniqueOrThrow({where:{claimId_kind:{claimId:r.claim.id,kind:'DELIVERY'}}})).verifiedVia,'QR');
       assert.equal(await rider.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await rider.screenshot({path:`${out}/completed-${width}-${language}.png`});

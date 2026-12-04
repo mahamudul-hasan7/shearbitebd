@@ -1,6 +1,7 @@
 "use client";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
+import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { DistributionEvidence } from "@/components/donation/distribution-evidence";
 import { RefreshCw } from "lucide-react";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -27,6 +28,12 @@ export function DonationTracking({ donationId }: { donationId: string }) {
   const data = state.data,
     donation = data?.donation,
     claim = data?.claim;
+  const pickupLabel = donation?.pickup.exactAddress
+    ? formatAddress(donation.pickup.exactAddress)
+    : donation?.pickup.approximateArea || "";
+  const deliveryLabel = data?.deliveryAddress
+    ? formatAddress(data.deliveryAddress)
+    : data?.receiverNgo?.name;
   const model = rescueNextStep({
     role: "donor",
     status: claim?.status || donation?.status || "AVAILABLE",
@@ -45,9 +52,13 @@ export function DonationTracking({ donationId }: { donationId: string }) {
       backLabel={tx("Donation details")}
       notificationHref={ROUTES.donor.notifications}
       compactHeader
+      headerClassName={styles.rescueHeader}
       actions={
         <Button
           variant="outline"
+          className={styles.rescueRefresh}
+          aria-label={tx("Refresh")}
+          title={tx("Refresh")}
           onClick={refresh}
           leftIcon={<RefreshCw size={16} />}
         >
@@ -75,7 +86,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
         )}
         {data && donation && (
           <>
-            <div className={styles.summary}>
+            <div className={`${styles.summary} ${styles.rescueIdentity}`}>
               <div className={styles.summaryInfo}>
                 <span className={styles.reference}>
                   {tx("Donation reference")} · {donation.id}
@@ -91,29 +102,44 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 </p>
               </div>
             </div>
-            {data.distribution ? (
-              <DistributionEvidence record={data.distribution} />
-            ) : (
-              <RescueNextAction model={model} stale={state.status === "error"} />
-            )}
-            {claim && claim.status === "ASSIGNED" && (
-              <HandoverCodePanel
-                key={claim.id}
-                claimId={claim.id}
-                kind="PICKUP"
-              />
-            )}
-            <RescueProgress
-              status={claim?.status || donation.status}
-              routeStage={claim?.routeStage}
-              publishedAt={donation.publishedAt}
-              reservedAt={claim?.reservedAt}
-              assignedAt={claim?.assignedAt}
-              pickedUpAt={claim?.pickedUpAt}
-              deliveredAt={claim?.deliveredAt}
-              distributedAt={claim?.distributedAt}
-              updatedAt={claim?.updatedAt || donation.updatedAt}
-              stale={state.status === "error"}
+            <RescueJourneyLayout
+              action={data.distribution ? <DistributionEvidence record={data.distribution} /> : (
+                <>
+                  <RescueNextAction model={model} stale={state.status === "error"}>
+                    {model.action === "PICKUP_CODE" && state.status !== "error" && (
+                      <a href="#handover" className={styles.jump}>{tx("Open pickup handover")}</a>
+                    )}
+                  </RescueNextAction>
+                  {claim?.status === "ASSIGNED" && <HandoverCodePanel key={claim.id} claimId={claim.id} kind="PICKUP" />}
+                </>
+              )}
+              progress={
+                <RescueProgress
+                  journey
+                  collapsibleSteps
+                  status={claim?.status || donation.status}
+                  routeStage={claim?.routeStage}
+                  publishedAt={donation.publishedAt}
+                  reservedAt={claim?.reservedAt}
+                  assignedAt={claim?.assignedAt}
+                  pickedUpAt={claim?.pickedUpAt}
+                  deliveredAt={claim?.deliveredAt}
+                  distributedAt={claim?.distributedAt}
+                  updatedAt={claim?.updatedAt || donation.updatedAt}
+                  cancellationReason={donation.cancellationReason}
+                  stale={state.status === "error"}
+                />
+              }
+              map={
+                <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
+                  <RescueLocationMap
+                    pickup={donation.pickup.exactAddress?.coordinates}
+                    delivery={data.deliveryAddress?.coordinates}
+                    pickupLabel={pickupLabel}
+                    deliveryLabel={deliveryLabel}
+                  />
+                </RescueMapDisclosure>
+              }
             />
             <div className={styles.contacts}>
               {data.volunteer && (
@@ -142,27 +168,6 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 />
               )}
             </div>
-            <RescueMapDisclosure>
-              <RescueLocationMap
-                pickup={donation.pickup.exactAddress?.coordinates}
-                delivery={data.deliveryAddress?.coordinates}
-                pickupLabel={
-                  donation.pickup.exactAddress
-                    ? formatAddress(donation.pickup.exactAddress)
-                    : donation.pickup.approximateArea
-                }
-                deliveryLabel={
-                  data.deliveryAddress
-                    ? formatAddress(data.deliveryAddress)
-                    : data.receiverNgo?.name
-                }
-              />
-            </RescueMapDisclosure>
-            <p className={styles.status}>
-              {tx(
-                "Route checkpoints are reported by the volunteer. Live GPS and arrival estimates are not measured.",
-              )}
-            </p>
           </>
         )}
       </div>

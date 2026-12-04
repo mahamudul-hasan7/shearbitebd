@@ -82,18 +82,19 @@ export async function runLintRegressionChecks(h) {
     await map.getByText(uiName("Road route (OSRM)"), { exact: false }).waitFor();
     await prisma.donation.update({ where: { id: mapped.donation.id }, data: { pickupLatitude: 23.78 } });
     await n.getByRole("button", { name: uiName("Refresh"), exact: true }).click();
-    await map.getByText(uiName("Estimated route"), { exact: false }).waitFor();
+    await map.getByText(uiName("Straight-line distance"), { exact: false }).waitFor();
+    assert.equal(await map.getByText(/min by road/).count(), 0, "Straight-line fallback has no road time");
     const claim = await prisma.claim.findUniqueOrThrow({ where: { id: mapped.claim.id } });
     const destination = { ...claim.deliveryAddressSnapshot };
     delete destination.coordinates;
     await prisma.claim.update({ where: { id: claim.id }, data: { deliveryAddressSnapshot: destination } });
     await n.getByRole("button", { name: uiName("Refresh"), exact: true }).click();
-    await map.getByText(uiName("Estimated route"), { exact: false }).waitFor({ state: "hidden" });
+    await map.getByText(uiName("Straight-line distance"), { exact: false }).waitFor({ state: "hidden" });
     assert.equal(typeof releaseOldRoad, "function");
     releaseOldRoad();
     assert.equal(await map.getByText(uiName("Road route (OSRM)"), { exact: false }).count(), 0);
 
-    // An open scanner must follow the latest handover stage, never keep a pickup credential.
+    // A stage change closes the old scanner before opening one for delivery.
     const rescue = await assignedRescue();
     await prisma.claim.update({ where: { id: rescue.claim.id }, data: { routeStage: "at_pickup" } });
     const rider = await pageFor(rescue.volunteer);
@@ -103,14 +104,16 @@ export async function runLintRegressionChecks(h) {
     assert.equal((await handover(rescue, rescue.volunteer, "verify", "PICKUP", await issue(rescue, "PICKUP"))).status, 200);
     await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { claimId: rescue.claim.id, stage: "en_route_dropoff" } });
     await rider.getByTestId("mission-handover").getByRole("heading", { name: uiName("Verify delivery code"), exact: true }).waitFor({ timeout: 15000 });
+    await rider.getByRole("dialog").waitFor({ state: "hidden" });
     const proof = await jsonResult("/api/handovers", { cookie: rescue.ngo, method: "POST", body: { action: "issue", claimId: rescue.claim.id, kind: "DELIVERY" } });
+    await rider.getByRole("button", { name: uiName("Scan handover QR"), exact: true }).click();
     await rider.getByRole("dialog").getByText(uiName("Scan the NGO QR for this delivery."), { exact: true }).waitFor();
     await rider.getByLabel(uiName("Paste ShareBite QR text"), { exact: true }).fill(proof.qrPayload);
     await rider.getByRole("button", { name: uiName("Use this QR"), exact: true }).click();
     await rider.getByRole("dialog").waitFor({ state: "hidden" });
     await rider.getByTestId("scanned-handover-qr").waitFor();
     await rider.getByRole("button", { name: uiName("Confirm delivery"), exact: true }).click();
-    await rider.locator('[data-testid="rescue-progress"][data-phase="completed"]').waitFor();
+    await rider.locator('[data-testid="rescue-progress"][data-phase="delivery"]').waitFor();
     await rider.context().close();
 
     // The expiry warning appears as time passes, without a refresh of receipt details.

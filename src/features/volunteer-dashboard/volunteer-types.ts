@@ -42,8 +42,12 @@ export interface VolunteerMission {
   pickupWindowStart?: string;
   pickupWindowEnd?: string;
   updatedAt?: string;
+  publishedAt?: string;
+  reservedAt?: string;
   pickedUpAt?: string;
   deliveredAt?: string;
+  distributedAt?: string;
+  cancellationReason?: string;
   pickupCoordinates?: Coordinates;
   dropoffCoordinates?: Coordinates;
   claimStatus?: string;

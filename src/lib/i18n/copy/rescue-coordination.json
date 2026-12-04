@@ -1,4 +1,12 @@
 [
+  ["Your next step", "এখন আপনার করণীয়"],
+  ["Rescue status", "উদ্ধারের অবস্থা"],
+  ["Straight-line distance", "সরাসরি দূরত্ব"],
+  ["{0} km", "{0} কিমি"],
+  ["About {0} min by road", "সড়কপথে প্রায় {0} মিনিট"],
+  ["Stop route preview", "পথের অ্যানিমেশন থামান"],
+  ["Preview route animation", "পথের অ্যানিমেশন দেখুন"],
+  ["Illustrated route preview", "পথের নমুনা অ্যানিমেশন"],
   [
     "Next in this rescue",
     "এই উদ্ধারকাজে পরের ধাপ"
