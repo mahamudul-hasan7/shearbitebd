@@ -86,8 +86,7 @@ export function DesktopHero({
       className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
     >
       {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
-      <div className={cn("pointer-events-none absolute inset-0 z-0 select-none", layout.backdrop)} data-testid="hero-backdrop">
-        <HeroStoryMedia imageClassName="object-[center_58%]" />
+      <HeroStoryMedia className={cn("z-0 select-none", layout.backdrop)} imageClassName="object-[center_58%]" backdropTestId="hero-backdrop">
         <div
           className="absolute inset-0"
           style={{
@@ -103,7 +102,7 @@ export function DesktopHero({
               "linear-gradient(180deg, rgba(242,250,246,0) 0%, rgba(242,250,246,0.92) 82%, #f1faf6 100%)",
           }}
         />
-      </div>
+      </HeroStoryMedia>
 
       {/* Main Hero Container (Fills Viewport Gracefully) */}
       <div className={cn("relative z-10 flex flex-1 flex-col justify-between", layout.container)} data-home-container="hero">
