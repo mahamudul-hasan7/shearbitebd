@@ -4,7 +4,7 @@ import { useClock } from "@/lib/hooks/use-clock";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { RescueProgress } from "@/components/progress/rescue-progress";
-import { ChevronDown, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -118,59 +118,58 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
             <RescueJourneyLayout
               action={
                 <>
-                  <RescueNextAction
-                    key={`${claim.status}-${claim.routeStage}-${details.receiptRecorded}`}
-                    model={model}
-                    stale={state.status === "error"}
-                  >
-                    {model.action === "DELIVERY_CODE" && (
-                      <a className={styles.jump} href="#handover">
-                        {tx("Open delivery code")}
-                      </a>
-                    )}
-                    {model.action === "RECEIPT" && (
-                      <ButtonLink href={ROUTES.ngo.confirmDelivery(claim.id)}>
-                        {tx("Record delivery receipt")}
-                      </ButtonLink>
-                    )}
-                    {model.action === "DISTRIBUTION" && (
-                      <ButtonLink href={ROUTES.ngo.distribution(claim.id)}>
-                        {tx("Record distribution")}
-                      </ButtonLink>
-                    )}
-                    {model.action === "REPORT_ISSUE" && (
-                      <ButtonLink href={ROUTES.ngo.reportIssue(claim.id)} variant="danger">
-                        {tx("Report an issue / history")}
-                      </ButtonLink>
-                    )}
-                    {details.volunteer?.phone &&
-                      ["ASSIGNED", "PICKED_UP"].includes(claim.status) && (
-                        <a
-                          className={styles.jump}
-                          href={`tel:${details.volunteer.phone}`}
-                        >
-                          {tx("Call volunteer")}
-                        </a>
+                  {model.action === "DELIVERY_CODE" ? (
+                    <ClaimVerificationPanel claim={claim} />
+                  ) : (
+                    <RescueNextAction
+                      key={`${claim.status}-${claim.routeStage}-${details.receiptRecorded}`}
+                      model={model}
+                      stale={state.status === "error"}
+                    >
+                      {model.action === "RECEIPT" && (
+                        <ButtonLink href={ROUTES.ngo.confirmDelivery(claim.id)}>
+                          {tx("Record delivery receipt")}
+                        </ButtonLink>
                       )}
-                    {claim.status === "DISTRIBUTED" && (
-                      <>
+                      {model.action === "DISTRIBUTION" && (
                         <ButtonLink href={ROUTES.ngo.distribution(claim.id)}>
-                          {tx("View distribution report")}
+                          {tx("Record distribution")}
                         </ButtonLink>
-                        <ButtonLink href={ROUTES.ngo.impact} variant="outline">
-                          {tx("View impact")}
+                      )}
+                      {model.action === "REPORT_ISSUE" && (
+                        <ButtonLink href={ROUTES.ngo.reportIssue(claim.id)} variant="danger">
+                          {tx("Report an issue / history")}
                         </ButtonLink>
-                        <a
-                          className={styles.jump}
-                          href={`/api/certificates/${encodeURIComponent(details.donation.id)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {tx("Download CSR Certificate (PDF)")}
-                        </a>
-                      </>
-                    )}
-                  </RescueNextAction>
+                      )}
+                      {details.volunteer?.phone &&
+                        ["ASSIGNED", "PICKED_UP"].includes(claim.status) && (
+                          <a
+                            className={styles.jump}
+                            href={`tel:${details.volunteer.phone}`}
+                          >
+                            {tx("Call volunteer")}
+                          </a>
+                        )}
+                      {claim.status === "DISTRIBUTED" && (
+                        <>
+                          <ButtonLink href={ROUTES.ngo.distribution(claim.id)}>
+                            {tx("View distribution report")}
+                          </ButtonLink>
+                          <ButtonLink href={ROUTES.ngo.impact} variant="outline">
+                            {tx("View impact")}
+                          </ButtonLink>
+                          <a
+                            className={styles.jump}
+                            href={`/api/certificates/${encodeURIComponent(details.donation.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {tx("Download CSR Certificate (PDF)")}
+                          </a>
+                        </>
+                      )}
+                    </RescueNextAction>
+                  )}
                   {actionError && (
                     <p role="alert" className={styles.notice} data-error="true">
                       {tx(actionError)}
@@ -180,9 +179,6 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                     <p role="status" className={styles.notice}>
                       {tx(actionMessage)}
                     </p>
-                  )}
-                  {claim.status === "PICKED_UP" && (
-                    <ClaimVerificationPanel claim={claim} />
                   )}
                 </>
               }
@@ -288,7 +284,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                     )}
                   </div>
                 </section>
-                {details.volunteer ? (
+                {details.volunteer && (
                   <RescueContactCard
                     title="Assigned volunteer"
                     name={details.volunteer.displayName}
@@ -302,18 +298,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                       "Route checkpoints are reported by the volunteer. Live GPS and arrival estimates are not measured.",
                     )}
                   />
-                ) : (
-                  <section className={styles.panel}>
-                    <div className={styles.panelBody}>
-                      <p className={styles.contactTitle}>
-                        <ShieldCheck size={17} />
-                        {tx("Volunteer assignment")}
-                      </p>
-                      <h3>{tx("Waiting for a volunteer")}</h3>
-                      <p className={styles.status}>
-                        {tx(
-                          "A verified volunteer must accept this rescue from the dispatch list.",
-                        )}
+                )}
                       </p>
                     </div>
                   </section>

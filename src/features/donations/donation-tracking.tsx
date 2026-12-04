@@ -103,15 +103,12 @@ export function DonationTracking({ donationId }: { donationId: string }) {
               </div>
             </div>
             <RescueJourneyLayout
-              action={data.distribution ? <DistributionEvidence record={data.distribution} /> : (
-                <>
-                  <RescueNextAction model={model} stale={state.status === "error"}>
-                    {model.action === "PICKUP_CODE" && state.status !== "error" && (
-                      <a href="#handover" className={styles.jump}>{tx("Open pickup handover")}</a>
-                    )}
-                  </RescueNextAction>
-                  {claim?.status === "ASSIGNED" && <HandoverCodePanel key={claim.id} claimId={claim.id} kind="PICKUP" />}
-                </>
+              action={data.distribution ? (
+                <DistributionEvidence record={data.distribution} />
+              ) : claim && model.action === "PICKUP_CODE" ? (
+                <HandoverCodePanel key={claim.id} claimId={claim.id} kind="PICKUP" />
+              ) : (
+                <RescueNextAction model={model} stale={state.status === "error"} />
               )}
               progress={
                 <RescueProgress
