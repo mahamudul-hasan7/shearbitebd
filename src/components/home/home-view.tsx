@@ -78,44 +78,44 @@ const copy = {
     },
     bento: {
       badge: "উদ্ধার প্রক্রিয়া",
-      title: "প্রতিটি খাবার পৌঁছাবে সঠিক মানুষের কাছে",
+      title: "খাবার পোস্ট থেকে বিতরণ পর্যন্ত",
       subtitle:
-        "কনভেনশন সেন্টার ও ক্যাফেটেরিয়ার অতিরিক্ত খাবার নষ্ট না করে নিরাপদ প্যাকেজিংয়ে মানুষের কাছে পৌঁছে দেওয়ার ডিজিটাল নেটওয়ার্ক।",
+        "দাতা খাবার পোস্ট করেন, যাচাইকৃত এনজিও সংগ্রহের ব্যবস্থা করে, আর রাইডার খাবার পৌঁছে দেন।",
       card1Tag: "০১ · দাতা",
       card1Title: "নিরাপদ খাবার পোস্ট",
       card1Desc:
         "হোটেল, কনভেনশন বা ক্যাফেটেরিয়া অনুষ্ঠান শেষে অতিরিক্ত খাবারের ছবি ও আনুমানিক মিল সংখ্যাসহ তাৎক্ষণিক পোস্ট করতে পারে।",
       card1Meta: "ছবি, পরিমাণ ও পিকআপ সময়",
       card2Tag: "০২ · কিউআর ও ওটিপি",
-      card2Title: "স্মার্ট কিউআর ভেরিফিকেশন",
+      card2Title: "কিউআর দিয়ে হস্তান্তর নিশ্চিত করুন",
       card2Desc:
-        "ডোনার ও রিসিভার উভয়েই কিউআর কোড স্ক্যানের মাধ্যমে খাবারের গুণগত মান যাচাই ও ডিজিটাল হস্তান্তর নিশ্চিত করেন।",
-      card2Meta: "৬-অঙ্কের নিরাপদ হস্তান্তর কোড",
-      card3Tag: "০৩ · দ্রুত ডেলিভারি",
-      card3Title: "৬০ মিনিটে কোল্ড-চেইন বিতরণ",
+        "রাইডার সংগ্রহের সময় দাতার কিউআর এবং পৌঁছানোর সময় এনজিওর কিউআর স্ক্যান করেন। প্রয়োজন হলে ছয় অঙ্কের কোড ব্যবহার করেন।",
+      card2Meta: "সংগ্রহ ও ডেলিভারির জন্য আলাদা কোড",
+      card3Tag: "০৩ · অগ্রগতি",
+      card3Title: "সংগ্রহের সময়সীমা ও অগ্রগতি দেখুন",
       card3Desc:
-        "খাবার রান্নার সময় অনুযায়ী নিরাপদ ব্যবহারের মেয়াদ স্বয়ংক্রিয়ভাবে ট্র্যাক হয় এবং দ্রুততম ভলান্টিয়ারের কাছে অ্যালার্ট যায়।",
-      card3Meta: "লাইভ রুট ও সময়সীমা অ্যালার্ট",
+        "দাতার দেওয়া সংগ্রহের সময়সীমা দেখুন। রাইডার সংগ্রহ ও ডেলিভারি নিশ্চিত করলে, আর এনজিও বিতরণ নথিভুক্ত করলে, অগ্রগতি আপডেট হয়।",
+      card3Meta: "সংগ্রহ, ডেলিভারি ও বিতরণের স্ট্যাটাস",
     },
     standards: {
       badge: "খাদ্য নিরাপত্তা",
-      title: "বাণিজ্যিক মানের খাদ্য নিরাপত্তা ও সিলড প্যাকেজিং",
+      title: "সংগ্রহের আগে খাবারের তথ্য দেখুন",
       subtitle:
-        "আমরা নিশ্চিত করি প্রতিটি খাবার সর্বোচ্চ পুষ্টিগুণ, স্বাস্থ্যসম্মত মর্যাদা এবং নিরাপদ প্যাকেজিং বজায় রেখে বিতরণ করা হচ্ছে।",
-      photoBadge: "BFSA মানদণ্ড · ৬০°C+ সংরক্ষণ",
-      photoTag: "১০০% সিলড প্যাকেজিং",
-      card1Badge: "হাইজিন সিল প্রোটোকল",
-      card1Title: "ফুড-গ্রেড বক্সে নিরাপদ সিল",
+        "অ্যাপ দাতার দেওয়া খাবারের তথ্য, সংগ্রহের সময়সীমা ও হস্তান্তরের ধাপ নথিভুক্ত করে। খাবারের মান বা তাপমাত্রা অ্যাপ নিজে পরীক্ষা করে না।",
+      photoBadge: "খাবার ঢেকে প্যাক করুন",
+      photoTag: "সংরক্ষণের তথ্য দিন",
+      card1Badge: "খাবারের পোস্ট",
+      card1Title: "প্রস্তুতি ও প্যাকেজিং",
       card1Desc:
-        "কাচ্চি বিরিয়ানি, পোলাও ও সবজি তাজা অবস্থায় ইনসুলেটেড কন্টেইনারে সিল করা হয় যাতে কোনো ধরনের দূষণ না ঘটে।",
-      card2Badge: "থার্মাল ইন্টিগ্রিটি",
-      card2Title: "গরম ও কোল্ড চেইন মনিটরিং",
+        "দাতা জানান খাবার কখন তৈরি হয়েছে, কীভাবে রাখা হয়েছে এবং এতে কোনো অ্যালার্জেন আছে কি না।",
+      card2Badge: "রাইডার ও এনজিও",
+      card2Title: "গ্রহণের সময় খাবার দেখুন",
       card2Desc:
-        "গরম খাবার ৬০°C-এর উপরে রাখা হয় এবং তাপমাত্রা-নিয়ন্ত্রিত ব্যাগে দ্রুত ভলান্টিয়ার দ্বারা পরিবহন করা হয়।",
-      card3Badge: "ট্রেসেবিলিটি ও সিএসআর",
-      card3Title: "সার্টিফাইড ইমপ্যাক্ট অডিট",
+        "রাইডার খাবার নেওয়ার সময় প্যাকেট দেখেন। এনজিও খাবার পাওয়ার পর তার অবস্থা রসিদে নথিভুক্ত করে।",
+      card3Badge: "বিতরণের নথি",
+      card3Title: "সম্পন্ন বিতরণের রিপোর্ট",
       card3Desc:
-        "অংশগ্রহণকারী রেস্তোরাঁ ও বিশ্ববিদ্যালয়গুলো খাদ্য অপচয় রোধ ও কার্বন হ্রাসের ডিজিটাল ভেরিফাইড সনদপত্র পায়।",
+        "এনজিও বিতরণ নথিভুক্ত করার পর দাতা কত বেলার খাবার বিতরণ হয়েছে ও সংযুক্ত ছবি দেখতে পারেন।",
     },
     stories: {
       badge: "কমিউনিটি ইমপ্যাক্ট ও মানবিক গল্প",
@@ -142,44 +142,43 @@ const copy = {
       items: [
         {
           q: "ShareBite BD প্ল্যাটফর্মে অতিরিক্ত খাবার দিতে কি কোনো ফি বা খরচ দিতে হয়?",
-          a: "না, ShareBite BD সম্পূর্ণ সামাজিক ও সিভিক-টেক উদ্যোগ। ক্যাফেটেরিয়া বা রেস্তোরাঁর উদ্বৃত্ত খাবার পোস্ট করা এবং নিবন্ধিত এনজিওদের মাধ্যমে তা সংগ্রহ ও বিতরণ করা সম্পূর্ণ বিনামূল্যে সম্পন্ন হয়।",
+          a: "না, ShareBite BD-তে উদ্বৃত্ত খাবার পোস্ট করার জন্য কোনো ফি নেই।",
         },
         {
-          q: "খাবারের গুণগত মান এবং স্বাস্থ্যসম্মত হাইজিন কীভাবে নিশ্চিত করা হয়?",
-          a: "প্রতিটি খাবার রান্নার সময় থেকে স্বয়ংক্রিয় ডিজিটাল নিরাপদ মেয়াদ (Safe Consumption Window) ট্র্যাক করা হয়। বাংলাদেশ নিরাপদ খাদ্য কর্তৃপক্ষ (BFSA)-এর মানদণ্ড অনুযায়ী সিলযুক্ত ফুড-গ্রেড বক্সে তাপমাত্রা নিয়ন্ত্রণ (হট ফুড ৬০°C+ এবং কোল্ড চেইন ৪°C-) বজায় রেখে দ্রুততম সময়ে সরবরাহ করা হয়।",
+          q: "অ্যাপ কি খাবারের মান পরীক্ষা করে?",
+          a: "অ্যাপ দাতার দেওয়া প্রস্তুতির সময়, সংরক্ষণ ও সংগ্রহের সময়সীমা দেখায়। খাবার গ্রহণের সময় রাইডার ও এনজিওকে খাবারের অবস্থা দেখে নিতে হয়। কিউআর শুধু হস্তান্তর নিশ্চিত করে।",
         },
         {
           q: "উদ্বৃত্ত খাবার কে নিয়ে যাবে এবং কারা বিতরণ করবে?",
-          a: "খাবার পোস্ট হওয়ার সাথে সাথে নিকটবর্তী নিবন্ধিত দাতব্য সংস্থা (যেমন: বিদ্যানন্দ, মাস্তুল ফাউন্ডেশন) এবং স্থানীয় ভলান্টিয়ার রাইডারদের কাছে রিয়েল-টাইম জিপিএস অ্যালার্ট পৌঁছায়। তারা নিজস্ব পরিবহন বা রাইডারের মাধ্যমে উপস্থিত হয়ে ডিজিটাল ওটিপি ও কিউআর কোড স্ক্যান করে খাবার বুঝে নেয়।",
+          a: "যাচাইকৃত এনজিও খাবার ক্লেইম করে। একজন রাইডার মিশন নিয়ে দাতার কাছ থেকে খাবার সংগ্রহ করে এনজিওর কাছে পৌঁছে দেন। এরপর এনজিও বিতরণ নথিভুক্ত করে।",
         },
         {
           q: "যেকোনো ব্যক্তি বা সংস্থা কি এনজিও হিসেবে খাবার দাবি করতে পারে?",
-          a: "না। কেবল সমাজসেবা অধিদপ্তর বা এনজিও বিষয়ক ব্যুরো থেকে সরকারিভাবে নিবন্ধিত এবং ShareBite দ্বারা অডিটকৃত যাচাইকৃত দাতব্য সংস্থাই খাদ্য দাবি বা বণ্টনের দায়িত্ব নিতে পারে।",
+          a: "এনজিও হিসেবে খাবার ক্লেইম করতে অ্যাকাউন্টের অ্যাডমিন যাচাই সম্পন্ন হতে হয়।",
         },
         {
-          q: "খাবার হস্তান্তরের সময় কোনো ডিজিটাল প্রমাণপত্র পাওয়া যায় কি?",
-          a: "হ্যাঁ, প্রতিটি হস্তান্তরের জন্য উভয় পক্ষের কিউআর ভেরিফিকেশন ও ট্র্যাকিং আইডি জেনারেট হয়। দাতা প্রতিষ্ঠানগুলো সিএসআর (CSR) এবং গ্রিন-অডিট হিসেবে ডিজিটাল খাদ্য সুরক্ষা সার্টিফিকেট সংগ্রহ করতে পারে।",
+          q: "খাবার হস্তান্তরের পর দাতা কী দেখতে পারেন?",
+          a: "সংগ্রহ ও ডেলিভারি নিশ্চিত হলে সময়সহ স্ট্যাটাস দেখা যায়। এনজিও বিতরণ নথিভুক্ত করলে দাতা রিপোর্ট এবং সংযুক্ত ছবি দেখতে পারেন।",
         },
       ],
     },
-    partnersTitle: "দেশসেরা ক্যাফেটেরিয়া, ক্যাটারার্স ও চ্যারিটি নেটওয়ার্ক দ্বারা বিশ্বস্ত",
+    partnersTitle: "খাবার ভাগ করতে যারা যুক্ত হতে পারেন",
     partnersList: [
-      "UIU Cafeteria",
-      "মাস্তুল ফাউন্ডেশন",
-      "বিদ্যানন্দ ফাউন্ডেশন",
-      "জাগো ফাউন্ডেশন",
-      "গুলশান ক্লাব",
-      "র‌্যাডিসন ব্লু ঢাকা",
+      "বাসাবাড়ি",
+      "ক্যাফেটেরিয়া",
+      "রেস্তোরাঁ",
+      "অনুষ্ঠানের আয়োজক",
+      "এনজিও",
+      "স্বেচ্ছাসেবক রাইডার",
     ],
     cta: {
       title: "আজ কি আপনার ক্যাফেটেরিয়া বা অনুষ্ঠানে খাবার উদ্বৃত্ত রয়েছে?",
-      desc: "ShareBite BD নেটওয়ার্কে মাত্র ২ মিনিটে উদ্বৃত্ত খাবার পোস্ট করুন। আপনার কাছাকাছি নিবন্ধিত এনজিওরা এসে সম্মানের সাথে তা সংগ্রহ করে পৌঁছে দেবে।",
+      desc: "খাবারের পরিমাণ ও সংগ্রহের সময় দিয়ে পোস্ট করুন। যাচাইকৃত এনজিও পোস্টটি ক্লেইম করে রাইডারের মাধ্যমে সংগ্রহের ব্যবস্থা করতে পারবে।",
       donorBtn: "খাদ্য দাতা হিসেবে যুক্ত হোন",
       ngoBtn: "নিবন্ধিত এনজিও হিসেবে আবেদন করুন",
     },
     footer: {
-      copyright: "© ২০২৬ ShareBite BD. জাতীয় স্মার্ট উদ্বৃত্ত খাদ্য উদ্ধার ও বণ্টন নেটওয়ার্ক।",
-      helpline: "জরুরি সাপোর্ট হেল্পলাইন: ০৯৬১২-০৯৬১০০ (সকাল ৯টা - রাত ১১টা)",
+      copyright: "© ২০২৬ ShareBite BD · বিশ্ববিদ্যালয়ের প্রজেক্ট",
     },
   },
   en: {
@@ -221,44 +220,44 @@ const copy = {
     },
     bento: {
       badge: "Rescue Process",
-      title: "Every meal reaches the right people safely",
+      title: "From food post to distribution",
       subtitle:
-        "A digital network ensuring extra food from convention centers and cafeterias is hygienically packaged and delivered to those in need.",
+        "A donor posts extra food, a verified NGO arranges collection, and a rider delivers it.",
       card1Tag: "01 · DONOR",
       card1Title: "Post Safe Extra Food",
       card1Desc:
         "Hotels, conventions, or cafeterias can instantly post extra food with photos and estimated portions right after events.",
       card1Meta: "Photos, portions & pickup window",
       card2Tag: "02 · QR + OTP",
-      card2Title: "Smart QR Verification",
+      card2Title: "Confirm handovers with QR",
       card2Desc:
-        "Both donors and receivers verify food quality and complete authenticated digital handovers via QR code scans.",
-      card2Meta: "6-digit confirmed handover codes",
-      card3Tag: "03 · DISPATCH",
-      card3Title: "60-Minute Cold-Chain Delivery",
+        "The rider scans the donor’s QR at pickup and the NGO’s QR at delivery, with a six-digit code as a backup.",
+      card2Meta: "Separate codes for pickup and delivery",
+      card3Tag: "03 · PROGRESS",
+      card3Title: "See pickup deadlines and progress",
       card3Desc:
-        "Safe consumption windows are tracked automatically based on cooking timestamps, instantly alerting the nearest volunteers.",
-      card3Meta: "Live route & shelf-life alerts",
+        "See the donor’s pickup deadline. Progress updates when the rider confirms pickup and delivery and when the NGO records distribution.",
+      card3Meta: "Pickup, delivery and distribution status",
     },
     standards: {
       badge: "Food Safety",
-      title: "Commercial Food-Grade Safety & Sealed Packaging",
+      title: "Review food details before pickup",
       subtitle:
-        "We ensure all donated meals maintain peak nutritional quality, hygienic dignity, and secure food-grade packaging throughout delivery.",
-      photoBadge: "BFSA Standard · 60°C+ Hold",
-      photoTag: "100% Sealed Containers",
-      card1Badge: "Hygiene Seal Protocol",
-      card1Title: "Sealed Food-Grade Containers",
+        "The app records the donor’s food details, the pickup deadline and handovers. It does not independently test food quality or temperature.",
+      photoBadge: "Pack food in covered containers",
+      photoTag: "Include storage details",
+      card1Badge: "Food post",
+      card1Title: "Preparation and packaging",
       card1Desc:
-        "Kacchi Biryani, Polao, and fresh dishes are sealed in insulated containers to prevent any contamination.",
-      card2Badge: "Thermal Integrity",
-      card2Title: "Hot & Cold Chain Monitoring",
+        "Donors record when food was prepared, how it was stored and whether it contains allergens.",
+      card2Badge: "Rider and NGO",
+      card2Title: "Check food at handover",
       card2Desc:
-        "Hot food is kept above 60°C and transported swiftly by volunteers in temperature-controlled bags.",
-      card3Badge: "Traceability & CSR",
-      card3Title: "Certified Impact Audit",
+        "The rider checks the package at pickup. The NGO records the food’s condition in the delivery receipt.",
+      card3Badge: "Distribution record",
+      card3Title: "Completed distribution report",
       card3Desc:
-        "Participating restaurants and universities receive digital verified certificates for food waste diversion and carbon reduction.",
+        "After the NGO records distribution, the donor can see the number of meals served and any attached photos.",
     },
     stories: {
       badge: "Community Impact & Human Stories",
@@ -285,44 +284,43 @@ const copy = {
       items: [
         {
           q: "Are there any fees or charges to donate surplus food on ShareBite BD?",
-          a: "No. ShareBite BD is an entirely non-profit civic tech platform. Posting surplus food and coordinating rescue with certified NGOs is completely free of charge.",
+          a: "No. ShareBite BD does not charge a fee to post surplus food.",
         },
         {
-          q: "How is food safety and hygienic compliance guaranteed?",
-          a: "Every batch is tracked with an automated Safe Consumption Window from the time of preparation. Deliveries strictly enforce insulated food-grade containers, keeping hot food above 60°C and chilled items below 4°C per BFSA standards.",
+          q: "Does the app check food quality?",
+          a: "The app shows the donor’s preparation time, storage details and pickup deadline. The rider and NGO check the food’s condition at handover. A QR scan confirms the handover.",
         },
         {
           q: "Who collects the food and handles the distribution?",
-          a: "As soon as food is posted, real-time GPS alerts are broadcast to nearby verified charities (such as Mastul Foundation, Bidyanondo) and volunteer squads, who arrive and complete handovers via digital OTP and QR scanning.",
+          a: "A verified NGO claims the food. A rider accepts the mission, collects it from the donor and delivers it to the NGO. The NGO then records distribution.",
         },
         {
           q: "Can any organization claim food as an NGO?",
-          a: "No. Only charities and welfare foundations officially registered with the Department of Social Services or NGO Affairs Bureau and verified by ShareBite admins are authorized to claim meals.",
+          a: "An NGO account needs administrator verification before it can claim food.",
         },
         {
-          q: "Do food donors receive proof or CSR recognition for donations?",
-          a: "Yes. Every verified handover issues a cryptographic digital receipt, allowing universities and caterers to audit their food waste diversion and receive CSR carbon-reduction certificates.",
+          q: "What can a donor see after handover?",
+          a: "The tracking page shows when pickup and delivery were confirmed. Once the NGO records distribution, the donor can view the report and any attached photos.",
         },
       ],
     },
-    partnersTitle: "Trusted by the nation's premier cafeterias, caterers & charity networks",
+    partnersTitle: "Who can take part in food sharing",
     partnersList: [
-      "UIU Cafeteria",
-      "Mastul Foundation",
-      "Bidyanondo Foundation",
-      "JAAGO Foundation",
-      "Gulshan Club",
-      "Radisson Blu Dhaka",
+      "Households",
+      "Cafeterias",
+      "Restaurants",
+      "Event organisers",
+      "NGOs",
+      "Volunteer riders",
     ],
     cta: {
       title: "Do you have surplus food at your cafeteria or event today?",
-      desc: "Post surplus food on ShareBite BD in just 2 minutes. Registered NGOs near you will respectfully collect and deliver it.",
+      desc: "Post the quantity and pickup time. A verified NGO can claim the post and arrange collection with a rider.",
       donorBtn: "Join as Food Donor",
       ngoBtn: "Apply as Registered NGO",
     },
     footer: {
-      copyright: "© 2026 ShareBite BD. National Smart Surplus Food Rescue & Redistribution Network.",
-      helpline: "Emergency Helpline: 09612-096100 (9 AM - 11 PM)",
+      copyright: "© 2026 ShareBite BD · University project",
     },
   },
 };
@@ -990,7 +988,7 @@ export function HomeView() {
         </div>
       </div></section>
 
-      {/* 9. Partner Logos Strip */}
+      {/* 9. Who can take part */}
       <section id="partners" className="border-y border-white/70 bg-[#eef5f2] py-14">
         <div className={layout.container} data-home-container="section">
           <p className="text-center text-sm font-semibold text-slate-600 font-heading">
@@ -1053,7 +1051,6 @@ export function HomeView() {
 
           <div className="border-t border-slate-100 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-600 text-center sm:text-left">
             <p>{t.footer.copyright}</p>
-            <p className="font-semibold text-emerald-800 font-heading">{t.footer.helpline}</p>
           </div>
         </div>
       </footer>

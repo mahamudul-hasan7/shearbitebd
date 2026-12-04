@@ -35,13 +35,13 @@ const HERO_HIGHLIGHTS = [
   },
   {
     icon: Bike,
-    title: "Fast Dispatch",
-    subtitle: "Nearby rider matching",
+    title: "Rider dispatch",
+    subtitle: "Riders accept missions",
   },
   {
     icon: Clock,
-    title: "Real-Time",
-    subtitle: "Live delivery tracking",
+    title: "Rescue progress",
+    subtitle: "Follow confirmed steps",
   },
 ] as const;
 
@@ -62,13 +62,13 @@ const WORKFLOW_DOCK_STEPS = [
     number: "03",
     icon: RouteCompassIcon,
     title: "Rider Pickup",
-    description: "QR code confirms collection",
+    description: "Confirm pickup with QR or OTP",
   },
   {
     number: "04",
     icon: ConfirmedIcon,
-    title: "Safe Delivery",
-    description: "Live impact & record updated",
+    title: "Food distribution",
+    description: "The NGO saves the report",
   },
 ] as const;
 
@@ -131,7 +131,7 @@ export function DesktopHero({
             {/* Subtitle */}
             <p className="mt-4 max-w-[54ch] text-[15px] leading-[1.75] text-slate-600 sm:text-base">
               {tx(
-                "Post surplus meals from your home, restaurant, or event. ShareBite BD connects verified NGOs and volunteer riders to deliver safe food on time.",
+                "Post extra meals from your home, restaurant or event. A verified NGO can claim them and arrange pickup with a volunteer rider.",
               )}
             </p>
 

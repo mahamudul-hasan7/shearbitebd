@@ -30,9 +30,9 @@ const questions = [
   { question: "How can I get started?", answer: "Choose donor, NGO or rider and create an account. New NGO and rider accounts need approval from the project operator." },
   { question: "Who picks up the food?", answer: "After an NGO claims a post, a rider accepts the delivery and coordinates pickup with the donor." },
   {
-    question: "How is food safety and quality ensured?",
+    question: "Does the app check food quality?",
     answer:
-      "Every food batch tracks an automated Safe Consumption Window from preparation time. Donors seal warm meals above 60°C or chilled items in food-grade containers per BFSA safety standards before verified volunteer pickup.",
+      "The app records the donor's information and handovers. It does not independently test food quality or temperature.",
   },
   { question: "Where can I see food posts?", answer: "Sign in with an NGO account to see the food listings available to your account. Food details are shared according to account permissions." },
 ];
@@ -185,7 +185,7 @@ export function MobileHomeView() {
           <span className={styles.stepNumber} aria-hidden="true">{(index + 1).toLocaleString(locale, { minimumIntegerDigits: 2 })}</span>
           <div><h3>{tx(step.title)}</h3><p>{tx(step.description)}</p></div>
         </li>)}</ol>
-        <div id="mobile-features" className={styles.handover}><KeyRound size={20} aria-hidden="true" /><p><strong>{tx("A code for every handover")}</strong><span>{tx("Separate pickup and delivery codes keep each step confirmed.")}</span></p></div>
+        <div id="mobile-features" className={styles.handover}><KeyRound size={20} aria-hidden="true" /><p><strong>{tx("A code for every handover")}</strong><span>{tx("Riders confirm pickup and delivery with a QR scan or a six-digit code.")}</span></p></div>
         <RescuePhotoStrip />
       </section>
 
