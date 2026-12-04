@@ -11,7 +11,7 @@ import type { Coordinates } from "@/types/domain";
 interface RouteSummary {
   path: Coordinates[];
   distanceKm: number;
-  durationMin: number;
+  durationMin?: number;
   source: "osrm" | "straight";
 }
 
@@ -59,7 +59,6 @@ export function RescueLocationMap({
     return {
       path: [pickup, delivery],
       distanceKm: straightKm,
-      durationMin: Math.max(4, Math.round(straightKm * 3.2)),
       source: "straight",
     };
   }, [pickup, delivery]);
@@ -85,7 +84,7 @@ export function RescueLocationMap({
               longitude: lon,
             })),
             distanceKm: (first.distance ?? straightKm * 1000) / 1000,
-            durationMin: Math.max(1, Math.round((first.duration ?? 600) / 60)),
+            durationMin: Number.isFinite(first.duration) ? Math.max(1, Math.round(first.duration / 60)) : undefined,
             source: "osrm",
           } });
         }
@@ -128,9 +127,9 @@ export function RescueLocationMap({
             <span>
               {route.source === "osrm"
                 ? tx("Road route (OSRM)")
-                : tx("Estimated route")}
-              : <strong>{route.distanceKm.toFixed(1)} km</strong> · ~
-              <strong>{route.durationMin} min</strong>
+                : tx("Straight-line distance")}
+              {" · "}<strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
+              {route.durationMin !== undefined && <>{" · "}<strong>{tx("About {0} min by road", route.durationMin)}</strong></>}
             </span>
           </div>
           {sampledPath.length > 1 && (
@@ -150,11 +149,12 @@ export function RescueLocationMap({
                 setSimulating((prev) => !prev);
               }}
             >
-              {simulating ? tx("Stop rider sim") : tx("Simulate live rider")}
+              {simulating ? tx("Stop route preview") : tx("Preview route animation")}
             </Button>
           )}
         </div>
       )}
+      {simulating && <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>}
 
       {points.length > 0 && (
         <LocationMap

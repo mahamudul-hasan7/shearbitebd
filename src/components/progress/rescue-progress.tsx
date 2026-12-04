@@ -10,8 +10,15 @@ import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 
 const icons = { package: Package, claim: HandHeart, rider: Bike, pickup: PackageCheck, ngo: Building2, people: UsersRound };
 const badges = { active: "In progress", complete: "Completed", paused: "Paused", cancelled: "Cancelled", expired: "Expired", draft: "Draft" };
+const upcomingLabels: Partial<Record<string, string>> = {
+  claimed: "NGO claim",
+  rider: "Rider assignment",
+  pickup: "Pickup verification",
+  delivery: "Delivery verification",
+  distributed: "Food distribution",
+};
 
-export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, ...input }: RescueProgressInput & { label?: string; stale?: boolean; compact?: boolean; collapsibleSteps?: boolean }) {
+export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, journey = false, ...input }: RescueProgressInput & { label?: string; stale?: boolean; compact?: boolean; collapsibleSteps?: boolean; journey?: boolean }) {
   const tx = useUiText();
   const [paused, setPaused] = useState(false);
   const [stepsExpanded, setStepsExpanded] = useState(false);
@@ -25,7 +32,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
     if (!value || !Number.isFinite(Date.parse(value))) return undefined;
     return new Intl.DateTimeFormat(getUiLocale(), { timeZone: "Asia/Dhaka", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
   }
-  return <section className={`${styles.root} ${compact ? styles.compact : ""} ${collapsibleSteps ? styles.collapsible : ""}`} aria-label={tx(label)} data-expanded={stepsExpanded} data-testid="rescue-progress" data-phase={model.steps[model.index].id} data-state={model.state} data-stale={stale} data-motion={moving && !paused ? "running" : "paused"}>
+  return <section className={`${styles.root} ${compact ? styles.compact : ""} ${collapsibleSteps ? styles.collapsible : ""} ${journey ? styles.journey : ""}`} aria-label={tx(label)} data-expanded={stepsExpanded} data-testid="rescue-progress" data-phase={model.steps[model.index].id} data-state={model.state} data-stale={stale} data-motion={moving && !paused ? "running" : "paused"}>
     <div className={styles.heading}>
       <span className={styles.eyebrow}>{tx("Food rescue journey")}</span>
       <span className={styles.badge}><span aria-hidden="true" />{stale ? tx("Updates paused") : tx(badges[model.state])}</span>
@@ -48,15 +55,20 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
     <LiveIconGroup className={styles.scene} paused={!moving || paused} aria-hidden="true" style={{ "--journey-position": `${model.position}%` } as CSSProperties}>
       <div className={styles.track}><div className={styles.fill} /><div className={styles.flow} />
         {model.steps.map((step, i) => <span key={step.id} className={`${styles.dot} ${step.done || step.current ? styles.reached : ""}`} style={{ left: `${i / (model.steps.length - 1) * 100}%` }} />)}
-        <div className={styles.marker}><LiveIcon key={`${model.steps[model.index].id}-${input.routeStage}`} icon={Marker} motion={model.state === "complete" ? "once" : moving && (Marker !== Bike || travelling) ? "ambient" : "still"} size={27} strokeWidth={1.8} /></div>
+        <div className={styles.marker}><LiveIcon key={`${model.steps[model.index].id}-${input.routeStage}`} icon={Marker} motion={model.state === "complete" || (journey && moving) ? "once" : moving && (Marker !== Bike || travelling) ? "ambient" : "still"} size={journey ? 18 : 27} strokeWidth={1.8} /></div>
       </div>
-      <div className={styles.sceneLabels}><span><Package size={13} />{tx("Donor")}</span><span><Bike size={14} />{tx("Rider")}</span><span><Building2 size={13} />{tx("NGO")}</span></div>
+      {journey ? (
+        <div className={styles.sceneLabels}><span>{tx("Food post")}</span><span>{tx("Food distribution")}</span></div>
+      ) : (
+        <div className={styles.sceneLabels}><span><Package size={13} />{tx("Donor")}</span><span><Bike size={14} />{tx("Rider")}</span><span><Building2 size={13} />{tx("NGO")}</span></div>
+      )}
     </LiveIconGroup>
     <ol id={stepsId} className={styles.steps} aria-label={tx("Confirmed rescue steps")}>
       {model.steps.map((step, i) => {
         const Icon = icons[step.icon as RescueProgressIcon];
         const stamp = time(step.timestamp);
         const stoppedHere = exceptional && step.current;
+        const stepLabel = journey && !step.done && !step.current ? upcomingLabels[step.id] ?? step.label : step.label;
         const StepGlyph = stoppedHere
           ? model.state === "cancelled"
             ? Ban
@@ -83,7 +95,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
                 : "Pending";
         return <li key={step.id} aria-current={step.current ? "step" : undefined} data-step={step.id} data-done={step.done} data-current={step.current} data-stopped={stoppedHere || undefined}>
           <span className={styles.stepIcon} aria-hidden="true">{StepGlyph ? <StepGlyph size={15} /> : step.done ? <LiveIcon icon={Check} motion="once" size={15} strokeWidth={2.5} /> : <Icon size={16} />}</span>
-          <div><p>{tx(step.label)}</p><span className={styles.stepNote}>{stamp ? <time dateTime={step.timestamp}>{stamp}</time> : tx(statusText || "Pending")}</span></div>
+          <div><p>{tx(stepLabel)}</p><span className={styles.stepNote}>{stamp ? <time dateTime={step.timestamp}>{stamp}</time> : tx(statusText || "Pending")}</span></div>
           <span className={styles.stepNumber} aria-hidden="true">{i + 1}</span>
         </li>;
       })}

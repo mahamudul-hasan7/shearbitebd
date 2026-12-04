@@ -6,6 +6,7 @@ import { useClock } from "@/lib/hooks/use-clock";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
+import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ImageUp, Navigation, QrCode } from "lucide-react";
@@ -166,6 +167,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
   const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
+  const deliveryLabel = [mission?.ngoAddress, mission?.ngoArea].filter(Boolean).join(", ");
   async function chooseQrImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
@@ -287,195 +290,217 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         )}
         {mission && (
           <>
-            <div ref={task} className={mobile.task} data-testid="rider-current-task" data-code={Boolean(active && codeAction)}>
-            <RescueNextAction model={model} stale={stale}>
-              {active && stageAction && (
-                <Button
-                  disabled={busy || stale}
-                  onClick={() => void progress(stageAction)}
-                >
-                  {tx(ACTIONS[stageAction])}
-                </Button>
-              )}
-              {active && mission.claimStatus === "ASSIGNED" && (
-                <Button
-                  variant="outline"
-                  disabled={busy || stale}
-                  onClick={() => void releaseAssignedMission()}
-                >
-                  {tx("দায়িত্ব ছেড়ে দিন")}
-                </Button>
-              )}
-              {active && target && (
-                <a
-                  className={styles.jump}
-                  href={routeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Navigation size={16} />
-                  {routeLabel}
-                </a>
-              )}
-              {model.action === "REPORT_ISSUE" && (
-                <ButtonLink
-                  href={ROUTES.volunteer.reportIssue(mission.id)}
-                  variant="danger"
-                >
-                  {tx("Report an issue / history")}
-                </ButtonLink>
-              )}
-              {["DELIVERED", "DISTRIBUTED"].includes(
-                mission.claimStatus || "",
-              ) && (
-                <ButtonLink href={ROUTES.volunteer.history} variant="outline">
-                  {tx("View mission history")}
-                </ButtonLink>
-              )}
-            </RescueNextAction>
-            {notice && (
-              <p
-                role={notice.success ? "status" : "alert"}
-                className={styles.notice}
-                data-error={!notice.success}
-              >
-                {tx(notice.message)}
-              </p>
-            )}
-            {active && codeAction && (
-              <section
-                className={styles.panel}
-                id="mission-action"
-                data-testid="mission-handover"
-              >
-                <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
-                  <div>
-                    <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
-                    <h2>
-                      {tx(
-                        model.action === "PICKUP_CODE"
-                          ? "Verify pickup code"
-                          : "Verify delivery code",
-                      )}
-                    </h2>
-                    <p>
-                      {tx(
-                        model.action === "PICKUP_CODE"
-                          ? "Ask the donor for the code when you receive the food."
-                          : "Ask the NGO for its delivery code when you hand over the food.",
-                      )}
+            <RescueJourneyLayout
+              action={
+                <div ref={task} className={mobile.task} data-testid="rider-current-task" data-code={Boolean(active && codeAction)}>
+                  <RescueNextAction model={model} stale={stale}>
+                    {active && stageAction && (
+                      <Button
+                        disabled={busy || stale}
+                        onClick={() => void progress(stageAction)}
+                      >
+                        {tx(ACTIONS[stageAction])}
+                      </Button>
+                    )}
+                    {active && mission.claimStatus === "ASSIGNED" && (
+                      <Button
+                        variant="outline"
+                        disabled={busy || stale}
+                        onClick={() => void releaseAssignedMission()}
+                      >
+                        {tx("দায়িত্ব ছেড়ে দিন")}
+                      </Button>
+                    )}
+                    {active && target && (
+                      <a
+                        className={styles.jump}
+                        href={routeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Navigation size={16} />
+                        {routeLabel}
+                      </a>
+                    )}
+                    {model.action === "REPORT_ISSUE" && (
+                      <ButtonLink
+                        href={ROUTES.volunteer.reportIssue(mission.id)}
+                        variant="danger"
+                      >
+                        {tx("Report an issue / history")}
+                      </ButtonLink>
+                    )}
+                    {["DELIVERED", "DISTRIBUTED"].includes(
+                      mission.claimStatus || "",
+                    ) && (
+                      <ButtonLink href={ROUTES.volunteer.history} variant="outline">
+                        {tx("View mission history")}
+                      </ButtonLink>
+                    )}
+                  </RescueNextAction>
+                  {notice && (
+                    <p
+                      role={notice.success ? "status" : "alert"}
+                      className={styles.notice}
+                      data-error={!notice.success}
+                    >
+                      {tx(notice.message)}
                     </p>
-                  </div>
-                  {routeHref && (
-                    <a className={mobile.codeRoute} href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
-                      <Navigation size={18} aria-hidden="true" />
-                    </a>
+                  )}
+                  {active && codeAction && (
+                    <section
+                      className={styles.panel}
+                      id="mission-action"
+                      data-testid="mission-handover"
+                    >
+                      <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
+                        <div>
+                          <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
+                          <h2>
+                            {tx(
+                              model.action === "PICKUP_CODE"
+                                ? "Verify pickup code"
+                                : "Verify delivery code",
+                            )}
+                          </h2>
+                          <p>
+                            {tx(
+                              model.action === "PICKUP_CODE"
+                                ? "Ask the donor for the code when you receive the food."
+                                : "Ask the NGO for its delivery code when you hand over the food.",
+                            )}
+                          </p>
+                        </div>
+                        {routeHref && (
+                          <a className={mobile.codeRoute} href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
+                            <Navigation size={18} aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
+                      <div className={styles.panelBody}>
+                        <form className={styles.codeForm} onSubmit={verify}>
+                          <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                              disabled={busy || stale || readingQrImage}
+                              leftIcon={<QrCode className="size-4" aria-hidden="true" />}
+                              onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
+                            >
+                              {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                              disabled={busy || stale || readingQrImage}
+                              leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
+                              onClick={() => qrImageInput.current?.click()}
+                            >
+                              {tx("Choose QR image")}
+                            </Button>
+                            <input
+                              ref={qrImageInput}
+                              type="file"
+                              hidden
+                              tabIndex={-1}
+                              accept={handoverQrImageTypes}
+                              data-testid="mission-qr-image"
+                              onChange={event => void chooseQrImage(event)}
+                            />
+                          </div>
+                          {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
+                          {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
+                          {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
+                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
+                            <p className="font-semibold">{tx("QR ready to verify")}</p>
+                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
+                          </div> : <Input
+                            id={otpId}
+                            label={tx("Six-digit handover code")}
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            required
+                            value={pin}
+                            disabled={busy || stale || readingQrImage}
+                            onChange={(event) =>
+                              setPin(event.target.value.replace(/\D/g, ""))
+                            }
+                          />}
+                          <div className="flex flex-wrap gap-2.5">
+                            <Button
+                              id={confirmId}
+                              type="submit"
+                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
+                            >
+                              {tx(
+                                busy
+                                  ? "Verifying…"
+                                  : model.action === "PICKUP_CODE"
+                                    ? "Confirm pickup"
+                                    : "Confirm delivery",
+                              )}
+                            </Button>
+                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
+                          </div>
+                          <p className={styles.status}>
+                            {tx(
+                              "A code is single use. For an expired or locked code, ask its owner for a replacement.",
+                            )}
+                          </p>
+                          {mission.claimStatus === "ASSIGNED" && <Button type="button" variant="outline" className="lg:hidden" disabled={busy || stale} onClick={() => void releaseAssignedMission()}>{tx("দায়িত্ব ছেড়ে দিন")}</Button>}
+                        </form>
+                      </div>
+                    </section>
                   )}
                 </div>
-                <div className={styles.panelBody}>
-                  <form className={styles.codeForm} onSubmit={verify}>
-                    <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                        disabled={busy || stale || readingQrImage}
-                        leftIcon={<QrCode className="size-4" aria-hidden="true" />}
-                        onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
-                      >
-                        {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                        disabled={busy || stale || readingQrImage}
-                        leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
-                        onClick={() => qrImageInput.current?.click()}
-                      >
-                        {tx("Choose QR image")}
-                      </Button>
-                      <input
-                        ref={qrImageInput}
-                        type="file"
-                        hidden
-                        tabIndex={-1}
-                        accept={handoverQrImageTypes}
-                        data-testid="mission-qr-image"
-                        onChange={event => void chooseQrImage(event)}
-                      />
+              }
+              progress={
+                <>
+                  <div className={`${styles.summary} ${styles.rescueIdentity} ${mobile.missionSummary}`}>
+                    <div className={styles.summaryInfo}>
+                      <span className={styles.reference}>
+                        {tx("Claim reference")} · {mission.claimId}
+                      </span>
+                      <h2>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
+                      <p>
+                        {mission.donorName} → {mission.ngoName}
+                      </p>
                     </div>
-                    {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
-                    {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
-                    {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
-                    {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
-                      <p className="font-semibold">{tx("QR ready to verify")}</p>
-                      <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
-                    </div> : <Input
-                      id={otpId}
-                      label={tx("Six-digit handover code")}
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      required
-                      value={pin}
-                      disabled={busy || stale || readingQrImage}
-                      onChange={(event) =>
-                        setPin(event.target.value.replace(/\D/g, ""))
-                      }
-                    />}
-                    <div className="flex flex-wrap gap-2.5">
-                      <Button
-                        id={confirmId}
-                        type="submit"
-                        disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
-                      >
-                        {tx(
-                          busy
-                            ? "Verifying…"
-                            : model.action === "PICKUP_CODE"
-                              ? "Confirm pickup"
-                              : "Confirm delivery",
-                        )}
-                      </Button>
-                      {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
-                    </div>
-                    <p className={styles.status}>
-                      {tx(
-                        "A code is single use. For an expired or locked code, ask its owner for a replacement.",
-                      )}
-                    </p>
-                    {mission.claimStatus === "ASSIGNED" && <Button type="button" variant="outline" className="lg:hidden" disabled={busy || stale} onClick={() => void releaseAssignedMission()}>{tx("দায়িত্ব ছেড়ে দিন")}</Button>}
-                  </form>
-                </div>
-              </section>
-            )}
-            </div>
-            <div className={`${styles.summary} ${mobile.missionSummary}`}>
-              <div className={styles.summaryInfo}>
-                <span className={styles.reference}>
-                  {tx("Claim reference")} · {mission.claimId}
-                </span>
-                <h2>{mission.foodTitle}</h2>
-                <p>
-                  {mission.donorName} → {mission.ngoName}
-                </p>
-              </div>
-            </div>
+                  </div>
+                  <RescueProgress
+                    journey
+                    collapsibleSteps
+                    status={mission.claimStatus || "ASSIGNED"}
+                    routeStage={mission.currentStage}
+                    publishedAt={mission.publishedAt}
+                    reservedAt={mission.reservedAt}
+                    assignedAt={mission.assignedAt}
+                    pickedUpAt={mission.pickedUpAt}
+                    deliveredAt={mission.deliveredAt}
+                    distributedAt={mission.distributedAt}
+                    updatedAt={mission.updatedAt}
+                    cancellationReason={mission.cancellationReason}
+                    stale={stale}
+                  />
+                </>
+              }
+              map={
+                <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
+                  <RescueLocationMap
+                    pickup={mission.pickupCoordinates}
+                    delivery={mission.dropoffCoordinates}
+                    pickupLabel={pickupLabel}
+                    deliveryLabel={deliveryLabel}
+                  />
+                </RescueMapDisclosure>
+              }
+            />
             <div className={styles.grid}>
               <div className={styles.column}>
-                <RescueProgress
-                  scope="rider"
-                  collapsibleSteps
-                  status={mission.claimStatus || "ASSIGNED"}
-                  routeStage={mission.currentStage}
-                  assignedAt={mission.assignedAt}
-                  pickedUpAt={mission.pickedUpAt}
-                  deliveredAt={mission.deliveredAt}
-                  updatedAt={mission.updatedAt}
-                  stale={stale}
-                />
                 <div className={styles.contacts}>
                   <RescueContactCard
                     title="Pickup from donor"
@@ -529,18 +554,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                 </div>
               </section>
             </div>
-            <RescueMapDisclosure>
-              <RescueLocationMap
-                pickup={mission.pickupCoordinates}
-                delivery={mission.dropoffCoordinates}
-                pickupLabel={[mission.donorAddress, mission.donorArea]
-                  .filter(Boolean)
-                  .join(", ")}
-                deliveryLabel={[mission.ngoAddress, mission.ngoArea]
-                  .filter(Boolean)
-                  .join(", ")}
-              />
-            </RescueMapDisclosure>
             {mission.claimId && (
               <details className={styles.disclosure}>
                 <summary>

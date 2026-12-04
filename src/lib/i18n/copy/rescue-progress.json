@@ -1,4 +1,9 @@
 [
+  ["Food post", "খাবারের পোস্ট"],
+  ["NGO claim", "এনজিও ক্লেইম"],
+  ["Rider assignment", "রাইডারের দায়িত্ব গ্রহণ"],
+  ["Pickup verification", "খাবার সংগ্রহ যাচাই"],
+  ["Delivery verification", "খাবার পৌঁছানো যাচাই"],
   ["Rider", "রাইডার"],
   ["Food rescue journey", "খাবার পৌঁছানোর যাত্রা"],
   ["Rescue progress", "খাবার পৌঁছানোর অগ্রগতি"],

@@ -3,6 +3,32 @@
   gap: 20px;
   min-width: 0;
 }
+.journey {
+  display: grid;
+  grid-template-areas: "action" "progress" "map";
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+.journeyAction { grid-area: action; }
+.journeyProgress { grid-area: progress; }
+.journeyMap { grid-area: map; }
+.journeyAction,
+.journeyProgress,
+.journeyMap {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .journey {
+    grid-template-areas: "progress action" "progress map";
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+  }
+}
 .summary {
   display: flex;
   flex-wrap: wrap;
@@ -30,6 +56,49 @@
 .summaryInfo {
   flex: 1;
   min-width: 180px;
+}
+.rescueIdentity {
+  padding: 12px 16px;
+  gap: 12px;
+}
+.rescueIdentity .summaryPhoto {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+.rescueIdentity h2 {
+  font-size: clamp(16px, 2vw, 20px);
+}
+.rescueIdentity p {
+  margin-top: 2px;
+}
+.mapPreview {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 14px;
+  margin: 0;
+}
+.mapPreview > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.mapPreview svg {
+  color: var(--role-accent, var(--brand-700));
+}
+.mapPreview dt {
+  color: var(--muted-600);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mapPreview dd {
+  margin: 2px 0 0;
+  color: var(--ink-900);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 .summary h2 {
   font-family: var(--font-heading);
@@ -253,7 +322,8 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%);
   overflow: hidden;
 }
-.disclosure > summary {
+.disclosure > summary,
+.mapDetails > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -264,7 +334,8 @@
   font-size: 14px;
   cursor: pointer;
 }
-.disclosure > div {
+.disclosure > div,
+.mapDetails > div {
   padding: 0 20px 20px;
 }
 .release {
@@ -307,6 +378,26 @@
   }
 }
 @media (max-width: 1023px) {
+  .rescueHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .rescueHeader h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .rescueRefresh {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    gap: 0;
+  }
+  .rescueRefresh > span:last-child {
+    display: none;
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -328,6 +419,13 @@
   }
   .summary h2 {
     font-size: 19px;
+  }
+  .rescueIdentity {
+    padding: 11px 13px;
+    gap: 8px;
+  }
+  .rescueIdentity h2 {
+    font-size: 16px;
   }
   .next {
     padding: 17px;
@@ -361,7 +459,8 @@
   .panelBody {
     padding: 16px;
   }
-  .disclosure > summary {
+  .disclosure > summary,
+  .mapDetails > summary {
     padding: 13px 16px;
   }
   .contactActions a {

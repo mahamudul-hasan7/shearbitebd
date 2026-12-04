@@ -67,3 +67,81 @@
   .collapsible .steps { grid-template-columns: minmax(0, 1fr); }
   .collapsible .stepsToggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--role-border, var(--line)); border-radius: 10px; color: var(--role-ink, var(--ink-900)); font-size: 12px; font-weight: 600; margin-top: 12px; }
 }
+
+.journey {
+  padding: clamp(14px, 2.2vw, 24px);
+  color: var(--ink-900);
+}
+.journey .scene {
+  margin: 17px 0 12px;
+  padding: 18px 20px 0;
+}
+.journey .track {
+  height: 5px;
+  margin-bottom: 14px;
+}
+.journey .marker {
+  width: 34px;
+  height: 34px;
+  border-width: 3px;
+  border-radius: 12px;
+}
+.journey .sceneLabels {
+  gap: 6px;
+  margin-inline: -7px;
+  padding-bottom: 9px;
+  font-size: 11px;
+  color: var(--muted-600);
+}
+.journey .steps {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.journey .steps li {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+.journey .steps li p {
+  color: var(--ink-900);
+}
+.journey .steps li > div {
+  overflow-wrap: anywhere;
+}
+.journey .stepNote {
+  margin-top: 1px;
+  font-size: 11px;
+}
+.journey .stepNumber {
+  position: static;
+  margin-inline-start: auto;
+  color: var(--muted-600);
+  font-variant-numeric: tabular-nums;
+}
+.journey[data-state="active"] .eyebrow,
+.journey[data-state="active"] .badge {
+  color: var(--role-ink, var(--brand-800));
+}
+.journey[data-state="active"] .badge,
+.journey[data-state="active"] .steps li[data-current="true"] {
+  border-color: var(--role-border, var(--brand-200));
+  background: var(--role-soft, var(--brand-50));
+}
+.journey[data-state="active"] .marker,
+.journey[data-state="active"] .fill,
+.journey[data-state="active"] .reached,
+.journey[data-state="active"] .steps li[data-current="true"] .stepIcon {
+  background: var(--role-accent, var(--brand-700));
+}
+@media (max-width: 1023px) {
+  .journey.collapsible:not([data-expanded="true"]) .scene {
+    display: block;
+  }
+  .journey .summary h3 {
+    font-size: 19px;
+  }
+  .journey .summary {
+    margin-top: 9px;
+  }
+}

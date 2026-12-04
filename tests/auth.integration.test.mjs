@@ -1081,7 +1081,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     await donor.goto(`/donor/donations/${r.donation.id}/tracking`);
     await ngo.goto(`/ngo/claims/${r.claim.id}`);
     await rider.goto(`/volunteer/missions/mission-${r.claim.id}`);
-    await Promise.all([phase(donor, "rider"), phase(ngo, "rider"), phase(rider, "assigned")]);
+    await Promise.all([phase(donor, "rider"), phase(ngo, "rider"), phase(rider, "rider")]);
     for (const page of [donor, ngo, rider]) {
       await panel(page).getByRole("button", { name: uiName("Pause animation"), exact: true }).click();
       assert.equal(await panel(page).getAttribute("data-motion"), "paused");
@@ -1091,16 +1091,19 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     }
     // Use the real rider action. Other devices must update without reload.
     await rider.getByRole("button", { name: uiName("Start pickup trip"), exact: true }).click();
-    await phase(rider, "en_route_pickup");
+    await phase(rider, "rider");
+    await panel(rider).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor();
     await Promise.all([donor, ngo].map((page) => panel(page).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor({ timeout: 15_000 })));
     await rider.getByRole("button", { name: uiName("I have arrived at pickup"), exact: true }).click();
-    await phase(rider, "at_pickup");
+    await phase(rider, "rider");
+    await panel(rider).getByRole("heading", { name: uiName("At donor location"), exact: true }).waitFor();
     const pickupCode = await issue(r, "PICKUP");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(pickupCode);
     await rider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).click();
-    await Promise.all([phase(rider, "cargo_loaded"), phase(donor, "pickup"), phase(ngo, "pickup")]);
+    await Promise.all([phase(rider, "pickup"), phase(donor, "pickup"), phase(ngo, "pickup")]);
     await rider.getByRole("button", { name: uiName("Start delivery trip"), exact: true }).click();
-    await phase(rider, "en_route_dropoff");
+    await phase(rider, "pickup");
+    await panel(rider).getByRole("heading", { name: uiName("Travelling to NGO"), exact: true }).waitFor();
     await Promise.all([donor, ngo].map((page) => panel(page).getByRole("heading", { name: uiName("Travelling to NGO"), exact: true }).waitFor({ timeout: 15_000 })));
 
     // Losing updates must keep the last saved checkpoint, stop motion and recover.
@@ -1131,8 +1134,8 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const deliveryCode = await issue(r, "DELIVERY");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(deliveryCode);
     await rider.getByRole("button", { name: uiName("Confirm delivery"), exact: true }).click();
-    await Promise.all([phase(rider, "completed", "complete"), phase(donor, "delivery"), phase(ngo, "delivery")]);
-    assert.equal(await panel(rider).locator('li[data-done="true"]').count(), 6);
+    await Promise.all([phase(rider, "delivery"), phase(donor, "delivery"), phase(ngo, "delivery")]);
+    assert.equal(await panel(rider).locator('li[data-step="distributed"]').getAttribute("data-done"), "false");
     await panel(rider).screenshot({ path: `${artifacts}/rider-completed.png` });
     await saveReceipt(r);
     assert.equal((await distribute(r, await distributionInput(r))).status, 201);
@@ -1144,10 +1147,10 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const paused = await assignedRescue();
     const heldRider = await pageFor(paused.volunteer);
     await heldRider.goto("/volunteer/dashboard");
-    await phase(heldRider, "assigned");
+    await heldRider.getByTestId("rescue-stage-summary").getByText(uiName("Rider assigned"), { exact: true }).waitFor();
     assert.equal((await reportIncident(paused, paused.ngo)).status, 201);
     await heldRider.goto(`/volunteer/missions/mission-${paused.claim.id}`);
-    await phase(heldRider, "assigned", "paused");
+    await phase(heldRider, "rider", "paused");
     assert.equal(await panel(heldRider).getAttribute("data-motion"), "paused");
     assert.equal(await heldRider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).count(), 0);
     await panel(heldRider).screenshot({ path: `${artifacts}/rider-incident-paused.png` });
