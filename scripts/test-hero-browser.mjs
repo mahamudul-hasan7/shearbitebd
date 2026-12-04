@@ -19,17 +19,21 @@ const browser = await chromium.launch({
 try {
   const layouts = [[320, 568, "bn"], [320, 568, "en"], [390, 844, "en"], [768, 1024, "bn"], [1440, 900, "bn"], [1920, 1080, "en"], [3840, 2160, "bn"]];
   for (const [width, height, language] of layouts) {
-    const context = await browser.newContext({ baseURL, viewport: { width, height } });
+    const testRotation = (width === 320 && language === "bn") || width === 1440;
+    const reducedMotion = width === 1920;
+    const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
     await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    if (testRotation || reducedMotion) await page.clock.install();
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForFunction(lang => document.documentElement.lang === lang, language);
 
     const hero = page.locator(width < 1024 ? "#mobile-home" : "#hero");
     const media = hero.getByTestId("hero-story-media");
     const image = media.locator("img[data-active]");
+    assert.equal(await hero.getByRole("button", { name: /slideshow|ছবি বদলানো/i }).count(), 0);
     assert.equal(await hero.getByRole("link", { name: uiLabel("AI image credits", language), exact: true }).count(), 0);
     assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language));
     await image.evaluate(img => img.decode());
@@ -81,15 +85,7 @@ try {
       await videoTab.close();
     }
 
-    if ((width === 320 && language === "bn") || width === 1440) {
-      await page.clock.install();
-      const pause = hero.getByRole("button", { name: uiLabel("Pause slideshow", language), exact: true });
-      const play = hero.getByRole("button", { name: uiLabel("Play slideshow", language), exact: true });
-      await pause.click();
-      await page.clock.fastForward(8000);
-      assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language), "Pause keeps the current image");
-      await play.click();
-
+    if (testRotation) {
       const nextPhotos = width === 1440 ? [...galleryPhotos, leadPhoto] : galleryPhotos.slice(0, 1);
       for (const photo of nextPhotos) {
         await page.clock.fastForward(7000);
@@ -97,12 +93,10 @@ try {
         await image.evaluate(img => img.decode());
         assert.ok(await media.locator("img").count() <= 2, "Only the current and transition images are mounted");
       }
-
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await pause.waitFor({ state: "hidden" });
-      const reducedMotionPhoto = await image.getAttribute("alt");
+    }
+    if (reducedMotion) {
       await page.clock.fastForward(8000);
-      assert.equal(await image.getAttribute("alt"), reducedMotionPhoto, "Reduced motion stops autoplay");
+      assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language), "Reduced motion stops autoplay");
     }
 
     const gallery = page.getByTestId("rescue-photo-strip").filter({ visible: true });

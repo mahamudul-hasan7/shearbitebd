@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { cn } from "@/lib/utils";
@@ -25,21 +24,19 @@ export function HeroStoryMedia({
 }) {
   const tx = useUiText();
   const backdrop = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [autoplayAllowed, setAutoplayAllowed] = useState(false);
+  const [rotating, setRotating] = useState(false);
   const [{ active, previous, pending }, setSlide] = useState<{
     active: number;
     previous: number | null;
     pending: number | null;
   }>({ active: 0, previous: null, pending: null });
-  const rotating = autoplayAllowed && !paused;
 
   useEffect(() => {
     const element = backdrop.current;
     if (!element) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let inView = false;
-    const update = () => setAutoplayAllowed(inView && !motion.matches && !document.hidden);
+    const update = () => setRotating(inView && !motion.matches && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       update();
@@ -64,49 +61,35 @@ export function HeroStoryMedia({
   }, [active, pending, rotating]);
 
   const layers = [previous, active, rotating ? pending : null].filter(index => index !== null);
-  const ControlIcon = paused ? Play : Pause;
   return (
-    <>
-      <div ref={backdrop} className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} data-testid={backdropTestId}>
-        <div className="absolute inset-0" data-testid="hero-story-media">
-          {layers.map(index => {
-            const photo = photographs[index];
-            return (
-              <Image
-                key={photo.src}
-                src={photo.src}
-                alt={index === active ? tx(photo.alt) : ""}
-                data-active={index === active ? "true" : undefined}
-                fill
-                preload={index === 0}
-                loading={index === 0 ? undefined : "eager"}
-                sizes="(max-width: 639px) 640px, (min-width: 1600px) 1600px, 100vw"
-                draggable={false}
-                className={cn("object-cover", imageClassName, index === pending && "opacity-0", index === active && previous !== null && layout.heroPhotoFade)}
-                style={index === 0 ? undefined : { objectPosition: photo.position }}
-                onLoad={index === pending ? () => {
-                  setSlide(current => current.pending === index
-                    ? { active: index, previous: current.active, pending: null }
-                    : current);
-                } : undefined}
-              />
-            );
-          })}
-        </div>
-        {children}
+    <div ref={backdrop} className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} data-testid={backdropTestId}>
+      <div className="absolute inset-0" data-testid="hero-story-media">
+        {layers.map(index => {
+          const photo = photographs[index];
+          return (
+            <Image
+              key={photo.src}
+              src={photo.src}
+              alt={index === active ? tx(photo.alt) : ""}
+              data-active={index === active ? "true" : undefined}
+              fill
+              preload={index === 0}
+              loading={index === 0 ? undefined : "eager"}
+              sizes="(max-width: 639px) 640px, (min-width: 1600px) 1600px, 100vw"
+              draggable={false}
+              className={cn("object-cover", imageClassName, index === pending && "opacity-0", index === active && previous !== null && layout.heroPhotoFade)}
+              style={index === 0 ? undefined : { objectPosition: photo.position }}
+              onLoad={index === pending ? () => {
+                setSlide(current => current.pending === index
+                  ? { active: index, previous: current.active, pending: null }
+                  : current);
+              } : undefined}
+            />
+          );
+        })}
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          setPaused(!paused);
-          if (!paused) setSlide(current => ({ ...current, pending: null }));
-        }}
-        aria-label={tx(paused ? "Play slideshow" : "Pause slideshow")}
-        className="absolute right-4 top-4 z-30 grid size-11 cursor-pointer place-items-center rounded-full border border-white/30 bg-[#063d30]/85 text-white shadow-sm hover:bg-[#063d30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:hidden sm:right-6 sm:top-6"
-      >
-        <ControlIcon size={16} aria-hidden="true" />
-      </button>
-    </>
+      {children}
+    </div>
   );
 }
 
