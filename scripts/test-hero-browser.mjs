@@ -28,18 +28,13 @@ try {
     await page.waitForFunction(lang => document.documentElement.lang === lang, language);
 
     const hero = page.locator(width < 1024 ? "#mobile-home" : "#hero");
-    const image = hero.getByTestId("hero-story-media").getByRole("img");
-    assert.equal(await hero.getByTestId("hero-story-controls").count(), 0);
+    const media = hero.getByTestId("hero-story-media");
+    const image = media.locator("img[data-active]");
     assert.equal(await hero.getByRole("link", { name: uiLabel("AI image credits", language), exact: true }).count(), 0);
     assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language));
     await image.evaluate(img => img.decode());
     assert.equal(await image.getAttribute("loading"), null, "Lead image is not lazy loaded");
     assert.equal(await page.locator("video").count(), 0);
-    const src = await image.getAttribute("src");
-    await page.clock.install();
-    await page.clock.fastForward(18_000);
-    assert.equal(await hero.getByTestId("hero-story-media").locator("img").count(), 1);
-    assert.equal(await image.getAttribute("src"), src, "The hero stays on the same photo");
 
     const heroBounds = await hero.boundingBox();
     const imageBounds = await image.boundingBox();
@@ -84,6 +79,30 @@ try {
       await videoTab.waitForURL(demoUrl);
       assert.equal(page.url(), new URL("/", baseURL).href);
       await videoTab.close();
+    }
+
+    if ((width === 320 && language === "bn") || width === 1440) {
+      await page.clock.install();
+      const pause = hero.getByRole("button", { name: uiLabel("Pause slideshow", language), exact: true });
+      const play = hero.getByRole("button", { name: uiLabel("Play slideshow", language), exact: true });
+      await pause.click();
+      await page.clock.fastForward(8000);
+      assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language), "Pause keeps the current image");
+      await play.click();
+
+      const nextPhotos = width === 1440 ? [...galleryPhotos, leadPhoto] : galleryPhotos.slice(0, 1);
+      for (const photo of nextPhotos) {
+        await page.clock.fastForward(7000);
+        await media.getByRole("img", { name: uiLabel(photo.alt, language), exact: true }).waitFor();
+        await image.evaluate(img => img.decode());
+        assert.ok(await media.locator("img").count() <= 2, "Only the current and transition images are mounted");
+      }
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await pause.waitFor({ state: "hidden" });
+      const reducedMotionPhoto = await image.getAttribute("alt");
+      await page.clock.fastForward(8000);
+      assert.equal(await image.getAttribute("alt"), reducedMotionPhoto, "Reduced motion stops autoplay");
     }
 
     const gallery = page.getByTestId("rescue-photo-strip").filter({ visible: true });

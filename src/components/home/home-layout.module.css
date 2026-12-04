@@ -28,6 +28,17 @@
   margin-inline: auto;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .heroPhotoFade {
+    animation: hero-photo-fade 550ms ease-out both;
+  }
+}
+
+@keyframes hero-photo-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Keep centred reading blocks readable inside the same outer page grid. */
 .reading {
   width: 100%;
