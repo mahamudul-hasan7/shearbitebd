@@ -705,7 +705,7 @@ export function HomeView() {
       {/* 3. Architectural Editorial Showcase: How Rescue Works */}
       <section
         id="how-it-works"
-        className="border-b border-emerald-100/70 bg-[radial-gradient(680px_380px_at_12%_10%,rgba(16,185,129,0.09),transparent_68%),radial-gradient(560px_340px_at_88%_18%,rgba(13,148,136,0.08),transparent_68%),linear-gradient(180deg,#f2faf6_0%,#f7fbf9_100%)] pt-14 pb-16 sm:pt-16 sm:pb-20"
+        className="scroll-mt-20 border-b border-emerald-100/70 bg-[radial-gradient(680px_380px_at_12%_10%,rgba(16,185,129,0.09),transparent_68%),radial-gradient(560px_340px_at_88%_18%,rgba(13,148,136,0.08),transparent_68%),linear-gradient(180deg,#f2faf6_0%,#f7fbf9_100%)] pt-14 pb-16 sm:pt-16 sm:pb-20"
       >
         <div className={layout.container} data-home-container="section">
           <div className="mx-auto max-w-3xl text-center">
