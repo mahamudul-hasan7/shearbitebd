@@ -1,4 +1,5 @@
 "use client";
+import { MobileNotificationSlot } from "./real-notification-toast";
 import { RoleBadge } from "@/components/portal/role-badge";
 import theme from "@/components/portal/portal-theme.module.css";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -283,6 +284,7 @@ export function AppHeader({
         </div>
       </div>
       <div className={theme.mobileIdentity}>
+        <MobileNotificationSlot />
         <RoleBadge role={role} />
         <span>{session?.displayName || profileName || tx("My account")}</span>
       </div>

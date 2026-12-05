@@ -6,7 +6,7 @@ import { englishBrowserContext, uiLabel, uiName } from "./ui-labels.mjs";
 export async function runNotificationBrowserChecks({ prisma, base, login }) {
   const artifacts = ".local-postgres/notification-ui";
   await mkdir(artifacts,{recursive:true});
-  const browser = await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
+  const browser = await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH,channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
   const results=[];
   try {
     for(const role of ["DONOR","NGO","VOLUNTEER"]) {
@@ -68,6 +68,13 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
           await toast.getByRole("heading",{name:fresh.title,exact:true}).waitFor();
           const toastBox=await toast.boundingBox();assert.ok(toastBox.x>=0&&toastBox.y>=64&&toastBox.x+toastBox.width<=width+1);
           await toast.screenshot({path:`${artifacts}/toast-${width}.png`});
+          await page.setViewportSize({width:1280,height:900});
+          await page.waitForFunction(() => {
+            const notice = document.querySelector('aside[aria-label="New notification"]');
+            return notice && !notice.closest("header") && getComputedStyle(notice).position === "fixed";
+          });
+          await page.setViewportSize({width,height});
+          await page.getByRole("banner").getByRole("heading",{name:fresh.title,exact:true}).waitFor();
           await toast.getByRole("button",{name:uiName("Close notification"),exact:true}).click();await toast.waitFor({state:"hidden"});
           await page.emulateMedia({reducedMotion:"reduce"});await trigger.click();
           assert.equal(await page.getByRole("dialog",{name:uiName("Notifications"),exact:true}).evaluate(e=>e.getAnimations({subtree:true}).length),0);
