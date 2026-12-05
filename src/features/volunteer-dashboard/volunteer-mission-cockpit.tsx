@@ -392,40 +392,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       </div>
                       <div className={styles.panelBody}>
                         <form className={styles.codeForm} onSubmit={verify}>
-                          <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                              disabled={busy || stale || readingQrImage}
-                              leftIcon={<QrCode className="size-4" aria-hidden="true" />}
-                              onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
-                            >
-                              {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                              disabled={busy || stale || readingQrImage}
-                              leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
-                              onClick={() => qrImageInput.current?.click()}
-                            >
-                              {tx("Choose QR image")}
-                            </Button>
-                            <input
-                              ref={qrImageInput}
-                              type="file"
-                              hidden
-                              tabIndex={-1}
-                              accept={handoverQrImageTypes}
-                              data-testid="mission-qr-image"
-                              onChange={event => void chooseQrImage(event)}
-                            />
-                          </div>
-                          {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
-                          {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
-                          {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
                           {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
                             <p className="font-semibold">{tx("QR ready to verify")}</p>
                             <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
@@ -460,6 +426,40 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             </Button>
                             {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
                           </div>
+                          <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                              disabled={busy || stale || readingQrImage}
+                              leftIcon={<QrCode className="size-4" aria-hidden="true" />}
+                              onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
+                            >
+                              {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                              disabled={busy || stale || readingQrImage}
+                              leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
+                              onClick={() => qrImageInput.current?.click()}
+                            >
+                              {tx("Choose QR image")}
+                            </Button>
+                            <input
+                              ref={qrImageInput}
+                              type="file"
+                              hidden
+                              tabIndex={-1}
+                              accept={handoverQrImageTypes}
+                              data-testid="mission-qr-image"
+                              onChange={event => void chooseQrImage(event)}
+                            />
+                          </div>
+                          {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
+                          {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
+                          {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
                           <p className={styles.status}>
                             {tx(
                               "A code is single use. For an expired or locked code, ask its owner for a replacement.",
