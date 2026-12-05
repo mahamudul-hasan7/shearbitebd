@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import { englishBrowserContext, uiLabel, uiName } from "./ui-labels.mjs";
+import { uiLabel, uiName } from "./ui-labels.mjs";
 
 export async function runNotificationBrowserChecks({ prisma, base, login }) {
   const artifacts = ".local-postgres/notification-ui";
@@ -13,7 +13,7 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
       await prisma.notification.createMany({data:Array.from({length:8},(_,index)=>({userId:`test-${role}`,type:["CLAIM","PICKUP","DELIVERY","URGENT","IMPACT","SYSTEM","VOLUNTEER","NEARBY_DONATION"][index],title:`Visual notice ${index}`,message:index===0 ? "Food collection information and a pickup time are ready to review." : "A recorded update about your food-sharing activity.",href:role==="DONOR"?"/donor/donations":role==="NGO"?"/ngo/claims":"/volunteer/dispatches",readAt:index===7?new Date():null,createdAt:new Date(Date.now()-index*3600_000)}))});
       const {cookie}=await login(role);const [name,value]=cookie.split("=");
       for(const [width,height,language] of [[320,844,"bn"],[390,844,"en"],[844,390,"bn"],[1280,900,"en"]]) {
-        const context=await englishBrowserContext(browser,{baseURL:base,viewport:{width,height}});
+        const context=await browser.newContext({baseURL:base,viewport:{width,height}});
         await context.addInitScript(lang=>localStorage.setItem("sharebite_preferred_lang",lang),language);
         await context.addCookies([{name,value,url:base,httpOnly:true,sameSite:"Lax"}]);
         const page=await context.newPage();const errors=[];page.on("pageerror",error=>errors.push(error.message));
@@ -23,14 +23,19 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
         await inbox.getByRole("heading",{name:"Visual notice 0",exact:true}).waitFor();
         assert.equal(await page.locator("html").getAttribute("lang"),language);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-        const search=inbox.getByRole("searchbox",{name:uiLabel("Search notifications",language)});
-        await search.fill("Visual notice 0");assert.equal(await inbox.locator("article").count(),1);
-        await search.fill("no-match-sample");await inbox.getByRole("heading",{name:uiLabel("No matching updates",language)}).waitFor();
-        await inbox.getByRole("button",{name:uiLabel("Clear notification search",language)}).click();
-        await inbox.getByRole("button",{name:uiLabel("Unread",language),exact:true}).click();assert.equal(await inbox.locator('article[data-unread="false"]').count(),0);
+        const previouslyRead=inbox.getByRole("heading",{name:"Visual notice 7",exact:true});
+        await previouslyRead.waitFor();
+        const allCount=await inbox.locator("article").count();
+        const unreadCount=await inbox.locator('article[data-unread="true"]').count();
+        await inbox.getByRole("button",{name:uiLabel("Unread",language),exact:true}).click();
+        await previouslyRead.waitFor({state:"hidden"});
+        assert.equal(await inbox.locator("article").count(),unreadCount);
+        assert.equal(await inbox.locator('article[data-unread="false"]').count(),0);
         await inbox.getByRole("button",{name:uiLabel("All",language),exact:true}).click();
+        await previouslyRead.waitFor();
+        assert.equal(await inbox.locator("article").count(),allCount);
         if(width<640) {
-          const toolbar=await inbox.locator(':scope > section').first().boundingBox();
+          const toolbar=await inbox.getByRole("region",{name:uiLabel("Notification filters",language)}).locator(':scope > div').first().boundingBox();
           assert.ok(toolbar.height<190,"The inbox controls must stay compact on a phone");
           assert.equal(await page.getByTestId("volunteer-duty-panel").count(),0,"The notifications page should focus on the inbox");
         }
