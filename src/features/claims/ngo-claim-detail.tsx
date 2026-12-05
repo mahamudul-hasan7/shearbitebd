@@ -1,4 +1,5 @@
 "use client";
+import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
@@ -114,6 +115,9 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                 <h2>{details.donation.title}<DemoBadge show={details.donation.isDemo} /></h2>
                 <p>{details.donorOrganization}</p>
               </div>
+              {session && (
+                <MissionChat key={`${session.id}:${claim.id}`} userId={session.id} claimId={claim.id} title={details.donation.title} />
+              )}
             </div>
             <RescueJourneyLayout
               action={

@@ -1,0 +1,28 @@
+.trigger, .head button, .composer button, .earlier {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  border-radius: 12px; cursor: pointer;
+}
+.trigger { gap: 7px; padding: 0 12px; color: var(--role-ink, #075b46); background: var(--surface, white); border: 1px solid var(--role-border, #b7dacf); font-size: .875rem; font-weight: 650; }
+.badge { padding: 0 6px; background: #09654e; color: white; border-radius: 12px; }
+.dialog { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(100vw, 26rem); max-width: none; padding: 0; border: 0; background: #f7fbf9; color: #182e28; box-shadow: -8px 0 32px #20372b26; }
+.dialog::backdrop { background: rgb(17 37 31 / 10%); backdrop-filter: none; }
+.shell { display: flex; flex-direction: column; height: 100%; }
+.head, .composer { background: white; display: flex; gap: 10px; align-items: center; padding: 12px 16px; }
+.head { justify-content: space-between; border-bottom: 1px solid #dae8e0; padding-top: max(12px, env(safe-area-inset-top)); }
+.head h2 { font-size: 1.12rem; font-weight: 700; }
+.head p, .byline, .messages time { color: #54665e; font-size: .8rem; overflow-wrap: anywhere; }
+.head button, .composer button { width: 44px; flex: none; }
+.messages { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; padding: 16px; overflow-anchor: none; }
+.messages ol { display: grid; gap: 14px; list-style: none; padding: 0; }
+.messages li { max-width: 88%; justify-self: start; }
+.messages li[data-own="true"] { justify-self: end; }
+.messages .bubble { font-size: 1rem; line-height: 1.5; color: #182e28; width: fit-content; padding: 8px 12px; margin: 3px 0; background: white; border: 1px solid #d8e5de; border-radius: 4px 14px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.messages li[data-own="true"] .bubble { margin-left: auto; background: #d6f4e7; border-radius: 14px 4px 14px 14px; }
+.empty { margin: 20px auto; text-align: center; color: #54665e; }
+.earlier { width: 100%; color: #11644d; }
+.composer { border-top: 1px solid #dbe8df; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.composer input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid #bfcec4; padding: 0 12px; border-radius: 12px; font-size: 1rem; }
+.composer button { color: white; background: #11644d; }
+.composer button:disabled { opacity: .5; }
+.feedback { margin: 0; padding: 6px 16px; font-size: .875rem; }
+@media(max-width: 639px) { .dialog { width: 100vw; } }

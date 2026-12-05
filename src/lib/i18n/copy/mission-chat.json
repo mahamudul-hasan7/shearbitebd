@@ -1,0 +1,14 @@
+[
+  ["Messages", "মেসেজ"],
+  ["{0} unread messages", "{0}টি অপঠিত মেসেজ"],
+  ["Mission chat", "মিশনের কথোপকথন"],
+  ["Mission messages", "মিশনের মেসেজ"],
+  ["Close chat", "চ্যাট বন্ধ করুন"],
+  ["Earlier messages", "আগের মেসেজ দেখুন"],
+  ["Loading messages…", "মেসেজ লোড হচ্ছে…"],
+  ["Coordinate pickup or delivery with the people on this mission.", "এই মিশনের খাবার সংগ্রহ বা পৌঁছে দেওয়া নিয়ে এখানে কথা বলুন।"],
+  ["Write a message", "মেসেজ লিখুন"],
+  ["Send message", "মেসেজ পাঠান"],
+  ["Chat could not update. Reconnecting…", "মেসেজ আপডেট হয়নি। আবার সংযোগ করা হচ্ছে…"],
+  ["Message could not be sent. Try sending again.", "মেসেজ পাঠানো যায়নি। আবার পাঠান।"]
+]

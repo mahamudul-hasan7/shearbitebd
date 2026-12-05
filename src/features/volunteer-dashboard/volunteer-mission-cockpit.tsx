@@ -1,4 +1,5 @@
 "use client";
+import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
 import { canScanHandoverQr, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
 import { DemoBadge } from "@/components/ui/demo-badge";
@@ -484,6 +485,9 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         {mission.donorName} → {mission.ngoName}
                       </p>
                     </div>
+                    {mission.claimId && session && (
+                      <MissionChat key={`${session.id}:${mission.claimId}`} userId={session.id} claimId={mission.claimId} title={mission.foodTitle} />
+                    )}
                   </div>
                   <RescueProgress
                     journey
