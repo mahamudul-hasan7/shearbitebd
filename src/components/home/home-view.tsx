@@ -4,6 +4,7 @@ import mobile from "./home-mobile.module.css";
 import layout from "./home-layout.module.css";
 import responsive from "./home-responsive.module.css";
 import { DesktopHero } from "./desktop-hero";
+import { HowItWorksVideo } from "./how-it-works-video";
 import { MobileHomeView } from "./mobile-home-view";
 import { HeroPhotoCredits, RescuePhotoStrip } from "./hero-story";
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -331,6 +332,7 @@ export function HomeView() {
   const primaryHref = session ? getRoleLandingRoute(session.role) : ROUTES.auth.roleSelection;
   const { language: lang, setLanguage: setLang } = useLanguage();
   const [activeNav, setActiveNav] = useState<string>("hero");
+  const [videoTrigger, setVideoTrigger] = useState<HTMLButtonElement | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -474,7 +476,10 @@ export function HomeView() {
   };
 
   return (
-    <><MobileHomeView /><div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop, layout.page)}>
+    <>
+      {videoTrigger && <HowItWorksVideo trigger={videoTrigger} onClose={() => setVideoTrigger(null)} />}
+      <MobileHomeView onOpenVideo={setVideoTrigger} />
+      <div className={cn("min-h-screen bg-[#f6fbf8] text-ink-900 selection:bg-emerald-100 selection:text-emerald-900 antialiased", mobile.page, responsive.desktop, layout.page)}>
       {/* 1. Clean Airy Sticky Navbar */}
       <header
         data-scrolled={isScrolled}
@@ -697,6 +702,7 @@ export function HomeView() {
       {/* 2. Hero Section with Background Image & Intact Right Column */}
       {/* 2. Clean Light-Emerald Sunlit Hero Section */}
       <DesktopHero
+        onOpenVideo={setVideoTrigger}
         language={lang}
         isLoggedIn={Boolean(session)}
         dashboardHref={primaryHref}
