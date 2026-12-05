@@ -86,7 +86,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
         )}
         {data && donation && (
           <>
-            <div className={`${styles.summary} ${styles.rescueIdentity}`}>
+            <div className={styles.rescueIdentity}>
               <div className={styles.summaryInfo}>
                 <span className={styles.reference}>
                   {tx("Donation reference")} · {donation.id}

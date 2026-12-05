@@ -29,11 +29,11 @@
     gap: 20px;
   }
 }
-.summary {
+.rescueIdentity {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 .summaryPhoto {
   position: relative;
@@ -48,19 +48,10 @@
   flex: 1;
   min-width: 180px;
 }
-.rescueIdentity {
-  gap: 12px;
-}
 .rescueIdentity .summaryPhoto {
   width: 52px;
   height: 52px;
   border-radius: 12px;
-}
-.rescueIdentity h2 {
-  font-size: clamp(16px, 2vw, 20px);
-}
-.rescueIdentity p {
-  margin-top: 2px;
 }
 .mapPreview {
   display: grid;
@@ -90,18 +81,18 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.summary h2 {
+.rescueIdentity h2 {
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: clamp(16px, 2vw, 20px);
   font-weight: 700;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.summary p {
+.rescueIdentity p {
   color: var(--muted-600);
   font-size: 12px;
   line-height: 1.8;
-  margin-top: 5px;
+  margin-top: 2px;
   overflow-wrap: anywhere;
 }
 .reference {
@@ -396,18 +387,12 @@
   .workspace {
     gap: 16px;
   }
-  .summary {
-    gap: 12px;
-  }
   .summaryPhoto {
     width: 66px;
     height: 66px;
   }
   .summaryInfo {
     min-width: 140px;
-  }
-  .summary h2 {
-    font-size: 19px;
   }
   .rescueIdentity {
     gap: 8px;

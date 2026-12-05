@@ -98,7 +98,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
         )}
         {details && claim && (
           <>
-            <div className={`${styles.summary} ${styles.rescueIdentity}`}>
+            <div className={styles.rescueIdentity}>
               <div className={styles.summaryPhoto}>
                 <DonationPhoto
                   donation={details.donation}

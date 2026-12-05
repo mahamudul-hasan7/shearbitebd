@@ -462,7 +462,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               }
               progress={
                 <>
-                  <div className={`${styles.summary} ${styles.rescueIdentity} ${mobile.missionSummary}`}>
+                  <div className={`${styles.rescueIdentity} ${mobile.missionSummary}`}>
                     <div className={styles.summaryInfo}>
                       <span className={styles.reference}>
                         {tx("Claim reference")} · {mission.claimId}
