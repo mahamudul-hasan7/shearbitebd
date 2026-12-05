@@ -292,52 +292,54 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
           <>
             <RescueJourneyLayout
               action={
-                <div ref={task} className={mobile.task} data-testid="rider-current-task" data-code={Boolean(active && codeAction)}>
-                  <RescueNextAction model={model} stale={stale}>
-                    {active && stageAction && (
-                      <Button
-                        disabled={busy || stale}
-                        onClick={() => void progress(stageAction)}
-                      >
-                        {tx(ACTIONS[stageAction])}
-                      </Button>
-                    )}
-                    {active && mission.claimStatus === "ASSIGNED" && (
-                      <Button
-                        variant="outline"
-                        disabled={busy || stale}
-                        onClick={() => void releaseAssignedMission()}
-                      >
-                        {tx("দায়িত্ব ছেড়ে দিন")}
-                      </Button>
-                    )}
-                    {active && target && (
-                      <a
-                        className={styles.jump}
-                        href={routeHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Navigation size={16} />
-                        {routeLabel}
-                      </a>
-                    )}
-                    {model.action === "REPORT_ISSUE" && (
-                      <ButtonLink
-                        href={ROUTES.volunteer.reportIssue(mission.id)}
-                        variant="danger"
-                      >
-                        {tx("Report an issue / history")}
-                      </ButtonLink>
-                    )}
-                    {["DELIVERED", "DISTRIBUTED"].includes(
-                      mission.claimStatus || "",
-                    ) && (
-                      <ButtonLink href={ROUTES.volunteer.history} variant="outline">
-                        {tx("View mission history")}
-                      </ButtonLink>
-                    )}
-                  </RescueNextAction>
+                <div ref={task} className={mobile.task} data-testid="rider-current-task">
+                  {!(active && codeAction) && (
+                    <RescueNextAction model={model} stale={stale}>
+                      {active && stageAction && (
+                        <Button
+                          disabled={busy || stale}
+                          onClick={() => void progress(stageAction)}
+                        >
+                          {tx(ACTIONS[stageAction])}
+                        </Button>
+                      )}
+                      {active && mission.claimStatus === "ASSIGNED" && (
+                        <Button
+                          variant="outline"
+                          disabled={busy || stale}
+                          onClick={() => void releaseAssignedMission()}
+                        >
+                          {tx("দায়িত্ব ছেড়ে দিন")}
+                        </Button>
+                      )}
+                      {active && target && (
+                        <a
+                          className={styles.jump}
+                          href={routeHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Navigation size={16} />
+                          {routeLabel}
+                        </a>
+                      )}
+                      {model.action === "REPORT_ISSUE" && (
+                        <ButtonLink
+                          href={ROUTES.volunteer.reportIssue(mission.id)}
+                          variant="danger"
+                        >
+                          {tx("Report an issue / history")}
+                        </ButtonLink>
+                      )}
+                      {["DELIVERED", "DISTRIBUTED"].includes(
+                        mission.claimStatus || "",
+                      ) && (
+                        <ButtonLink href={ROUTES.volunteer.history} variant="outline">
+                          {tx("View mission history")}
+                        </ButtonLink>
+                      )}
+                    </RescueNextAction>
+                  )}
                   {notice && (
                     <p
                       role={notice.success ? "status" : "alert"}
@@ -451,7 +453,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                               "A code is single use. For an expired or locked code, ask its owner for a replacement.",
                             )}
                           </p>
-                          {mission.claimStatus === "ASSIGNED" && <Button type="button" variant="outline" className="lg:hidden" disabled={busy || stale} onClick={() => void releaseAssignedMission()}>{tx("দায়িত্ব ছেড়ে দিন")}</Button>}
+                          {mission.claimStatus === "ASSIGNED" && <Button type="button" variant="outline" disabled={busy || stale} onClick={() => void releaseAssignedMission()}>{tx("দায়িত্ব ছেড়ে দিন")}</Button>}
                         </form>
                       </div>
                     </section>
@@ -460,7 +462,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               }
               progress={
                 <>
-                  <div className={`${styles.summary} ${styles.rescueIdentity} ${mobile.missionSummary}`}>
+                  <div className={`${styles.rescueIdentity} ${mobile.missionSummary}`}>
                     <div className={styles.summaryInfo}>
                       <span className={styles.reference}>
                         {tx("Claim reference")} · {mission.claimId}

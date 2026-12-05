@@ -91,7 +91,8 @@ export async function runCoordinationBrowserChecks({
       assert.equal(await action.getAttribute("href"), paths[role]);
       await action.click();
       await page.waitForURL(base + paths[role]);
-      await page.getByTestId("rescue-next-action").waitFor();
+      await page.getByTestId(role === "donor" ? "handover-owner" : "rescue-next-action").waitFor();
+      if (role === "donor") assert.equal(await page.getByTestId("rescue-next-action").count(), 0);
       assert.equal(await page.getByTestId("location-map").count(), 0, "Closed rescue maps must not mount or request tiles");
       if (process.env.RUN_LAN_BROWSER === "1") {
         await page.route("https://tile.openstreetmap.org/**", route => route.abort());
@@ -140,7 +141,7 @@ export async function runCoordinationBrowserChecks({
             "rider",
           );
           const journey = page.getByTestId("rescue-journey-layout");
-          const actionBox = await journey.getByTestId("rescue-next-action").boundingBox();
+          const actionBox = await journey.getByTestId(role === "donor" ? "handover-owner" : "rescue-next-action").boundingBox();
           const progress = journey.getByTestId("rescue-progress");
           const progressBox = await progress.boundingBox();
           const mapBox = await journey.getByTestId("rescue-journey-map").boundingBox();
@@ -184,6 +185,8 @@ export async function runCoordinationBrowserChecks({
         exact: true,
       })
       .waitFor();
+    await rider.getByTestId("mission-handover").waitFor();
+    assert.equal(await rider.getByTestId("rescue-next-action").count(), 0, "The verification form is the rider’s only next action");
     let issues = 0;
     donor.on("request", (req) => {
       if (req.url() === base + "/api/handovers" && req.method() === "POST")
@@ -243,6 +246,8 @@ export async function runCoordinationBrowserChecks({
       });
     await phase(rider, "pickup");
     await Promise.all([phase(donor, "pickup"), phase(ngo, "pickup")]);
+    await ngo.getByTestId("handover-owner").waitFor();
+    assert.equal(await ngo.getByTestId("rescue-next-action").count(), 0, "Delivery code generation appears directly in the NGO action area");
     assert.equal(verifies, 1);
     assert.equal(await input.count(), 0);
     await rider
