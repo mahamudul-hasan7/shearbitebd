@@ -66,9 +66,10 @@ export function rescueNextStep({
   if (status === "DELIVERED") {
     if (role !== "ngo")
       return {
-        title: "Delivery verified",
-        description:
-          "The handover is complete. The NGO records receipt and distribution next; delivery alone does not count as meals served.",
+        title: "The NGO has received the food",
+        description: role === "donor"
+          ? "Once the NGO records distribution, you can see the results and any photos here."
+          : "Your delivery is complete. The NGO will record receipt and distribution.",
         tone: "success",
         action: undefined,
       };
@@ -81,7 +82,7 @@ export function rescueNextStep({
           action: "DISTRIBUTION",
         }
       : {
-          title: "Check the delivery",
+          title: "Confirm the quantity and condition of the food",
           description:
             "Record the received quantity and condition before recording distribution.",
           tone: "active",

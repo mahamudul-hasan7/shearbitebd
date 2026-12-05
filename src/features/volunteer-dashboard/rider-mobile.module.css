@@ -26,9 +26,27 @@
 .warning { font-size: 12px; font-weight: 600; color: var(--role-ink); }
 .task { display: grid; gap: 12px; scroll-margin-top: 120px; }
 .task > section { scroll-margin-top: 120px; }
-.codeHeader { position: relative; }
-.codeHeader h2, .codeHeader > div > p:first-child { padding-right: 56px; }
-.codeRoute { position: absolute; top: 18px; right: 20px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--role-border, var(--brand-200)); border-radius: 12px; background: var(--surface); color: var(--role-ink, var(--brand-800)); }
+.codeHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+.handoverTools {
+  display: flex;
+  flex-wrap: wrap;
+}
+.handoverTools a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--role-ink, var(--brand-800));
+}
+.handoverTools a:is(:hover, :focus-visible) {
+  background: var(--role-soft, var(--brand-50));
+}
 @media (max-width: 1023px) {
   .header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 12px; margin-bottom: 16px; }
   .header h1 { margin: 0; font-size: 20px; }

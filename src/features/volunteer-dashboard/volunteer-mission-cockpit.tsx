@@ -9,7 +9,7 @@ import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ImageUp, Navigation, QrCode } from "lucide-react";
+import { ChevronDown, ImageUp, Navigation, Phone, QrCode } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -165,6 +165,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       ? mission.dropoffCoordinates
       : mission.pickupCoordinates);
   const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
+  const handoverPhone = handoverKind === "PICKUP" ? mission?.donorPhone : mission?.ngoPhone;
+  const callLabel = tx(handoverKind === "PICKUP" ? "Call the donor" : "Call the receiving NGO");
   const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
@@ -361,22 +363,31 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           <h2>
                             {tx(
                               model.action === "PICKUP_CODE"
-                                ? "Verify pickup code"
-                                : "Verify delivery code",
+                                ? "Verify food pickup"
+                                : "Verify food delivery",
                             )}
                           </h2>
                           <p>
                             {tx(
                               model.action === "PICKUP_CODE"
-                                ? "Ask the donor for the code when you receive the food."
-                                : "Ask the NGO for its delivery code when you hand over the food.",
+                                ? "When you receive the food, scan the donor’s QR or enter their code."
+                                : "After handing over the food, scan the NGO’s QR or enter its code.",
                             )}
                           </p>
                         </div>
-                        {routeHref && (
-                          <a className={mobile.codeRoute} href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
-                            <Navigation size={18} aria-hidden="true" />
-                          </a>
+                        {(routeHref || handoverPhone) && (
+                          <div className={mobile.handoverTools}>
+                            {routeHref && (
+                              <a href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
+                                <Navigation size={18} aria-hidden="true" />
+                              </a>
+                            )}
+                            {handoverPhone && (
+                              <a href={`tel:${handoverPhone}`} aria-label={callLabel} title={callLabel}>
+                                <Phone size={18} aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
                         )}
                       </div>
                       <div className={styles.panelBody}>
@@ -434,6 +445,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           />}
                           <div className="flex flex-wrap gap-2.5">
                             <Button
+                              fullWidth
                               id={confirmId}
                               type="submit"
                               disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
