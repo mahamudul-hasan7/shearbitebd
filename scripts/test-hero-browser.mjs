@@ -22,7 +22,9 @@ try {
     const testRotation = (width === 320 && language === "bn") || width === 1440;
     const reducedMotion = width === 1920;
     const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
-    await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
+    await context.addInitScript(lang => {
+      if (window === window.top) localStorage.setItem("sharebite_preferred_lang", lang);
+    }, language);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
