@@ -1,4 +1,5 @@
 "use client";
+import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
@@ -101,6 +102,9 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                   )}
                 </p>
               </div>
+              {claim && session && (
+                <MissionChat key={`${session.id}:${claim.id}`} userId={session.id} claimId={claim.id} title={donation.title} />
+              )}
             </div>
             <RescueJourneyLayout
               action={data.distribution ? (

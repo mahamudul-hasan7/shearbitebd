@@ -220,6 +220,8 @@ model User {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
+  missionMessages  MissionMessage[]
+  missionChatReads MissionChatRead[]
   donorProfile     DonorProfile?
   ngoProfile       NGOProfile?
   volunteerProfile VolunteerProfile?
@@ -474,6 +476,8 @@ model Claim {
   distributionRecord        DistributionRecord?
   impactRecord              ImpactRecord?
   incidentReports           IncidentReport[]
+  messages                  MissionMessage[]
+  chatReads                 MissionChatRead[]
   challenges                HandoverChallenge[]
   photos                    PhotoAsset[]
 
@@ -789,4 +793,30 @@ model UserAccessAudit {
 
   @@index([targetUserId, createdAt])
   @@map("user_access_audits")
+}
+
+model MissionMessage {
+  id        Int      @id @default(autoincrement())
+  claimId   String
+  senderId  String
+  requestId String
+  body      String   @db.VarChar(1000)
+  createdAt DateTime @default(now())
+  claim     Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([claimId, senderId, requestId])
+  @@index([claimId, id])
+  @@map("mission_messages")
+}
+
+model MissionChatRead {
+  claimId String
+  userId  String
+  lastId  Int
+  claim   Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([claimId, userId])
+  @@map("mission_chat_reads")
 }

@@ -3412,3 +3412,85 @@ test("browser rescue achievements shows earned badges and personal ranks on all 
   }
   assert.deepEqual(errors, []);
 });
+
+test("mission chat stores one copy per retry and scopes membership, history and read positions to the claim", async () => {
+  const rescue = await assignedRescue();
+  const route = `/api/claims/${rescue.claim.id}/messages`;
+  const donor = { cookie: rescue.donor }, ngo = { cookie: rescue.ngo };
+  const send = { ...donor, method: "POST", body: { body: "Meet at the gate.", requestId: randomUUID() } };
+  assert.equal((await request(route)).status, 401);
+  const otherRider = (await login("VOLUNTEER")).cookie;
+  assert.equal((await request(route, { cookie: otherRider })).status, 404);
+  const [first, retry] = await Promise.all([jsonResult(route, send), jsonResult(route, send)]);
+  assert.equal(first.message.id, retry.message.id);
+  assert.equal((await jsonResult(route + "?summary=1", ngo)).unread, 1);
+  assert.equal((await jsonResult(route + "?summary=1", donor)).unread, 0);
+  const reply = await jsonResult(route, { cookie: rescue.volunteer, method: "POST", body: { body: "At the gate.", requestId: randomUUID() } });
+  assert.equal((await jsonResult(route + "?after=" + first.message.id, ngo)).messages[0].id, reply.message.id);
+  const acknowledge = lastId => jsonResult(route, { ...ngo, method: "PATCH", body: { lastId } });
+  await acknowledge(reply.message.id);
+  await acknowledge(first.message.id);
+  assert.equal((await jsonResult(route + "?summary=1", ngo)).unread, 0);
+  assert.equal((await jsonResult(route + "?summary=1", donor)).unread, 1);
+  assert.equal((await jsonResult(route + "?before=" + reply.message.id, donor)).messages.length, 1);
+  assert.equal((await request(route, { ...send, body: { ...send.body, body: "  " } })).status, 422);
+  await prisma.missionMessage.createMany({ data: Array.from({ length: 51 }, (_, i) => ({
+    claimId: rescue.claim.id, senderId: first.message.sender.id, requestId: randomUUID(), body: `Update ${i}`,
+  })) });
+  const newest = await jsonResult(route, ngo);
+  assert.equal(newest.messages.length, 50);
+  assert.equal(newest.more, true);
+  const earlier = await jsonResult(route + "?before=" + newest.messages[0].id, ngo);
+  assert.equal(earlier.more, false);
+  assert.deepEqual(earlier.messages.map(message => message.body), ["Meet at the gate.", "At the gate.", "Update 0"]);
+  await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { action: "release", claimId: rescue.claim.id } });
+  assert.equal((await request(route, { cookie: rescue.volunteer })).status, 404);
+  assert.equal((await request(route, { ...send, cookie: rescue.volunteer })).status, 404);
+});
+
+test("browser mission chat exchanges messages on mobile and desktop and restores history", { skip: process.env.RUN_MISSION_CHAT_BROWSER !== "1", timeout: 120000 }, async () => {
+  const { chromium } = await import("playwright");
+  const rescue = await assignedRescue();
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, headless: true });
+  async function participant(role, width, path) {
+    const context = await browser.newContext({ baseURL: base, viewport: { width, height: 844 } });
+    await context.addInitScript(() => localStorage.setItem("sharebite_preferred_lang", "en"));
+    const [name, value] = rescue[role].split("=");
+    await context.addCookies([{ name, value, url: base }]);
+    const page = await context.newPage();
+    await page.goto(path);
+    return page;
+  }
+  try {
+    const donor = await participant("donor", 390, `/donor/donations/${rescue.donation.id}/tracking`);
+    const ngo = await participant("ngo", 1440, `/ngo/claims/${rescue.claim.id}`);
+    const rider = await participant("volunteer", 320, `/volunteer/missions/mission-${rescue.claim.id}`);
+    const open = page => page.getByRole("button", { name: /^Messages/ }).click();
+    const chat = page => page.getByRole("dialog", { name: "Mission chat" });
+    const send = async (page, body) => {
+      await chat(page).getByRole("textbox").fill(body);
+      await chat(page).getByRole("button", { name: "Send message" }).click();
+    };
+    await open(donor);
+    assert.equal(Math.round((await chat(donor).boundingBox()).width), 390);
+    await send(donor, "খাবার মূল গেটে প্রস্তুত।");
+    await ngo.getByRole("button", { name: /1 unread messages/ }).waitFor();
+    await open(ngo);
+    assert.ok((await chat(ngo).boundingBox()).x > 900);
+    await chat(ngo).getByText("খাবার মূল গেটে প্রস্তুত।").waitFor();
+    await send(ngo, "Our team is ready.");
+    await chat(donor).getByText("Our team is ready.").waitFor();
+    await open(rider);
+    await chat(rider).getByText("Our team is ready.").waitFor();
+    await send(rider, "I am at the gate.");
+    await chat(donor).getByText("I am at the gate.").waitFor();
+    await chat(ngo).getByText("I am at the gate.").waitFor();
+    await donor.screenshot({ path: ".local-postgres/mission-chat/mobile.png" });
+    await ngo.screenshot({ path: ".local-postgres/mission-chat/desktop.png" });
+    await donor.reload();
+    await open(donor);
+    await chat(donor).getByText("I am at the gate.").waitFor();
+    await chat(donor).getByRole("button", { name: "Close chat" }).click();
+    await donor.getByRole("button", { name: "Messages", exact: true }).waitFor();
+  } finally { await browser.close(); }
+});
