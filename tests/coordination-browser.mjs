@@ -190,6 +190,8 @@ export async function runCoordinationBrowserChecks({
     const createHint = donor.getByText("Create the code when the rider arrives to collect the food.", { exact: true });
     await createHint.waitFor();
     await rider.getByRole("heading", { name: "Verify food pickup", exact: true }).waitFor();
+    const pickupState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
+    assert.equal(await rider.getByRole("link", { name: "Call the donor", exact: true }).getAttribute("href"), `tel:${pickupState.activeMission.donorPhone}`);
     let issues = 0;
     donor.on("request", (req) => {
       if (req.url() === base + "/api/handovers" && req.method() === "POST")
@@ -262,6 +264,7 @@ export async function runCoordinationBrowserChecks({
     await rider.getByTestId("rescue-progress").getByRole("heading", { name: "Travelling to NGO", exact: true }).waitFor();
     const routeState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
     assert.equal(routeState.activeMission.dropoffCoordinates?.latitude, 23.79, "The claimed NGO destination must remain available during delivery");
+    assert.equal(await rider.getByRole("link", { name: "Call the receiving NGO", exact: true }).getAttribute("href"), `tel:${routeState.activeMission.ngoPhone}`);
     await rider.screenshot({ path: artifacts + "/delivery-route.png", fullPage: true });
     const navigate = rider.getByRole("link", {
       name: "Navigate to NGO",
