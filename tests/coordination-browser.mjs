@@ -92,6 +92,28 @@ export async function runCoordinationBrowserChecks({
       await action.click();
       await page.waitForURL(base + paths[role]);
       await page.getByTestId(role === "donor" ? "handover-owner" : "rescue-next-action").waitFor();
+      const header = page.getByRole("banner");
+      const headerBefore = await header.boundingBox();
+      const title = `Pickup update for ${role}`;
+      await prisma.notification.create({ data: {
+        userId: role === "volunteer" ? rescue.volunteerUser.id : `test-${role.toUpperCase()}`,
+        type: "PICKUP", title, message: "The collection point has changed.", href: paths[role],
+      } });
+      await page.evaluate(() => window.dispatchEvent(new Event("sharebite:notification")));
+      const notice = header.getByRole("complementary", { name: "New notification" });
+      await notice.getByRole("heading", { name: title }).waitFor();
+      assert.equal(await notice.getByRole("link", { name: title }).getAttribute("href"), paths[role]);
+      const headerAfter = await header.boundingBox(), noticeBox = await notice.boundingBox();
+      assert.equal(headerAfter.height, headerBefore.height, "Receiving a notice must not push page actions down");
+      assert.ok(noticeBox.y + noticeBox.height <= headerAfter.y + headerAfter.height + 1);
+      await page.getByRole("button", { name: "Refresh", exact: true }).click({ timeout: 3000 });
+      const taskControl = role === "ngo"
+        ? page.getByText("Map & saved handover locations", { exact: true })
+        : page.getByRole("button", { name: role === "donor" ? uiName("Generate six-digit code") : "Start pickup trip", exact: true });
+      await taskControl.click({ trial: true, timeout: 3000 });
+      await page.screenshot({ path: `${artifacts}/${role}-mobile-notice.png` });
+      await notice.getByRole("button", { name: "Close notification" }).click();
+      await notice.waitFor({ state: "hidden" });
       if (role === "donor") assert.equal(await page.getByTestId("rescue-next-action").count(), 0);
       assert.equal(await page.getByTestId("location-map").count(), 0, "Closed rescue maps must not mount or request tiles");
       if (process.env.RUN_LAN_BROWSER === "1") {
