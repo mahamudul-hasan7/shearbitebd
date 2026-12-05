@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
+  Play,
   ChevronRight,
   Clock,
   ShieldCheck,
@@ -73,10 +73,12 @@ const WORKFLOW_DOCK_STEPS = [
 export function DesktopHero({
   isLoggedIn,
   dashboardHref,
+  onOpenVideo,
 }: {
   language?: "bn" | "en";
   isLoggedIn: boolean;
   dashboardHref: string;
+  onOpenVideo: (trigger: HTMLButtonElement) => void;
 }) {
   const tx = useUiText();
 
@@ -146,17 +148,17 @@ export function DesktopHero({
                 />
               </Link>
 
-              <a
-                href="https://www.youtube.com/watch?v=AeFXIYDxsCQ"
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={event => onOpenVideo(event.currentTarget)}
                 className="inline-flex min-h-12 items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/95 px-5 py-3 text-sm font-semibold text-[#022c22] shadow-[0_8px_22px_-12px_rgba(2,44,34,0.2)] backdrop-blur-sm transition-all hover:border-emerald-200 hover:bg-emerald-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
               >
                 <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-700">
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  <Play className="size-3.5" aria-hidden="true" />
                 </span>
                 <span>{tx("See How It Works")}</span>
-              </a>
+              </button>
             </div>
 
             {/* 3 Minimal Icon Highlights */}

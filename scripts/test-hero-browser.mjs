@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { uiLabel } from "../tests/ui-labels.mjs";
 
 const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
-const demoUrl = "https://www.youtube.com/watch?v=AeFXIYDxsCQ";
+const embedUrl = "https://www.youtube-nocookie.com/embed/AeFXIYDxsCQ?autoplay=1&playsinline=1";
 const photos = JSON.parse(await readFile(new URL("../src/components/home/hero-photos.json", import.meta.url), "utf8"));
 const [leadPhoto, ...galleryPhotos] = photos;
 assert.equal(photos.length, 5);
@@ -22,7 +22,9 @@ try {
     const testRotation = (width === 320 && language === "bn") || width === 1440;
     const reducedMotion = width === 1920;
     const context = await browser.newContext({ baseURL, viewport: { width, height }, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
-    await context.addInitScript(lang => localStorage.setItem("sharebite_preferred_lang", lang), language);
+    await context.addInitScript(lang => {
+      if (window === window.top) localStorage.setItem("sharebite_preferred_lang", lang);
+    }, language);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -60,14 +62,13 @@ try {
     }
     const processHref = width < 1024 ? "#mobile-process" : "#how-it-works";
     const processLabel = width < 1024 ? "How sharing works" : "See How It Works";
-    const processLink = hero.getByRole("link", { name: uiLabel(processLabel, language), exact: true });
-    assert.equal(await processLink.getAttribute("href"), demoUrl);
-    assert.equal(await processLink.getAttribute("target"), "_blank");
+    const videoButton = hero.getByRole("button", { name: uiLabel(processLabel, language), exact: true });
+    assert.equal(await page.locator("iframe").count(), 0, "The player loads only when requested");
     assert.equal(await page.locator(processHref).count(), 1);
     if (width === 320) {
       const actions = [
         hero.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }),
-        processLink,
+        videoButton,
       ];
       for (const action of actions) {
         const bounds = await action.boundingBox();
@@ -77,13 +78,21 @@ try {
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: `.local-postgres/hero-story/hero-${width}-${language}.png` });
-    if (width === 320 || width === 1440) {
-      await context.route(demoUrl, route => route.fulfill({ contentType: "text/html", body: "<title>ShareBite demo</title>" }));
-      const [videoTab] = await Promise.all([context.waitForEvent("page"), processLink.click()]);
-      await videoTab.waitForURL(demoUrl);
-      assert.equal(page.url(), new URL("/", baseURL).href);
-      await videoTab.close();
-    }
+    await context.route(embedUrl, route => route.fulfill({ contentType: "text/html", body: "<title>Demo player</title>" }));
+    const dialog = page.getByRole("dialog", { name: uiLabel("How ShareBite BD works", language) });
+    await videoButton.click();
+    await dialog.waitFor();
+    const player = dialog.locator("iframe");
+    assert.equal(await player.getAttribute("src"), embedUrl);
+    const bounds = await player.boundingBox();
+    assert.ok(bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.y + bounds.height <= height);
+    assert.equal(page.url(), new URL("/", baseURL).href);
+    assert.equal(context.pages().length, 1);
+    if (width === 1440) await page.keyboard.press("Escape");
+    else await dialog.getByRole("button", { name: uiLabel("Close video", language) }).click();
+    await dialog.waitFor({ state: "detached" });
+    assert.equal(await page.locator("iframe").count(), 0, "Closing the video unloads the player");
+    assert.equal(await videoButton.evaluate(button => document.activeElement === button), true);
 
     if (testRotation) {
       const nextPhotos = width === 1440 ? [...galleryPhotos, leadPhoto] : galleryPhotos.slice(0, 1);
