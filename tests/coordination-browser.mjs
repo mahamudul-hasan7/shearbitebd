@@ -187,6 +187,11 @@ export async function runCoordinationBrowserChecks({
       .waitFor();
     await rider.getByTestId("mission-handover").waitFor();
     assert.equal(await rider.getByTestId("rescue-next-action").count(), 0, "The verification form is the rider’s only next action");
+    const createHint = donor.getByText("Create the code when the rider arrives to collect the food.", { exact: true });
+    await createHint.waitFor();
+    await rider.getByRole("heading", { name: "Verify food pickup", exact: true }).waitFor();
+    const pickupState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
+    assert.equal(await rider.getByRole("link", { name: "Call the donor", exact: true }).getAttribute("href"), `tel:${pickupState.activeMission.donorPhone}`);
     let issues = 0;
     donor.on("request", (req) => {
       if (req.url() === base + "/api/handovers" && req.method() === "POST")
@@ -205,6 +210,8 @@ export async function runCoordinationBrowserChecks({
       exact: true,
     });
     await donorCode.waitFor();
+    await donor.getByText("Show the rider this QR or code as you hand over the food.", { exact: true }).waitFor();
+    assert.equal(await createHint.count(), 0);
     const firstCode = await donorCode.textContent();
     const firstExpiry = (await prisma.handoverChallenge.findUniqueOrThrow({where:{claimId_kind:{claimId:rescue.claim.id,kind:"PICKUP"}}})).expiresAt.toISOString();
     assert.match(firstCode, /^\d{6}$/);
@@ -257,6 +264,7 @@ export async function runCoordinationBrowserChecks({
     await rider.getByTestId("rescue-progress").getByRole("heading", { name: "Travelling to NGO", exact: true }).waitFor();
     const routeState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
     assert.equal(routeState.activeMission.dropoffCoordinates?.latitude, 23.79, "The claimed NGO destination must remain available during delivery");
+    assert.equal(await rider.getByRole("link", { name: "Call the receiving NGO", exact: true }).getAttribute("href"), `tel:${routeState.activeMission.ngoPhone}`);
     await rider.screenshot({ path: artifacts + "/delivery-route.png", fullPage: true });
     const navigate = rider.getByRole("link", {
       name: "Navigate to NGO",
@@ -275,6 +283,7 @@ export async function runCoordinationBrowserChecks({
       exact: true,
     });
     await ngoCode.waitFor();
+    await ngo.getByText("Show the rider this QR or code once you have received the food.", { exact: true }).waitFor();
     const deliveryCode = await ngoCode.textContent();
     await input.fill(deliveryCode);
     await rider
@@ -282,6 +291,8 @@ export async function runCoordinationBrowserChecks({
       .click();
     await phase(rider, "delivery");
     await Promise.all([phase(donor, "delivery"), phase(ngo, "delivery")]);
+    await donor.getByText("Once the NGO records distribution, you can see the results and any photos here.", { exact: true }).waitFor();
+    await ngo.getByRole("heading", { name: "Confirm the quantity and condition of the food", exact: true }).waitFor();
     assert.equal(await rider.getByTestId("mission-handover").count(), 0);
     assert.equal(
       await ngo

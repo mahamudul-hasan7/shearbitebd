@@ -9,7 +9,7 @@ import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ImageUp, Navigation, QrCode } from "lucide-react";
+import { ChevronDown, ImageUp, Navigation, Phone, QrCode } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -165,6 +165,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       ? mission.dropoffCoordinates
       : mission.pickupCoordinates);
   const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
+  const handoverPhone = handoverKind === "PICKUP" ? mission?.donorPhone : mission?.ngoPhone;
+  const callLabel = tx(handoverKind === "PICKUP" ? "Call the donor" : "Call the receiving NGO");
   const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
@@ -361,26 +363,69 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           <h2>
                             {tx(
                               model.action === "PICKUP_CODE"
-                                ? "Verify pickup code"
-                                : "Verify delivery code",
+                                ? "Verify food pickup"
+                                : "Verify food delivery",
                             )}
                           </h2>
                           <p>
                             {tx(
                               model.action === "PICKUP_CODE"
-                                ? "Ask the donor for the code when you receive the food."
-                                : "Ask the NGO for its delivery code when you hand over the food.",
+                                ? "When you receive the food, scan the donor’s QR or enter their code."
+                                : "After handing over the food, scan the NGO’s QR or enter its code.",
                             )}
                           </p>
                         </div>
-                        {routeHref && (
-                          <a className={mobile.codeRoute} href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
-                            <Navigation size={18} aria-hidden="true" />
-                          </a>
+                        {(routeHref || handoverPhone) && (
+                          <div className={mobile.handoverTools}>
+                            {routeHref && (
+                              <a href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
+                                <Navigation size={18} aria-hidden="true" />
+                              </a>
+                            )}
+                            {handoverPhone && (
+                              <a href={`tel:${handoverPhone}`} aria-label={callLabel} title={callLabel}>
+                                <Phone size={18} aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
                         )}
                       </div>
                       <div className={styles.panelBody}>
                         <form className={styles.codeForm} onSubmit={verify}>
+                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
+                            <p className="font-semibold">{tx("QR ready to verify")}</p>
+                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
+                          </div> : <Input
+                            id={otpId}
+                            label={tx("Six-digit handover code")}
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            required
+                            value={pin}
+                            disabled={busy || stale || readingQrImage}
+                            onChange={(event) =>
+                              setPin(event.target.value.replace(/\D/g, ""))
+                            }
+                          />}
+                          <div className="flex flex-wrap gap-2.5">
+                            <Button
+                              fullWidth
+                              id={confirmId}
+                              type="submit"
+                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
+                            >
+                              {tx(
+                                busy
+                                  ? "Verifying…"
+                                  : model.action === "PICKUP_CODE"
+                                    ? "Confirm pickup"
+                                    : "Confirm delivery",
+                              )}
+                            </Button>
+                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
+                          </div>
                           <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
                             <Button
                               type="button"
@@ -415,39 +460,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
                           {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
                           {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
-                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
-                            <p className="font-semibold">{tx("QR ready to verify")}</p>
-                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
-                          </div> : <Input
-                            id={otpId}
-                            label={tx("Six-digit handover code")}
-                            autoComplete="one-time-code"
-                            inputMode="numeric"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            required
-                            value={pin}
-                            disabled={busy || stale || readingQrImage}
-                            onChange={(event) =>
-                              setPin(event.target.value.replace(/\D/g, ""))
-                            }
-                          />}
-                          <div className="flex flex-wrap gap-2.5">
-                            <Button
-                              id={confirmId}
-                              type="submit"
-                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
-                            >
-                              {tx(
-                                busy
-                                  ? "Verifying…"
-                                  : model.action === "PICKUP_CODE"
-                                    ? "Confirm pickup"
-                                    : "Confirm delivery",
-                              )}
-                            </Button>
-                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
-                          </div>
                           <p className={styles.status}>
                             {tx(
                               "A code is single use. For an expired or locked code, ask its owner for a replacement.",

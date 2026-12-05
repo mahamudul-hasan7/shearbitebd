@@ -103,7 +103,7 @@ export async function runLintRegressionChecks(h) {
     await rider.getByRole("dialog").getByText(uiName("Scan the donor QR for this pickup."), { exact: true }).waitFor();
     assert.equal((await handover(rescue, rescue.volunteer, "verify", "PICKUP", await issue(rescue, "PICKUP"))).status, 200);
     await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { claimId: rescue.claim.id, stage: "en_route_dropoff" } });
-    await rider.getByTestId("mission-handover").getByRole("heading", { name: uiName("Verify delivery code"), exact: true }).waitFor({ timeout: 15000 });
+    await rider.getByTestId("mission-handover").getByRole("heading", { name: uiName("Verify food delivery"), exact: true }).waitFor({ timeout: 15000 });
     await rider.getByRole("dialog").waitFor({ state: "hidden" });
     const proof = await jsonResult("/api/handovers", { cookie: rescue.ngo, method: "POST", body: { action: "issue", claimId: rescue.claim.id, kind: "DELIVERY" } });
     await rider.getByRole("button", { name: uiName("Scan handover QR"), exact: true }).click();
