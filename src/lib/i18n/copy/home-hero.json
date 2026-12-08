@@ -45,5 +45,9 @@
   ["Rider Pickup", "রাইডার পিকআপ"],
   ["QR code confirms collection", "কিউআর কোডে নিরাপদ সংগ্রহ"],
   ["Safe Delivery", "নিরাপদ বিতরণ"],
-  ["Live impact & record updated", "সঠিক মানুষের কাছে পৌঁছে যায়"]
+  ["Live impact & record updated", "সঠিক মানুষের কাছে পৌঁছে যায়"],
+  ["Skip intro", "এড়িয়ে যান"],
+  ["Welcome intro", "স্বাগতম অ্যানিমেশন"],
+  ["Slow connection — preparing page...", "নেটওয়ার্ক ধীরগতির — পেজ প্রস্তুত হচ্ছে..."],
+  ["Offline — waiting for network...", "ইন্টারনেট সংযোগ নেই — সংযোগের অপেক্ষা করছি..."]
 ]
