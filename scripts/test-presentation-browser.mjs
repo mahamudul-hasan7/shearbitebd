@@ -66,7 +66,7 @@ try {
         await menu.click();
         const popover = page.getByRole("dialog", { name: uiLabel("User Account Settings", "en"), exact: true });
         await popover.waitFor();
-        assert.equal(await popover.locator('[data-demo="true"]').count(), role === "ordinary" ? 0 : 1);
+        assert.equal(await popover.locator('[data-demo="true"]').count(), 0);
         await page.keyboard.press("Escape");
         await popover.waitFor({ state: "hidden" });
       }
