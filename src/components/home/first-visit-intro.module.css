@@ -1,0 +1,553 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(760px 420px at 50% 44%, rgb(16 185 129 / 22%), transparent 68%),
+    radial-gradient(520px 320px at 20% 80%, rgb(6 95 70 / 32%), transparent 65%),
+    radial-gradient(520px 320px at 84% 20%, rgb(251 191 36 / 14%), transparent 62%),
+    linear-gradient(160deg, #010f0b 0%, #022118 50%, #043829 100%);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+  will-change: transform, opacity;
+}
+
+.overlay[data-phase="exit"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 42%, rgb(1 10 7 / 78%) 100%);
+}
+
+.lightBeam {
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgb(110 231 183 / 8%) 46%,
+    rgb(253 230 138 / 14%) 50%,
+    rgb(110 231 183 / 6%) 54%,
+    transparent 62%
+  );
+  transform: translate3d(-45%, -10%, 0);
+  animation: beamSweep 2.4s 0.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.letterboxTop,
+.letterboxBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(28px, 7.5vh, 68px);
+  background: #010907;
+  pointer-events: none;
+  z-index: 3;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.letterboxTop {
+  top: 0;
+  transform-origin: top center;
+  border-bottom: 1px solid rgb(52 211 153 / 16%);
+}
+
+.letterboxBottom {
+  bottom: 0;
+  transform-origin: bottom center;
+  border-top: 1px solid rgb(52 211 153 / 16%);
+}
+
+.overlay[data-phase="exit"] .letterboxTop,
+.overlay[data-phase="exit"] .letterboxBottom {
+  transform: scaleY(0);
+}
+
+.particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  bottom: 12%;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fde68a 0%, rgb(52 211 153 / 80%) 65%, transparent 100%);
+  box-shadow: 0 0 12px rgb(253 230 138 / 65%);
+  opacity: 0;
+  animation: sparkRise 2.6s ease-out infinite;
+}
+
+.p1 { left: 18%; animation-delay: 0.1s; animation-duration: 2.5s; }
+.p2 { left: 32%; animation-delay: 0.55s; animation-duration: 2.9s; width: 3px; height: 3px; }
+.p3 { left: 49%; animation-delay: 0.25s; animation-duration: 2.4s; }
+.p4 { left: 66%; animation-delay: 0.7s; animation-duration: 2.7s; width: 5px; height: 5px; }
+.p5 { left: 81%; animation-delay: 0.35s; animation-duration: 2.6s; width: 3px; height: 3px; }
+
+.skipButton {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 5;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  background: rgb(2 24 18 / 68%);
+  color: #ecfdf5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: background 160ms, border-color 160ms;
+  animation: fadeSlide 0.45s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skipButton:hover {
+  background: rgb(6 78 59 / 85%);
+  border-color: rgb(110 231 183 / 55%);
+}
+
+.skipButton:focus-visible {
+  outline: 2px solid #fde68a;
+  outline-offset: 3px;
+}
+
+.stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 38rem;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.overlay[data-phase="exit"] .stage {
+  transform: scale(1.06);
+}
+
+.beaconWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+}
+
+.bloom {
+  position: absolute;
+  inset: -26px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(16 185 129 / 45%) 0%, rgb(251 191 36 / 16%) 45%, transparent 72%);
+  filter: blur(12px);
+  animation: bloomReveal 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.orbitArc {
+  position: absolute;
+  inset: -4px;
+  border-radius: 34px;
+  padding: 1.5px;
+  background: conic-gradient(from 0deg, rgb(110 231 183 / 85%), transparent 35%, rgb(251 191 36 / 85%) 55%, transparent 88%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: orbitSpin 2.6s linear infinite, emblemFocus 0.75s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ringPulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 34px;
+  border: 1px solid rgb(110 231 183 / 42%);
+  animation: sonarRing 1.9s 0.15s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  background: linear-gradient(145deg, rgb(16 185 129 / 90%), rgb(4 120 87 / 94%) 55%, rgb(2 44 34 / 98%));
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 24px 54px -12px rgb(0 0 0 / 65%),
+    0 0 46px -4px rgb(52 211 153 / 48%);
+  animation: emblemFocus 0.72s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.emblem::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 48%) 50%, transparent 65%);
+  transform: translateX(-130%);
+  animation: sheenSweep 0.9s 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.leafBadge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #022c22;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 35%);
+  animation: popIn 0.42s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eyebrow {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(110 231 183 / 28%);
+  background: rgb(16 185 129 / 12%);
+  color: #a7f3d0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(8px);
+  animation: titleBlurIn 0.55s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wordmark {
+  margin: 12px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(2.15rem, 5.4vw, 3.35rem);
+  font-weight: 800;
+  line-height: 1.08;
+  animation: trackingResolve 0.72s 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.brandGradient {
+  background: linear-gradient(180deg, #ffffff 10%, #a7f3d0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 24px rgb(0 0 0 / 45%));
+}
+
+.bdTag {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #022c22;
+  font-size: 0.4em;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  vertical-align: middle;
+  box-shadow: 0 8px 24px rgb(245 158 11 / 42%);
+}
+
+.hairline {
+  margin-top: 12px;
+  width: min(190px, 52vw);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #34d399 28%, #fde68a 50%, #34d399 72%, transparent);
+  transform-origin: center;
+  animation: lineExpand 0.6s 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tagline {
+  margin: 10px 0 0;
+  font-size: clamp(1rem, 2.3vw, 1.28rem);
+  font-weight: 500;
+  line-height: 1.6;
+  color: #d1fae5;
+  animation: titleBlurIn 0.55s 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.journey {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(2 24 18 / 55%);
+  backdrop-filter: blur(10px);
+  animation: fadeSlide 0.5s 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ecfdf5;
+  opacity: 0;
+}
+
+.nodeIcon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgb(16 185 129 / 22%);
+  border: 1px solid rgb(110 231 183 / 36%);
+  color: #6ee7b7;
+}
+
+.nodeGold .nodeIcon {
+  background: rgb(251 191 36 / 18%);
+  border-color: rgb(253 230 138 / 42%);
+  color: #fde68a;
+}
+
+.n1 { animation: nodeLight 0.38s 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.n2 { animation: nodeLight 0.38s 1.02s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.n3 { animation: nodeLight 0.38s 1.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+.connector {
+  position: relative;
+  width: clamp(18px, 5vw, 34px);
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 16%);
+}
+
+.connectorFill1,
+.connectorFill2 {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #34d399, #fde68a);
+  transform: scaleX(0);
+}
+
+.connectorFill1 {
+  animation: traceLine 0.28s 0.9s ease-out forwards;
+}
+
+.connectorFill2 {
+  animation: traceLine 0.28s 1.14s ease-out forwards;
+}
+
+.networkStatus {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(253 230 138 / 28%);
+  background: rgb(2 24 18 / 72%);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  animation: fadeSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.networkSpinner {
+  animation: orbitSpin 1s linear infinite;
+}
+
+@keyframes emblemFocus {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(14px) scale(0.74);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bloomReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes orbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sonarRing {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-24deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes sheenSweep {
+  to {
+    transform: translateX(140%);
+  }
+}
+
+@keyframes beamSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-55%, -8%, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(55%, 8%, 0);
+  }
+}
+
+@keyframes sparkRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-220px) scale(1.1);
+  }
+}
+
+@keyframes titleBlurIn {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes trackingResolve {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    letter-spacing: 0.14em;
+    transform: translateY(14px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: -0.025em;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lineExpand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nodeLight {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes traceLine {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 479px) {
+  .journey {
+    gap: 6px;
+    padding: 7px 11px;
+  }
+  .node {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    display: none;
+  }
+}
