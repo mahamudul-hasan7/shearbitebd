@@ -1,6 +1,4 @@
 "use client";
-import { DemoBadge } from "@/components/ui/demo-badge";
-import { isDemoAccount } from "@/lib/demo-data";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { VolunteerDutySwitch } from "@/features/volunteer-dashboard/volunteer-duty-switch";
@@ -178,7 +176,6 @@ export function ProfilePopover({
           )}
         />
       </button>
-      <span className="pointer-events-none absolute -top-2 right-1"><DemoBadge show={isDemoAccount(session?.email)} className="px-1.5 text-[9px]" /></span>
       {open && (
         <div
           role="dialog"
@@ -192,7 +189,7 @@ export function ProfilePopover({
         >
           <div className={theme.profilePopoverItem} style={nextItemStyle()}>
             <RoleBadge role={role} />
-            <h3 className="mt-2 font-bold">{name}<DemoBadge show={isDemoAccount(session?.email)} /></h3>
+            <h3 className="mt-2 font-bold">{name}</h3>
             <p className="mt-1 break-all text-xs text-muted-600">
               {session?.email || "Sign in to view account details"}
             </p>
