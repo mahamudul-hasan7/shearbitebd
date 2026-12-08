@@ -1,5 +1,4 @@
 "use client";
-import { isDemoAccount } from "@/lib/demo-data";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -193,7 +192,7 @@ export function AdminListView({
                       <td>
                         {"email" in row ? (
                           <>
-                            <strong>{row.displayName}<DemoBadge show={isDemoAccount(row.email)} /></strong>
+                            <strong>{row.displayName}</strong>
                             <small>{row.organization || row.email}</small>
                             {!row.isActive && (
                               <small>{tx("Inactive account")}</small>
