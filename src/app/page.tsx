@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FirstVisitIntro } from "@/components/home/first-visit-intro";
 import { HomeView } from "@/components/home/home-view";
 
 export const metadata: Metadata = {
@@ -8,5 +9,16 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomeView />;
+  return (
+    <>
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&window.sessionStorage.getItem('sharebite_intro_seen')!=='1'){document.documentElement.dataset.sbIntro='active';setTimeout(function(){delete document.documentElement.dataset.sbIntro;},9500);}}catch{}",
+        }}
+      />
+      <FirstVisitIntro />
+      <HomeView />
+    </>
+  );
 }

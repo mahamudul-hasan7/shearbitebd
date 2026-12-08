@@ -617,3 +617,20 @@ html[data-lang-fallback="true"] body {
     animation-iteration-count: 1 !important;
   }
 }
+
+html[data-sb-intro="active"] body {
+  background: #010f0b;
+}
+
+html[data-sb-intro="active"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  pointer-events: none;
+  background:
+    radial-gradient(760px 420px at 50% 44%, rgb(16 185 129 / 22%), transparent 68%),
+    radial-gradient(520px 320px at 20% 80%, rgb(6 95 70 / 32%), transparent 65%),
+    radial-gradient(520px 320px at 84% 20%, rgb(251 191 36 / 14%), transparent 62%),
+    linear-gradient(160deg, #010f0b 0%, #022118 50%, #043829 100%);
+}
