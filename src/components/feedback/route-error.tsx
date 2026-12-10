@@ -31,7 +31,7 @@ export function RouteError({
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
           <Button leftIcon={<RefreshCw className="size-4" aria-hidden="true" />} onClick={reset}>
             {tx("Try again")}</Button>
-          <ButtonLink href={ROUTES.auth.splash} variant="outline">
+          <ButtonLink href={ROUTES.home} variant="outline">
             {tx("Back to welcome")}</ButtonLink>
         </div>
       </section>

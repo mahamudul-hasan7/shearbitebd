@@ -1,8 +1,6 @@
 export const ROUTES = {
   home: "/",
-  designSystem: "/design-system",
   auth: {
-    splash: "/splash",
     onboarding: "/onboarding",
     login: "/login",
     forgotPassword: "/forgot-password",
@@ -12,10 +10,6 @@ export const ROUTES = {
     registerNgo: "/register?role=ngo",
     registerVolunteer: "/register?role=volunteer",
     unauthorized: "/unauthorized",
-  },
-  preview: {
-    donor: "/preview/donor",
-    ngo: "/preview/ngo",
   },
   admin: { dashboard: "/admin/dashboard", accounts: "/admin/verifications", verifications: "/admin/verifications", users: "/admin/users", rescues: "/admin/rescues", reports: "/admin/reports" },
   donor: {
@@ -70,7 +64,7 @@ export const ROUTES = {
 } as const;
 
 export const AUTH_NAVIGATION = [
-  { label: "Welcome", href: ROUTES.auth.splash },
+  { label: "Welcome", href: ROUTES.home },
   { label: "Get started", href: ROUTES.auth.onboarding },
   { label: "Log in", href: ROUTES.auth.login },
   { label: "Choose role", href: ROUTES.auth.roleSelection },

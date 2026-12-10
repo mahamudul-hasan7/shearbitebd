@@ -28,6 +28,8 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 * **Row-locked atomic claims and dispatches** to prevent duplicate reservations or race conditions.
 * **Privacy-preserving geolocation** that approximates pickup pins on a `0.01°` (~1 km) grid prior to claiming, revealing exact pickup addresses and contact details only to authorized rescue participants.
 * **Two-stage QR + six-digit OTP handovers** (donor-to-rider pickup and rider-to-NGO delivery): real QR encoding, a hashed 256-bit QR credential bound to the mission/stage, explicit rider confirmation, shared attempt limits and one-use expiry protection. Camera, local QR-image scanning and OTP fallback are available.
+* **Shared mission chat & live coordination:** Built-in text chat per claimed rescue (`/api/claims/[claimId]/messages`) connecting the participating Donor, NGO, and Volunteer Rider alongside live SSE updates.
+* **Cinematic readiness-driven landing intro & walkthrough:** First-visit brand reveal that adapts to network/asset readiness, paired with a YouTube walkthrough modal on the landing page.
 * **End-to-end accountability** covering delivery receipt reconciliation, beneficiary distribution records, dispute/incident holds, and audited admin governance.
 
 ---
@@ -36,7 +38,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 ### 1. Food Donor Portal (`/donor`)
 * **Guided 4-Step Surplus Posting Wizard:** Capture food category, dietary tags, quantity/servings, preparation and safe pickup deadlines, storage condition, allergens, safety declarations, and real photo uploads (`sharp`-sanitized WebP) or labelled sample illustrations.
-* **Live Rescue Tracking & Handover:** Monitor active donations, issue a real QR and single-use six-digit pickup code once a rider is assigned, view pickup-to-delivery endpoints on Leaflet/OpenStreetMap, and report issues if needed.
+* **Live Rescue Tracking & Quick Controls:** Switch between multiple active donations inline on the donor dashboard, cancel eligible posts directly from the card, issue a real QR and single-use six-digit pickup code once a rider is assigned, inspect saved Leaflet/OpenStreetMap endpoints, chat with the rescue team, and report issues if needed.
 * **Address & NGO Directory:** Manage saved pickup coordinates (interactive map pin, manual coordinates, or one-time device GPS) and browse verified NGOs.
 
 ### 2. NGO / Charity Cockpit (`/ngo`)
@@ -76,7 +78,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 | **UI & Language** | React 19, TypeScript 5.8 | Strict typed domain models, hooks, and server/client boundaries |
 | **Styling & UX** | Tailwind CSS v4, CSS Modules | Responsive desktop sidebars, mobile bottom dock, bilingual (EN/BN) UI |
 | **Database & ORM** | PostgreSQL + Prisma 6.4 | Relational schema, row locks (`FOR UPDATE`), partial unique indexes |
-| **Local DB Runtime** | `embedded-postgres` | Zero-install portable PostgreSQL cluster for local dev/demos (`127.0.0.1:5433`) |
+| **Local DB Runtime** | `embedded-postgres` | Zero-install portable PostgreSQL cluster for local dev/demos (`127.0.0.1:5433` or next free port) |
 | **Mapping & GIS** | Leaflet 1.9.4 + OpenStreetMap | Privacy-grid markers, saved pin pickers, Haversine distance, map directions |
 | **Media & Documents** | `sharp`, `pdf-lib`, `pdfjs-dist` | EXIF-stripped WebP re-encoding, active-content PDF sanitization & preview |
 | **Testing** | Node Test Runner + Playwright | HTTP integration suite & multi-viewport bilingual browser E2E tests |
@@ -99,7 +101,7 @@ The first run from a fresh ZIP still needs dependency installation, database set
 
 For frequent updates, keep one local checkout and use `git pull` after stopping the server. Each newly extracted ZIP is a separate project folder and needs its own `node_modules` and build, although npm's cache can reduce downloads. Keep your existing `.env.local` and `.local-postgres` directory when updating; they contain your local database configuration and data. Do not copy `node_modules` or `.next` between different operating systems.
 
-Quick demo accounts are populated automatically when `run-project.bat`, `npm run dev` or `npm run demo` starts. Seven synthetic food posts cover available food, a waiting rider dispatch, an assigned mission and four completed rescues, with three sample NGO requests. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `run-project.bat --prepare-demo` / `npm run demo:prepare`. **DEMO** badges identify synthetic accounts and their records; admin totals disclose their inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `run-project.bat --prepare-demo --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
+Quick demo accounts are populated automatically when `run-project.bat`, `npm run dev` or `npm run demo` starts. Seven synthetic food posts cover available food, a waiting rider dispatch, an assigned mission and four completed rescues, with three sample NGO requests. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `run-project.bat --prepare-demo` / `npm run demo:prepare`. **DEMO** badges distinguish sample food posts and illustrative reviews while keeping account headers clean; admin totals disclose synthetic record inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `run-project.bat --prepare-demo --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
 
 ### Option 2: Standard Terminal Setup (Windows / macOS / Linux)
 
@@ -217,7 +219,7 @@ shearbitebd/
 ├── src/
 │   ├── proxy.ts                 # Request guard: CSRF origin check, session & role enforcement
 │   ├── app/
-│   │   ├── (auth)/              # Login, role-selection, registration, onboarding, splash
+│   │   ├── (auth)/              # Login, role-selection, registration, onboarding, forgot-password
 │   │   ├── (donor)/donor/       # Donor dashboard, donation wizard, tracking, NGOs, addresses
 │   │   ├── (ngo)/ngo/           # NGO dashboard, discovery/map, claims, requests, verification
 │   │   ├── (volunteer)/volunteer/ # Rider command, dispatches, mission cockpit, history, ID card

@@ -77,28 +77,13 @@ export const roleMeta: Record<PortalRole, { label: string; description: string }
   volunteer: USER_ROLE_META[UserRole.VOLUNTEER],
 };
 
-export function getNavigation(role: PortalRole, preview = false) {
-  const navigation =
-    role === "donor"
-      ? donorDesktopNavigation
-      : role === "ngo"
-        ? ngoDesktopNavigation
-        : volunteerDesktopNavigation;
-
-  if (!preview) return navigation;
-
-  return navigation.map((item, index) =>
-    index === 0
-      ? { ...item, href: role === "donor" ? ROUTES.preview.donor : role === "ngo" ? ROUTES.preview.ngo : ROUTES.volunteer.dashboard }
-      : item,
-  );
+export function getNavigation(role: PortalRole) {
+  return role === "donor"
+    ? donorDesktopNavigation
+    : role === "ngo"
+      ? ngoDesktopNavigation
+      : volunteerDesktopNavigation;
 }
-
-export const productLinks = [
-  { label: "ডিজাইন সিস্টেম", href: ROUTES.designSystem, icon: HeartHandshake },
-  { label: "ডোনার প্রিভিউ", href: ROUTES.preview.donor, icon: PackageSearch },
-  { label: "এনজিও প্রিভিউ", href: ROUTES.preview.ngo, icon: Building2 },
-];
 
 export const adminNavigation: DesktopNavItem[] = [
   { label: "Overview", href: ROUTES.admin.dashboard, icon: LayoutDashboard },

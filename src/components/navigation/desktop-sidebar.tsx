@@ -39,7 +39,7 @@ export function DesktopSidebar({
   const feed = useNotificationFeed();
   const unread = feed.notifications.filter((item) => !item.read).length;
   const items = missionNavigation(
-    getNavigation(role, activeHref.startsWith("/preview/")) as DesktopNavItem[],
+    getNavigation(role) as DesktopNavItem[],
     role === "volunteer" && activeMission
       ? ROUTES.volunteer.mission(activeMission.id)
       : undefined,
