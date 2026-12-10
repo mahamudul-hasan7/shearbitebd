@@ -206,13 +206,29 @@ export function useNgoClaim(claimId: string) {
     const timer = setInterval(visible, 5000);
     window.addEventListener("focus", visible);
     document.addEventListener("visibilitychange", visible);
+
+    let events: EventSource | undefined;
+    if (typeof EventSource !== "undefined") {
+      events = new EventSource("/api/events/stream");
+      events.addEventListener("rescue", (event) => {
+        try {
+          const payload = JSON.parse((event as MessageEvent<string>).data) as { claimId?: string };
+          if (payload.claimId && payload.claimId !== claimId) return;
+        } catch {
+          // Reload on generic events if payload is not JSON.
+        }
+        if (document.visibilityState === "visible") void poll();
+      });
+    }
+
     return () => {
       controller.abort();
       clearInterval(timer);
+      events?.close();
       window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [owner, retryKey, load, setState]);
+  }, [owner, retryKey, load, setState, claimId]);
   async function releaseClaim() {
     if (actionLock.current) return;
     actionLock.current = true;

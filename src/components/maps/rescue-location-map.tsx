@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Navigation, Play, Square, Route } from "lucide-react";
+import { Navigation, Play, Radio, Route, Square } from "lucide-react";
+import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { LocationMap, type MapLocation } from "@/components/maps/location-map";
 import { Button } from "@/components/ui/button";
-import { distanceKm, navigationUrl } from "@/lib/locations";
+import { distanceKm, isCoordinates, navigationUrl } from "@/lib/locations";
 import type { Coordinates } from "@/types/domain";
 
 interface RouteSummary {
@@ -20,39 +21,53 @@ export function RescueLocationMap({
   delivery,
   pickupLabel,
   deliveryLabel,
+  liveRiderCoordinates,
+  riderLocationAt,
+  riderName,
+  routeStage,
 }: {
   pickup?: Coordinates;
   delivery?: Coordinates;
   pickupLabel: string;
   deliveryLabel?: string;
+  liveRiderCoordinates?: Coordinates;
+  riderLocationAt?: string;
+  riderName?: string;
+  routeStage?: string;
 }) {
   const tx = useUiText();
+  const locale = getUiLocale();
   const [savedRoute, setSavedRoute] = useState<{ key: string; route: RouteSummary }>();
   const [simulating, setSimulating] = useState(false);
   const [simStep, setSimStep] = useState(0);
 
+  const hasLiveRider = Boolean(liveRiderCoordinates && isCoordinates(liveRiderCoordinates));
+
   const points: MapLocation[] = useMemo(() => {
     const list: MapLocation[] = [];
-    if (pickup)
+    if (pickup) {
       list.push({
         id: "pickup",
         coordinates: pickup,
         label: tx("Pickup"),
         description: pickupLabel,
       });
-    if (delivery)
+    }
+    if (delivery) {
       list.push({
         id: "delivery",
         coordinates: delivery,
         label: tx("Delivery"),
         description: deliveryLabel,
       });
+    }
     return list;
   }, [pickup, delivery, pickupLabel, deliveryLabel, tx]);
 
-  const routeKey = pickup && delivery
-    ? `${pickup.latitude},${pickup.longitude}:${delivery.latitude},${delivery.longitude}`
-    : undefined;
+  const routeKey =
+    pickup && delivery
+      ? `${pickup.latitude},${pickup.longitude}:${delivery.latitude},${delivery.longitude}`
+      : undefined;
   const fallback = useMemo<RouteSummary | undefined>(() => {
     if (!pickup || !delivery) return undefined;
     const straightKm = distanceKm(pickup, delivery);
@@ -75,18 +90,22 @@ export function RescueLocationMap({
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         const first = json?.routes?.[0];
-        const coords: [number, number][] | undefined =
-          first?.geometry?.coordinates;
+        const coords: [number, number][] | undefined = first?.geometry?.coordinates;
         if (!controller.signal.aborted && Array.isArray(coords) && coords.length >= 2) {
-          setSavedRoute({ key: routeKey, route: {
-            path: coords.map(([lon, lat]) => ({
-              latitude: lat,
-              longitude: lon,
-            })),
-            distanceKm: (first.distance ?? straightKm * 1000) / 1000,
-            durationMin: Number.isFinite(first.duration) ? Math.max(1, Math.round(first.duration / 60)) : undefined,
-            source: "osrm",
-          } });
+          setSavedRoute({
+            key: routeKey,
+            route: {
+              path: coords.map(([lon, lat]) => ({
+                latitude: lat,
+                longitude: lon,
+              })),
+              distanceKm: (first.distance ?? straightKm * 1000) / 1000,
+              durationMin: Number.isFinite(first.duration)
+                ? Math.max(1, Math.round(first.duration / 60))
+                : undefined,
+              source: "osrm",
+            },
+          });
         }
       })
       .catch(() => {
@@ -108,68 +127,116 @@ export function RescueLocationMap({
   }, [route]);
 
   useEffect(() => {
-    if (!simulating || sampledPath.length < 2) return;
+    if (!simulating || hasLiveRider || sampledPath.length < 2) return;
     const timer = window.setInterval(() => {
       setSimStep((prev) => (prev + 1) % sampledPath.length);
     }, 350);
     return () => window.clearInterval(timer);
-  }, [simulating, sampledPath]);
+  }, [simulating, hasLiveRider, sampledPath]);
 
-  const riderCoordinates =
-    simulating && sampledPath.length > 0 ? sampledPath[simStep % sampledPath.length] : undefined;
+  const activeSimulating = simulating && !hasLiveRider;
+  const riderCoordinates = hasLiveRider
+    ? liveRiderCoordinates
+    : activeSimulating && sampledPath.length > 0
+      ? sampledPath[simStep % sampledPath.length]
+      : undefined;
+
+  const headingToDelivery = routeStage === "cargo_loaded" || routeStage === "en_route_dropoff";
+  const nextStop = headingToDelivery ? delivery || pickup : pickup || delivery;
+  const remainingKm =
+    hasLiveRider && liveRiderCoordinates && nextStop
+      ? distanceKm(liveRiderCoordinates, nextStop)
+      : undefined;
+  const updatedTimeText = riderLocationAt
+    ? new Intl.DateTimeFormat(locale, {
+        timeZone: "Asia/Dhaka",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(riderLocationAt))
+    : undefined;
 
   return (
     <section className="grid gap-3" aria-label={tx("Rescue locations")}>
+      {hasLiveRider && liveRiderCoordinates && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950"
+          data-testid="live-rider-gps-banner"
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-amber-500 text-white">
+              <Radio className="size-3.5" />
+            </span>
+            <span>
+              {tx("Live rider GPS active")}
+              {riderName ? ` · ${riderName}` : ""}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-amber-900">
+            {remainingKm !== undefined && (
+              <span>
+                {tx(headingToDelivery ? "To delivery" : "To pickup")}:{" "}
+                <strong>{tx("{0} km", remainingKm.toFixed(1))}</strong>
+              </span>
+            )}
+            <span className="tabular-nums">
+              {liveRiderCoordinates.latitude.toFixed(4)}, {liveRiderCoordinates.longitude.toFixed(4)}
+            </span>
+            {updatedTimeText && <span>{tx("Updated {0}", updatedTimeText)}</span>}
+          </div>
+        </div>
+      )}
+
       {route && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-emerald-950">
             <Route className="size-4 text-emerald-700" />
             <span>
-              {route.source === "osrm"
-                ? tx("Road route (OSRM)")
-                : tx("Straight-line distance")}
-              {" · "}<strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
-              {route.durationMin !== undefined && <>{" · "}<strong>{tx("About {0} min by road", route.durationMin)}</strong></>}
+              {route.source === "osrm" ? tx("Road route (OSRM)") : tx("Straight-line distance")}
+              {" · "}
+              <strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
+              {route.durationMin !== undefined && (
+                <>
+                  {" · "}
+                  <strong>{tx("About {0} min by road", route.durationMin)}</strong>
+                </>
+              )}
             </span>
           </div>
-          {sampledPath.length > 1 && (
+          {!hasLiveRider && sampledPath.length > 1 && (
             <Button
               type="button"
               size="sm"
-              variant={simulating ? "primary" : "outline"}
+              variant={activeSimulating ? "primary" : "outline"}
               leftIcon={
-                simulating ? (
-                  <Square className="size-3.5" />
-                ) : (
-                  <Play className="size-3.5" />
-                )
+                activeSimulating ? <Square className="size-3.5" /> : <Play className="size-3.5" />
               }
               onClick={() => {
                 setSimStep(0);
                 setSimulating((prev) => !prev);
               }}
             >
-              {simulating ? tx("Stop route preview") : tx("Preview route animation")}
+              {activeSimulating ? tx("Stop route preview") : tx("Preview route animation")}
             </Button>
           )}
         </div>
       )}
-      {simulating && <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>}
+      {activeSimulating && (
+        <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>
+      )}
 
-      {points.length > 0 && (
+      {(points.length > 0 || riderCoordinates) && (
         <LocationMap
           points={points}
           routePath={route?.path}
           riderCoordinates={riderCoordinates}
+          riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
           label={tx("Pickup and delivery map")}
         />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-4">
-          <h3 className="text-sm font-bold text-emerald-950">
-            {tx("P · Pickup")}
-          </h3>
+          <h3 className="text-sm font-bold text-emerald-950">{tx("P · Pickup")}</h3>
           <p className="mt-1 text-sm text-emerald-900">{pickupLabel}</p>
           {!pickup && (
             <p className="mt-2 text-xs text-amber-800">
@@ -178,16 +245,12 @@ export function RescueLocationMap({
           )}
         </div>
         <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-4">
-          <h3 className="text-sm font-bold text-amber-950">
-            {tx("D · Delivery")}
-          </h3>
+          <h3 className="text-sm font-bold text-amber-950">{tx("D · Delivery")}</h3>
           <p className="mt-1 text-sm text-amber-900">
             {deliveryLabel || tx("Delivery destination pending")}
           </p>
           {!delivery && (
-            <p className="mt-2 text-xs text-amber-800">
-              {tx("Delivery pin not saved.")}
-            </p>
+            <p className="mt-2 text-xs text-amber-800">{tx("Delivery pin not saved.")}</p>
           )}
         </div>
       </div>

@@ -34,7 +34,22 @@ export function useDonationTracking(donationId: string) {
     const timer = window.setInterval(refreshVisible, 5_000);
     window.addEventListener("focus", refreshVisible);
     document.addEventListener("visibilitychange", refreshVisible);
-    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", refreshVisible); document.removeEventListener("visibilitychange", refreshVisible); };
+
+    let events: EventSource | undefined;
+    if (typeof EventSource !== "undefined") {
+      events = new EventSource("/api/events/stream");
+      events.addEventListener("rescue", () => {
+        if (document.visibilityState === "visible") void poll();
+      });
+    }
+
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      events?.close();
+      window.removeEventListener("focus", refreshVisible);
+      document.removeEventListener("visibilitychange", refreshVisible);
+    };
   }, [donationId, retryKey]);
 
   function refresh() {

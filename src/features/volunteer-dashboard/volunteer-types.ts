@@ -50,6 +50,8 @@ export interface VolunteerMission {
   cancellationReason?: string;
   pickupCoordinates?: Coordinates;
   dropoffCoordinates?: Coordinates;
+  riderCoordinates?: Coordinates;
+  riderLocationAt?: string;
   claimStatus?: string;
   incidentPaused?: boolean;
   id: string;

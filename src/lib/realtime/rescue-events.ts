@@ -10,8 +10,12 @@ export interface RescueRealtimeEvent {
     | "mission.released"
     | "handover.verified"
     | "distribution.completed"
-    | "rescue.closed";
+    | "rescue.closed"
+    | "support.created"
+    | "auth.recovery"
+    | "location.updated";
   summary: string;
+  claimId?: string;
   at: string;
 }
 
@@ -31,10 +35,12 @@ const bus =
 export function emitRescueEvent(
   type: RescueRealtimeEvent["type"],
   summary: string,
+  meta?: { claimId?: string },
 ) {
   const payload: RescueRealtimeEvent = {
     type,
     summary,
+    ...(meta?.claimId ? { claimId: meta.claimId } : {}),
     at: new Date().toISOString(),
   };
   bus.emit("rescue", payload);

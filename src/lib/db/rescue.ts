@@ -29,8 +29,18 @@ export function viewerFor(user: AuthAccount): ViewerContext {
 
 export function claimDto(row: DonationRow["claims"][number]): Claim {
   // Verification tokens are deliberately excluded from general claim responses.
-  const { id, donationId, ngoProfileId, volunteerProfileId, status, routeStage, foodRequestId, requestMealsAllocated, matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt, estimatedPickupAt, estimatedDeliveryAt, updatedAt } = row;
-  return JSON.parse(JSON.stringify({ id, donationId, ngoProfileId, volunteerProfileId: volunteerProfileId ?? undefined, status, routeStage, foodRequestId: foodRequestId || undefined, requestMealsAllocated, matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt, estimatedPickupAt, estimatedDeliveryAt, updatedAt })) as Claim;
+  const { id, donationId, ngoProfileId, volunteerProfileId, status, routeStage, foodRequestId, requestMealsAllocated, matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt, estimatedPickupAt, estimatedDeliveryAt, volunteerLatitude, volunteerLongitude, volunteerLocationAt, updatedAt } = row;
+  const activeGps = ["ASSIGNED", "PICKED_UP", "DISPUTED"].includes(status)
+    ? coordinates(volunteerLatitude, volunteerLongitude)
+    : undefined;
+  return JSON.parse(JSON.stringify({
+    id, donationId, ngoProfileId, volunteerProfileId: volunteerProfileId ?? undefined,
+    status, routeStage, foodRequestId: foodRequestId || undefined, requestMealsAllocated,
+    matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt,
+    estimatedPickupAt, estimatedDeliveryAt,
+    ...(activeGps ? { riderCoordinates: activeGps, riderLocationAt: volunteerLocationAt ?? undefined } : {}),
+    updatedAt,
+  })) as Claim;
 }
 
 export function donationDto(row: DonationRow, user: AuthAccount) {

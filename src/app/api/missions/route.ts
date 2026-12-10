@@ -6,6 +6,7 @@ import { apiError, ApiError, object, requireAuth, textField } from "@/lib/api";
 import { missionDto, missionHistoryDto, missionInclude } from "@/lib/db/missions";
 import { withClaimLock } from "@/lib/db/handover";
 import { enumField, expireOpenDonations } from "@/lib/db/rescue";
+import { isCoordinates } from "@/lib/locations";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 
 export async function GET(request: Request) {
@@ -45,7 +46,15 @@ export async function PATCH(request: Request) {
         releasedTitle = claim.donation.title;
         await tx.claim.update({
           where: { id },
-          data: { status: "RESERVED", volunteerProfileId: null, assignedAt: null, routeStage: "assigned" },
+          data: {
+            status: "RESERVED",
+            volunteerProfileId: null,
+            assignedAt: null,
+            routeStage: "assigned",
+            volunteerLatitude: null,
+            volunteerLongitude: null,
+            volunteerLocationAt: null,
+          },
         });
         await tx.donation.update({ where: { id: claim.donationId }, data: { status: "RESERVED" } });
         await tx.handoverChallenge.updateMany({ where: { claimId: id, consumedAt: null }, data: { expiresAt: now } });
@@ -56,8 +65,37 @@ export async function PATCH(request: Request) {
           ],
         });
       });
-      emitRescueEvent("mission.released", `${user.displayName} released ${releasedTitle || "rescue mission"}`);
+      emitRescueEvent("mission.released", `${user.displayName} released ${releasedTitle || "rescue mission"}`, { claimId: id });
       return NextResponse.json({ success: true, released: true });
+    }
+    if (body.action === "location") {
+      const point = {
+        latitude: Number(body.latitude),
+        longitude: Number(body.longitude),
+      };
+      if (!isCoordinates(point)) {
+        throw new ApiError(422, "Provide valid GPS latitude and longitude coordinates.");
+      }
+      const recordedAt = await withClaimLock(id, user, async (tx, claim) => {
+        if (!user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") {
+          throw new ApiError(403, "Only the assigned volunteer can share live GPS for this mission.");
+        }
+        if (!["ASSIGNED", "PICKED_UP"].includes(claim.status)) {
+          throw new ApiError(409, "Live GPS is only active while a mission is assigned or picked up.");
+        }
+        const now = new Date();
+        await tx.claim.update({
+          where: { id },
+          data: {
+            volunteerLatitude: Number(point.latitude.toFixed(6)),
+            volunteerLongitude: Number(point.longitude.toFixed(6)),
+            volunteerLocationAt: now,
+          },
+        });
+        return now.toISOString();
+      });
+      emitRescueEvent("location.updated", `${user.displayName} updated live GPS location`, { claimId: id });
+      return NextResponse.json({ success: true, riderCoordinates: point, riderLocationAt: recordedAt });
     }
     const stage = enumField(body.stage, Object.values(MissionRouteStage), "mission stage");
     await withClaimLock(id, user, async (tx, claim) => {
@@ -66,6 +104,7 @@ export async function PATCH(request: Request) {
       if (!next || stage !== next) throw new ApiError(409, "Follow the mission sequence. Pickup and completion require OTP verification.");
       await tx.claim.update({ where: { id }, data: { routeStage: stage } });
     });
+    emitRescueEvent("location.updated", `${user.displayName} advanced route stage to ${stage}`, { claimId: id });
     return NextResponse.json({ success: true });
   } catch (error) { return apiError(error); }
 }

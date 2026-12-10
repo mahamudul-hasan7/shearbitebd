@@ -22,6 +22,7 @@ interface Props {
   onChoose?: (point: Coordinates) => void;
   routePath?: Coordinates[];
   riderCoordinates?: Coordinates;
+  riderLabel?: string;
   className?: string;
   label?: string;
 }
@@ -46,6 +47,7 @@ export function LocationMap({
   onChoose,
   routePath,
   riderCoordinates,
+  riderLabel,
   className = "h-80",
   label = "Location map",
 }: Props) {
@@ -196,16 +198,23 @@ export function LocationMap({
       riderEl.textContent = "R";
       riderEl.style.cssText =
         "display:grid;place-items:center;width:34px;height:34px;border:3px solid #ffffff;border-radius:50%;background:#d97706;color:white;font-weight:900;box-shadow:0 0 0 6px rgba(217,119,6,0.28),0 4px 12px rgba(0,0,0,0.35);";
-      L.marker([riderCoordinates.latitude, riderCoordinates.longitude], {
+      const riderMarker = L.marker([riderCoordinates.latitude, riderCoordinates.longitude], {
         icon: L.divIcon({
           html: riderEl,
           className: "sharebite-rider-pin",
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
-        title: tx("Volunteer rider"),
+        title: riderLabel || tx("Volunteer rider"),
         zIndexOffset: 500,
       }).addTo(group);
+      const riderPopup = document.createElement("div");
+      const riderTitle = document.createElement("strong");
+      riderTitle.textContent = riderLabel || tx("Volunteer rider");
+      const riderCoordsLine = document.createElement("p");
+      riderCoordsLine.textContent = `${riderCoordinates.latitude.toFixed(5)}, ${riderCoordinates.longitude.toFixed(5)}`;
+      riderPopup.append(riderTitle, riderCoordsLine);
+      riderMarker.bindPopup(riderPopup);
     }
 
     const nextKey = JSON.stringify(
@@ -240,7 +249,7 @@ export function LocationMap({
     return () => {
       group.remove();
     };
-  }, [ready, points, selectedId, onChoose, routePath, riderCoordinates, tx]);
+  }, [ready, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">

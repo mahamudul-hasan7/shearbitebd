@@ -7,6 +7,7 @@ import { handoverService } from "@/services/handover.service";
 import { useSyncExternalStore } from "react";
 import { profileService } from "@/services/profile.service";
 import { getClientSession } from "@/features/auth/client-session";
+import type { Coordinates } from "@/types/domain";
 import type { VolunteerDuty } from "./volunteer-duty";
 import type {
   AvailableDispatch,
@@ -235,6 +236,44 @@ class VolunteerStore {
     await this.loadMission(mission.id);
   };
 
+  updateLiveLocation = async (coords: Coordinates, explicitClaimId?: string) => {
+    const mission = this.state.activeMission;
+    const claimId = explicitClaimId || mission?.claimId;
+    if (!claimId) throw new Error("Load your assigned mission first.");
+    const res = await apiRequest<{ success: boolean; riderCoordinates: Coordinates; riderLocationAt: string }>(
+      "/api/missions",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          claimId,
+          action: "location",
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        }),
+      },
+    );
+    const updatedMission =
+      this.state.activeMission && this.state.activeMission.claimId === claimId
+        ? {
+            ...this.state.activeMission,
+            riderCoordinates: res.riderCoordinates,
+            riderLocationAt: res.riderLocationAt,
+            updatedAt: res.riderLocationAt,
+          }
+        : this.state.activeMission;
+    this.state = {
+      ...this.state,
+      activeMission: updatedMission,
+      telemetry: {
+        ...this.state.telemetry,
+        gpsStatus: "Live GPS connected",
+        currentZone: `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`,
+      },
+    };
+    this.notify();
+    return res;
+  };
+
   verifyOtp = (code: string) => this.verifyProof({ code });
   verifyQr = (qrPayload: string) => this.verifyProof({ qrPayload });
 
@@ -306,6 +345,7 @@ export function useVolunteerStore() {
     setDutyStatus: volunteerStoreInstance.setDutyStatus,
     acceptDispatch: volunteerStoreInstance.acceptDispatch,
     advanceStage: volunteerStoreInstance.advanceStage,
+    updateLiveLocation: volunteerStoreInstance.updateLiveLocation,
     verifyOtp: volunteerStoreInstance.verifyOtp,
     verifyQr: volunteerStoreInstance.verifyQr,
     broadcastSos: volunteerStoreInstance.broadcastSos,

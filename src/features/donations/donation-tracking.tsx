@@ -138,6 +138,10 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     delivery={data.deliveryAddress?.coordinates}
                     pickupLabel={pickupLabel}
                     deliveryLabel={deliveryLabel}
+                    liveRiderCoordinates={claim?.riderCoordinates}
+                    riderLocationAt={claim?.riderLocationAt}
+                    riderName={data.volunteer?.name}
+                    routeStage={claim?.routeStage}
                   />
                 </RescueMapDisclosure>
               }

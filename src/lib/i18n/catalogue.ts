@@ -46,11 +46,12 @@ import handoverQr from "./copy/handover-qr.json";
 import donorFirstUse from "./copy/donor-first-use.json";
 import achievements from "./copy/achievements.json";
 import rescueDashboard from "./copy/rescue-dashboard.json";
+import analyticsWorkflows from "./copy/analytics-workflows.json";
 
 export type CopyPair = { bn: string; en: string };
 export const normalizeUiText = (text: string) => text.replace(/\s+/g, " ").trim();
 export const catalogue: Record<string, CopyPair> = { ...legacy };
-for (const entries of [banglaA, banglaB, banglaC, banglaD, banglaE, common, authPages, distribution, donationPost, donorMobile, donorCompletion, extra, heroPhotos, homeHero, homeMobile, homeReviews, homeSlogan, loading, ngoDashboard, notificationUi, operationsA, operationsB, operationsC, rescueProgress, riderOffer, riderMobile, validation, volunteerDuty, polish, workflows, admin, dashboardConsistency, adminLogin, verificationDocuments, ngoDiscovery, rescueCoordination, adminUsers, rescueJourney, roleUi, presentationDemo, handoverQr, donorFirstUse, achievements, rescueDashboard, missionChat]) {
+for (const entries of [banglaA, banglaB, banglaC, banglaD, banglaE, common, authPages, distribution, donationPost, donorMobile, donorCompletion, extra, heroPhotos, homeHero, homeMobile, homeReviews, homeSlogan, loading, ngoDashboard, notificationUi, operationsA, operationsB, operationsC, rescueProgress, riderOffer, riderMobile, validation, volunteerDuty, polish, workflows, admin, dashboardConsistency, adminLogin, verificationDocuments, ngoDiscovery, rescueCoordination, adminUsers, rescueJourney, roleUi, presentationDemo, handoverQr, donorFirstUse, achievements, rescueDashboard, missionChat, analyticsWorkflows]) {
   for (const [en, bn, ...aliases] of entries) {
     for (const alias of [en, bn, ...aliases]) catalogue[normalizeUiText(alias)] = { en, bn };
   }

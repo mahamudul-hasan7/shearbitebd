@@ -14,7 +14,10 @@ export function missionDto(row: MissionRow): VolunteerMission {
   const locationVisible = !["CANCELLED", "EXPIRED"].includes(row.status);
   const pickupCoordinates = locationVisible ? coordinates(donation.pickupLatitude, donation.pickupLongitude) : undefined;
   const dropoffCoordinates = locationVisible ? dropoff?.coordinates : undefined;
-  return { isDemo: isDemoAccount(donation.donor.user.email), volunteerProfileId: row.volunteerProfileId || undefined, pickupWindowStart: donation.windowStart.toISOString(), pickupWindowEnd: donation.windowEnd.toISOString(), id: `mission-${row.id}`, claimId: row.id, updatedAt: row.updatedAt.toISOString(), pickedUpAt: row.pickedUpAt?.toISOString(), deliveredAt: row.deliveredAt?.toISOString(), pickupCoordinates, dropoffCoordinates, claimStatus: row.status, incidentPaused: row.status === "DISPUTED", donorName: donation.donor.organizationName || donation.donor.user.displayName,
+  const riderCoordinates = ["ASSIGNED", "PICKED_UP", "DISPUTED"].includes(row.status)
+    ? coordinates(row.volunteerLatitude, row.volunteerLongitude)
+    : undefined;
+  return { isDemo: isDemoAccount(donation.donor.user.email), volunteerProfileId: row.volunteerProfileId || undefined, pickupWindowStart: donation.windowStart.toISOString(), pickupWindowEnd: donation.windowEnd.toISOString(), id: `mission-${row.id}`, claimId: row.id, updatedAt: row.updatedAt.toISOString(), pickedUpAt: row.pickedUpAt?.toISOString(), deliveredAt: row.deliveredAt?.toISOString(), pickupCoordinates, dropoffCoordinates, riderCoordinates, riderLocationAt: riderCoordinates ? row.volunteerLocationAt?.toISOString() : undefined, claimStatus: row.status, incidentPaused: row.status === "DISPUTED", donorName: donation.donor.organizationName || donation.donor.user.displayName,
     publishedAt: donation.publishedAt?.toISOString(), reservedAt: row.reservedAt?.toISOString(), distributedAt: row.distributedAt?.toISOString(),
     cancellationReason: donation.cancellationReason || undefined,
     donorAddress: locationVisible ? donation.pickupAddress.addressLine : donation.approximateArea, donorArea: donation.approximateArea, donorPhone: locationVisible ? donation.contactPhone : "", donorContact: locationVisible ? donation.contactName : "",

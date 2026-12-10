@@ -465,6 +465,9 @@ model Claim {
   estimatedDeliveryAt       DateTime?
   pickupVerificationToken   String?
   deliveryVerificationToken String?
+  volunteerLatitude         Float?
+  volunteerLongitude        Float?
+  volunteerLocationAt       DateTime?
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
 

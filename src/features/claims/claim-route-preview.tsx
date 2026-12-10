@@ -11,6 +11,15 @@ export function ClaimRoutePreview({ details }: { details: ClaimCoordinationDetai
   const pickup = details.donation.pickup.exactAddress;
   const delivery = details.deliveryAddress;
   return <Card><CardHeader title={tx("Rescue locations & navigation")} description={tx("Saved pickup and delivery points for this rescue.")} /><CardContent>
-    <RescueLocationMap pickup={pickup?.coordinates} delivery={delivery?.coordinates} pickupLabel={pickup ? formatAddress(pickup) : details.donation.pickup.approximateArea} deliveryLabel={delivery ? formatAddress(delivery) : undefined} />
+    <RescueLocationMap
+      pickup={pickup?.coordinates}
+      delivery={delivery?.coordinates}
+      pickupLabel={pickup ? formatAddress(pickup) : details.donation.pickup.approximateArea}
+      deliveryLabel={delivery ? formatAddress(delivery) : undefined}
+      liveRiderCoordinates={details.claim.riderCoordinates}
+      riderLocationAt={details.claim.riderLocationAt}
+      riderName={details.volunteer?.displayName}
+      routeStage={details.claim.routeStage}
+    />
   </CardContent></Card>;
 }

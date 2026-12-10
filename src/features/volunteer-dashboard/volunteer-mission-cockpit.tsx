@@ -10,7 +10,7 @@ import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ImageUp, Navigation, Phone, QrCode } from "lucide-react";
+import { ChevronDown, ImageUp, LocateFixed, Navigation, Phone, QrCode, Radio } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -44,6 +44,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     syncWithUserSession,
     loadMission,
     advanceStage,
+    updateLiveLocation,
     verifyOtp,
     verifyQr,
     releaseMission,
@@ -64,6 +65,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const [qrScannerKey, setQrScannerKey] = useState<string>();
   const [qrValue, setQrValue] = useState<{ key: string; payload: string }>();
   const [qrImage, setQrImage] = useState<{ key: string; reading: boolean; error?: string }>();
+  const [gpsSharing, setGpsSharing] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsError, setGpsError] = useState<string>();
+  const lastGpsPush = useRef(0);
   const qrImageInput = useRef<HTMLInputElement>(null);
   const qrImageRead = useRef<AbortController | null>(null);
   const otpId = useId();
@@ -160,6 +165,78 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     !["CANCELLED", "EXPIRED", "DISPUTED", "DELIVERED", "DISTRIBUTED"].includes(
       mission.claimStatus || "",
     );
+  const liveClaimId = active ? mission?.claimId : undefined;
+  useEffect(() => {
+    if (!gpsSharing || !liveClaimId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      return;
+    }
+    const pushPosition = (pos: GeolocationPosition, force = false) => {
+      const nowMs = Date.now();
+      if (!force && nowMs - lastGpsPush.current < 4000) return;
+      lastGpsPush.current = nowMs;
+      setGpsError(undefined);
+      void updateLiveLocation(
+        { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
+        liveClaimId,
+      ).catch((err) => {
+        setGpsError(err instanceof Error ? err.message : "Could not update live location.");
+      });
+    };
+    navigator.geolocation.getCurrentPosition(
+      (pos) => pushPosition(pos, true),
+      (err) => {
+        setGpsError(
+          err.code === err.PERMISSION_DENIED
+            ? "Allow location permission in your browser to share live GPS."
+            : "Waiting for GPS signal...",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => pushPosition(pos),
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError("Allow location permission in your browser to share live GPS.");
+          setGpsSharing(false);
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [gpsSharing, liveClaimId, updateLiveLocation]);
+
+  async function sendCurrentPinOnce() {
+    if (!liveClaimId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsError("Location access is unavailable on this browser.");
+      return;
+    }
+    setGpsBusy(true);
+    setGpsError(undefined);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          await updateLiveLocation(
+            { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
+            liveClaimId,
+          );
+        } catch (err) {
+          setGpsError(err instanceof Error ? err.message : "Could not update live location.");
+        } finally {
+          setGpsBusy(false);
+        }
+      },
+      (err) => {
+        setGpsBusy(false);
+        setGpsError(
+          err.code === err.PERMISSION_DENIED
+            ? "Allow location permission in your browser to share live GPS."
+            : "Could not read GPS location. Try again outdoors or near a window.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
   const target =
     mission &&
     (mission.claimStatus === "PICKED_UP"
@@ -508,12 +585,64 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               }
               map={
                 <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
-                  <RescueLocationMap
-                    pickup={mission.pickupCoordinates}
-                    delivery={mission.dropoffCoordinates}
-                    pickupLabel={pickupLabel}
-                    deliveryLabel={deliveryLabel}
-                  />
+                  <div className="grid gap-3">
+                    {active && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-2.5 text-xs">
+                        <div className="flex items-center gap-2 font-semibold text-ink-900">
+                          <Radio className={`size-4 ${gpsSharing ? "text-emerald-600" : "text-slate-500"}`} />
+                          <span>
+                            {gpsSharing
+                              ? tx("Sharing live GPS with donor & NGO")
+                              : tx("Share your live GPS while heading to pickup or delivery")}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={gpsSharing ? "primary" : "outline"}
+                            onClick={() => {
+                              setGpsError(undefined);
+                              if (!gpsSharing && (typeof navigator === "undefined" || !("geolocation" in navigator))) {
+                                setGpsError("Location access is unavailable on this browser.");
+                                return;
+                              }
+                              setGpsSharing((prev) => !prev);
+                            }}
+                            data-testid="toggle-live-gps"
+                          >
+                            {gpsSharing ? tx("Stop live GPS") : tx("Start live GPS")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={gpsBusy}
+                            leftIcon={<LocateFixed className="size-3.5" />}
+                            onClick={() => void sendCurrentPinOnce()}
+                            data-testid="send-gps-pin"
+                          >
+                            {gpsBusy ? tx("Reading GPS...") : tx("Update GPS pin")}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    {gpsError && (
+                      <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800">
+                        {tx(gpsError)}
+                      </p>
+                    )}
+                    <RescueLocationMap
+                      pickup={mission.pickupCoordinates}
+                      delivery={mission.dropoffCoordinates}
+                      pickupLabel={pickupLabel}
+                      deliveryLabel={deliveryLabel}
+                      liveRiderCoordinates={mission.riderCoordinates}
+                      riderLocationAt={mission.riderLocationAt}
+                      riderName={session?.displayName}
+                      routeStage={mission.currentStage}
+                    />
+                  </div>
                 </RescueMapDisclosure>
               }
             />
