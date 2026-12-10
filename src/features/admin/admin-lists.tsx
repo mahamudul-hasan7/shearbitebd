@@ -2,9 +2,10 @@
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, Download, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { downloadCsv } from "@/lib/export-csv";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type {
   AdminAccount,
@@ -71,11 +72,62 @@ export function AdminListView({
   const [report, setReport] = useState("");
   const [rescue, setRescue] = useState<AdminRescue>();
   const [saved, setSaved] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const onSaved = () => {
     query.refresh();
     setSaved(true);
   };
   const rows = query.data?.items || [];
+
+  async function handleExportCsv() {
+    if (kind === "accounts") return;
+    setExporting(true);
+    try {
+      const exportUrl = `/api/admin/${kind}?${new URLSearchParams({ q, status, page: "1", pageSize: "500" })}`;
+      const res = await fetch(exportUrl);
+      if (!res.ok) return;
+      const payload = (await res.json()) as AdminPage<AdminRescue | AdminReport>;
+      if (kind === "rescues") {
+        const items = payload.items as AdminRescue[];
+        downloadCsv(
+          `sharebite-admin-rescues-${status.toLowerCase()}`,
+          ["Rescue ID", "Title", "Donor", "NGO", "Meals", "Status", "Route Stage", "Volunteer", "Pickup Address", "Delivery Address", "Created At"],
+          items.map((item) => [
+            item.id,
+            item.title,
+            item.donor,
+            item.ngo,
+            item.meals,
+            item.status,
+            item.routeStage,
+            item.volunteer || "",
+            item.pickupAddress || "",
+            item.deliveryAddress || "",
+            item.createdAt,
+          ]),
+        );
+      } else {
+        const items = payload.items as AdminReport[];
+        downloadCsv(
+          `sharebite-admin-reports-${status.toLowerCase()}`,
+          ["Report ID", "Type", "Donation Title", "Severity", "Status", "Blocks Rescue", "Reporter", "Role", "Created At"],
+          items.map((item) => [
+            item.id,
+            item.type,
+            item.title,
+            item.severity,
+            item.status,
+            item.blocksRescue ? "Yes" : "No",
+            item.reporter,
+            item.reporterRole,
+            item.createdAt,
+          ]),
+        );
+      }
+    } finally {
+      setExporting(false);
+    }
+  }
   return (
     <>
       {kind === "accounts" && <><UserControlLinks current="verifications"/><p className={s.userIntro}>{tx("Approve or reject new accounts here. Use All Users to ban, unblock or delete an account.")}</p></>}
@@ -139,6 +191,17 @@ export function AdminListView({
           <Button type="submit" variant="outline">
             {tx("Search")}
           </Button>
+          {kind !== "accounts" && rows.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              leftIcon={<Download size={16} />}
+              disabled={exporting}
+              onClick={() => void handleExportCsv()}
+            >
+              {tx("Export CSV")}
+            </Button>
+          )}
         </form>
         {saved && (
           <p role="status" className={s.success}>

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { ArrowRight, Award, Leaf, Scale, ShieldCheck } from "lucide-react";
+import { HorizontalComparisonChart } from "@/components/charts/analytics-charts";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { FOOD_CATEGORY_LABELS } from "@/lib/constants/domain";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -13,9 +15,11 @@ import type { ImpactRecord } from "@/types/domain";
 export function DonorImpactSummaryCard({
   stats,
   records,
+  categoryBreakdown = [],
 }: {
   stats: DonorDashboardData["stats"];
   records: ImpactRecord[];
+  categoryBreakdown?: NonNullable<DonorDashboardData["categoryBreakdown"]>;
 }) {
   const tx = useUiText();
   const { language } = useLanguage();
@@ -71,24 +75,47 @@ export function DonorImpactSummaryCard({
           </span>
         </div>
 
-        <div className="liquid-glass-tile flex items-center justify-between rounded-2xl p-4">
-          <div className="min-w-0 flex-1 pr-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {tx("Donor score")}
-            </p>
-            <p className="mt-1 text-xl font-black tabular-nums text-emerald-800">
-              {stats.donorScore.toLocaleString(locale)} / {(100).toLocaleString(locale)}
-            </p>
-            {stats.donorScoreDescription && (
-              <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2">
-                {tx(stats.donorScoreDescription)}
+        <div className="liquid-glass-tile rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 pr-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {tx("Donor score")}
               </p>
-            )}
+              <p className="mt-1 text-xl font-black tabular-nums text-emerald-800">
+                {stats.donorScore.toLocaleString(locale)} / {(100).toLocaleString(locale)}
+              </p>
+            </div>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400/25 to-emerald-500/20 text-emerald-900 ring-1 ring-emerald-300/50">
+              <Award className="size-5" />
+            </span>
           </div>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400/25 to-emerald-500/20 text-emerald-900 ring-1 ring-emerald-300/50">
-            <Award className="size-5" />
-          </span>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200/80">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-[width] duration-300"
+              style={{ width: `${Math.max(0, Math.min(100, stats.donorScore))}%` }}
+            />
+          </div>
+          {stats.donorScoreDescription && (
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+              {tx(stats.donorScoreDescription)}
+            </p>
+          )}
         </div>
+
+        {categoryBreakdown.length > 0 && (
+          <div className="liquid-glass-tile rounded-2xl p-4">
+            <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {tx("Food categories shared")}
+            </p>
+            <HorizontalComparisonChart
+              items={categoryBreakdown.slice(0, 4).map((entry) => ({
+                label: tx(FOOD_CATEGORY_LABELS[entry.category as keyof typeof FOOD_CATEGORY_LABELS] || entry.category),
+                value: entry.meals,
+              }))}
+              unitLabel={tx("meals")}
+            />
+          </div>
+        )}
 
         <Link
           href={ROUTES.donor.donations}

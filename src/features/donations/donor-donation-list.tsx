@@ -7,6 +7,7 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import {
   CheckCircle2,
   Clock3,
+  Download,
   PackageOpen,
   Plus,
   RefreshCw,
@@ -14,6 +15,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
+import { downloadCsv } from "@/lib/export-csv";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DonationManagementCard } from "@/components/donation/donation-management-card";
@@ -125,6 +127,38 @@ export function DonorDonationList() {
 
   const completedCount = donations.filter((item) => item.status === DonationStatus.DISTRIBUTED).length;
 
+  function exportDonationsCsv() {
+    downloadCsv(
+      `sharebite-donor-donations-${tab}`,
+      [
+        "Donation ID",
+        "Title",
+        "Status",
+        "Category",
+        "Priority",
+        "Quantity",
+        "Unit",
+        "Estimated Meals",
+        "Pickup Area",
+        "Safe Deadline",
+        "Published At",
+      ],
+      filtered.map((item) => [
+        item.id,
+        item.title,
+        item.status,
+        item.category,
+        item.priority,
+        item.quantity.value,
+        item.quantity.unit,
+        item.quantity.estimatedMeals,
+        item.pickup.approximateArea,
+        item.safePickupDeadline,
+        item.publishedAt || "",
+      ]),
+    );
+  }
+
   return (
     <PortalShell
       role="donor"
@@ -132,13 +166,26 @@ export function DonorDonationList() {
       title={tx("আমার খাদ্য অনুদানসমূহ")}
       description={tx("ক্যাফেটেরিয়া ও রেস্তোরাঁর উদ্বৃত্ত খাবারের তালিকা তৈরি, লাইভ স্ট্যাটাস মনিটরিং এবং ভলান্টিয়ার হ্যান্ডওভার ট্র্যাকিং।")}
       actions={
-        <Link
-          href={ROUTES.donor.newDonation}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
-        >
-          <Plus className="size-4 stroke-[2.5]" />
-          <span><UiText source={"নতুন খাবার পোস্ট করুন"} /></span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {filtered.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="size-4" />}
+              onClick={exportDonationsCsv}
+            >
+              {tx("Export CSV")}
+            </Button>
+          )}
+          <Link
+            href={ROUTES.donor.newDonation}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
+          >
+            <Plus className="size-4 stroke-[2.5]" />
+            <span><UiText source={"নতুন খাবার পোস্ট করুন"} /></span>
+          </Link>
+        </div>
       }
       profileName="UIU Central Cafeteria"
       profileDescription={tx("ভেরিফাইড খাদ্য দাতা")}

@@ -1,6 +1,21 @@
 import { apiRequest } from "@/services/http";
 import type { ImpactRecord, ViewerContext } from "@/types/domain";
 import { type MockServiceOptions } from "@/services/shared";
+import type { SupportedNGOSummary } from "@/features/donor-dashboard/types";
+
+export interface ImpactTrendPoint {
+  label: string;
+  meals: number;
+  beneficiaries: number;
+}
+
+export interface CategoryBreakdownItem {
+  category: string;
+  meals: number;
+  batches: number;
+}
+
+export type NGOImpactRecord = ImpactRecord & { area?: string };
 
 export interface DonorImpactOverview {
   totalDonations: number;
@@ -10,6 +25,9 @@ export interface DonorImpactOverview {
   donorScore: number;
   donorScoreDescription: string;
   recentRecords: ImpactRecord[];
+  supportedNgos?: SupportedNGOSummary[];
+  trend?: ImpactTrendPoint[];
+  categoryBreakdown?: CategoryBreakdownItem[];
 }
 
 export interface NGOImpactOverview {
@@ -17,7 +35,7 @@ export interface NGOImpactOverview {
   beneficiariesServed: number;
   foodWeightKg: number;
   completedRescues: number;
-  recentRecords: ImpactRecord[];
+  recentRecords: NGOImpactRecord[];
 }
 
 export type NGOImpactPeriod = "WEEK" | "MONTH" | "YEAR";
@@ -27,7 +45,7 @@ export interface NGOImpactAnalytics extends NGOImpactOverview {
   periodStart: string;
   estimatedCo2PreventedKg: number;
   estimatedWaterSavedLitres: number;
-  trend: Array<{ label: string; meals: number; beneficiaries: number }>;
+  trend: ImpactTrendPoint[];
   topAreas: Array<{ area: string; distributions: number; beneficiaries: number }>;
 }
 

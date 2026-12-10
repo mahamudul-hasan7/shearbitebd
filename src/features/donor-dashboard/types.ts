@@ -41,5 +41,7 @@ export interface DonorDashboardData {
   activities: DashboardActivity[];
   supportedNgos: SupportedNGOSummary[];
   impactRecords: ImpactRecord[];
+  impactTrend?: Array<{ label: string; meals: number; beneficiaries: number }>;
+  categoryBreakdown?: Array<{ category: string; meals: number; batches: number }>;
   unreadNotifications: number;
 }

@@ -6,12 +6,13 @@ import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Droplets, Leaf, PackageCheck, RefreshCw, Scale, UsersRound, Utensils } from "lucide-react";
+import { ArrowRight, Download, Droplets, Leaf, PackageCheck, RefreshCw, Scale, UsersRound, Utensils } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { downloadCsv } from "@/lib/export-csv";
 import { ImpactAreaList } from "@/features/impact/impact-area-list";
 import { ImpactPeriodTabs } from "@/features/impact/impact-period-tabs";
 import { ImpactTrendChart } from "@/features/impact/impact-trend-chart";
@@ -37,7 +38,38 @@ export function NGOImpact() {
     return () => controller.abort();
   }, [period, retryKey]);
 
-  return <PortalShell role="ngo" activeHref={ROUTES.ngo.impact} title={tx("Impact analytics")} description={tx("Distribution-backed outcomes with clearly labelled environmental estimates.")} profileName="Hope Foundation" profileDescription={tx("Verified NGO")} avatarInitials="HF" notificationHref={ROUTES.ngo.notifications} unreadNotifications={unread} actions={<ImpactPeriodTabs value={period} onChange={(value) => { setOverview(undefined); setPeriod(value); }} />}>
+  function exportImpactCsv() {
+    if (!overview) return;
+    downloadCsv(
+      `sharebite-ngo-impact-${period.toLowerCase()}`,
+      [
+        "Record ID",
+        "Claim ID",
+        "Area",
+        "Recorded At",
+        "Meals Rescued",
+        "Beneficiaries Served",
+        "Food Weight (kg)",
+        "Estimated CO2e Prevented (kg)",
+        "Estimated Water Saved (L)",
+        "Methodology",
+      ],
+      overview.recentRecords.map((record) => [
+        record.id,
+        record.claimId ?? "",
+        record.area ?? "",
+        record.recordedAt,
+        record.mealsRescued,
+        record.beneficiariesServed,
+        record.foodWeightKg.toFixed(2),
+        record.estimatedCo2PreventedKg.toFixed(2),
+        record.estimatedWaterSavedLitres ?? 0,
+        record.estimateMethodology,
+      ]),
+    );
+  }
+
+  return <PortalShell role="ngo" activeHref={ROUTES.ngo.impact} title={tx("Impact analytics")} description={tx("Distribution-backed outcomes with clearly labelled environmental estimates.")} profileName="Hope Foundation" profileDescription={tx("Verified NGO")} avatarInitials="HF" notificationHref={ROUTES.ngo.notifications} unreadNotifications={unread} actions={<div className="flex flex-wrap items-center gap-2.5"><ImpactPeriodTabs value={period} onChange={(value) => { setOverview(undefined); setPeriod(value); }} />{overview && overview.recentRecords.length > 0 && <Button type="button" variant="outline" size="sm" leftIcon={<Download className="size-4" />} onClick={exportImpactCsv}>{tx("Export CSV")}</Button>}</div>}>
     {!overview && !error && <LoadingSpinner label={tx("Loading impact analytics")} />}
     {error && !overview && <EmptyState icon={RefreshCw} title={tx("Impact analytics could not load")} description={tx(error)} action={<Button onClick={() => { setError(undefined); setRetryKey((value) => value + 1); }}><UiText source={"Try again"} /></Button>} />}
     {overview && <div className="grid gap-6">

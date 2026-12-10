@@ -233,13 +233,18 @@ function filters(
   const q = (params.get("q") || "").trim();
   const status = params.get("status") || defaultStatus;
   const page = params.get("page") || "1";
+  const rawPageSize = params.get("pageSize");
+  const parsedSize = rawPageSize ? Number(rawPageSize) : 20;
   if (
     q.length > 120 ||
     !statuses.includes(status) ||
-    !/^[1-9]\d{0,5}$/.test(page)
+    !/^[1-9]\d{0,5}$/.test(page) ||
+    !Number.isInteger(parsedSize) ||
+    parsedSize < 1 ||
+    parsedSize > 500
   )
     throw new ApiError(422, "Check the search filters.");
-  return { q, status, page: Number(page), pageSize: 20 };
+  return { q, status, page: Number(page), pageSize: parsedSize };
 }
 export async function adminAccounts(params: URLSearchParams) {
   const { q, status, page, pageSize } = filters(
@@ -733,6 +738,7 @@ const RESCUE_STATUS_RANK: Record<string, number> = {
 };
 
 export async function adminOverview() {
+  const trendSince = new Date(Date.now() - 7 * 86_400_000);
   return prisma.$transaction(
     async (tx) => {
       const [
@@ -752,6 +758,8 @@ export async function adminOverview() {
         totalDistributed,
         zoneDonations,
         zoneRequests,
+        recentPostedRows,
+        recentDistributedRows,
       ] = await Promise.all([
         tx.user.count({ where: pendingWhere }),
         tx.claim.count({ where: { status: { in: [...active] } } }),
@@ -857,6 +865,17 @@ export async function adminOverview() {
           select: { deliveryArea: true, mealsNeeded: true },
           orderBy: { createdAt: "desc" },
           take: 2000,
+        }),
+        tx.donation.findMany({
+          where: {
+            status: { notIn: ["DRAFT", "CANCELLED"] },
+            createdAt: { gte: trendSince },
+          },
+          select: { createdAt: true, estimatedMeals: true },
+        }),
+        tx.distributionRecord.findMany({
+          where: { distributedAt: { gte: trendSince } },
+          select: { distributedAt: true, mealsDistributed: true },
         }),
       ]);
       const zoneMap = new Map<
@@ -985,6 +1004,35 @@ export async function adminOverview() {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 5);
       const demoRecords = await tx.donation.count({ where: { donor: { user: { email: { in: [...DEMO_EMAILS] } } } } });
+      const dhakaDayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
+      const dhakaDayLabel = new Intl.DateTimeFormat("en-BD", {
+        timeZone: "Asia/Dhaka",
+        month: "short",
+        day: "numeric",
+      });
+      const dailyBuckets = Array.from({ length: 7 }, (_, idx) => {
+        const dayDate = new Date(Date.now() - (6 - idx) * 86_400_000);
+        return {
+          key: dhakaDayKey.format(dayDate),
+          label: dhakaDayLabel.format(dayDate),
+          postedMeals: 0,
+          distributedMeals: 0,
+        };
+      });
+      const dailyByKey = new Map(dailyBuckets.map((b) => [b.key, b]));
+      for (const d of recentPostedRows) {
+        const bucket = dailyByKey.get(dhakaDayKey.format(d.createdAt));
+        if (bucket) bucket.postedMeals += d.estimatedMeals;
+      }
+      for (const dist of recentDistributedRows) {
+        const bucket = dailyByKey.get(dhakaDayKey.format(dist.distributedAt));
+        if (bucket) bucket.distributedMeals += dist.mealsDistributed;
+      }
+      const dailyTrend = dailyBuckets.map(({ label, postedMeals, distributedMeals }) => ({
+        label,
+        postedMeals,
+        distributedMeals,
+      }));
       return {
         demoRecords,
         pendingAccounts,
@@ -997,6 +1045,7 @@ export async function adminOverview() {
           pickedUp: totalPickedUp,
           distributed: totalDistributed,
         },
+        dailyTrend,
         zones,
         accounts,
         rescues,

@@ -393,14 +393,16 @@ export function DonorDashboard() {
                 )}
               </section>
 
-              {data.supportedNgos.length > 0 ? (
-                <SupportedNgosCard ngos={data.supportedNgos} />
-              ) : (
+              <div className="grid gap-5">
                 <DonorImpactSummaryCard
                   stats={data.stats}
                   records={data.impactRecords}
+                  categoryBreakdown={data.categoryBreakdown}
                 />
-              )}
+                {data.supportedNgos.length > 0 && (
+                  <SupportedNgosCard ngos={data.supportedNgos} />
+                )}
+              </div>
             </div>
           )}
 

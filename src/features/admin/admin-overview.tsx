@@ -1,4 +1,5 @@
 "use client";
+import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -349,6 +350,26 @@ export function AdminOverviewView() {
               )}
             </Panel>
           </div>
+
+          {data.dailyTrend && (
+            <Panel
+              title="7-day rescue velocity"
+              subtitle="Posted vs distributed meals across the last 7 days"
+            >
+              <AnalyticsTrendChart
+                points={data.dailyTrend.map((point) => ({
+                  label: point.label,
+                  primary: point.postedMeals,
+                  secondary: point.distributedMeals,
+                }))}
+                primaryLabel={tx("Posted")}
+                secondaryLabel={tx("Distributed")}
+                unitLabel={tx("meals")}
+                ariaLabel={tx("7-day rescue velocity")}
+                defaultMode="bar"
+              />
+            </Panel>
+          )}
 
           <div className={s.overviewGrid}>
             <Panel

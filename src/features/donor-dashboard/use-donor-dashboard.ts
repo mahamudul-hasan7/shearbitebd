@@ -43,7 +43,11 @@ export function useDonorDashboard() {
         stats: { totalDonations: impact.totalDonations, activeDonations: impact.activeDonations, mealsRescued: impact.mealsRescued, ngosHelped: impact.ngosHelped, donorScore: impact.donorScore, donorScoreDescription: impact.donorScoreDescription },
         donations, activeDonation: activeDonations[0], activeDonations,
         activities: donations.slice(0, 6).map((d) => ({ id: d.id, kind: "donation", title: d.title, description: STATUS_META[d.status].label, timestamp: d.updatedAt, href: `/donor/donations/${d.id}` })),
-        supportedNgos: [], impactRecords: impact.recentRecords, unreadNotifications: notifications.filter((n) => !n.readAt).length,
+        supportedNgos: impact.supportedNgos ?? [],
+        impactRecords: impact.recentRecords,
+        impactTrend: impact.trend ?? [],
+        categoryBreakdown: impact.categoryBreakdown ?? [],
+        unreadNotifications: notifications.filter((n) => !n.readAt).length,
       }) });
       } catch (error) {
         if (!controller.signal.aborted) setSnapshot((previous) => ({ owner: userId, state: asyncState.error(toServiceError(error), previous?.owner === userId ? previous.state.data : undefined) }));
