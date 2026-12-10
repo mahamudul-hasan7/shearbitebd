@@ -36,7 +36,7 @@ export function HowItWorksVideo({ trigger, onClose }: { trigger: HTMLButtonEleme
       </div>
       <iframe
         title={tx("How ShareBite BD works")}
-        src="https://www.youtube-nocookie.com/embed/AeFXIYDxsCQ?autoplay=1&playsinline=1"
+        src="https://www.youtube-nocookie.com/embed/ZFzDSvDN3pY?si=jpPmyQaEypZBJkGr&autoplay=1&playsinline=1"
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
