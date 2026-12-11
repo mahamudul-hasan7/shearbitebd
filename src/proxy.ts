@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
     }
     if (crossOrigin) return NextResponse.json({ error: "Cross-site request rejected." }, { status: 403 });
   }
-  const publicAuth = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/session"];
+  const publicAuth = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/session", "/api/auth/recovery-request"];
   if (publicAuth.includes(path)) return NextResponse.next();
   try {
     const auth = await resolveSession(request.cookies.get(SESSION_COOKIE)?.value);

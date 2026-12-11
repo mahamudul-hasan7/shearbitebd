@@ -364,6 +364,20 @@ test("malformed JSON and invalid input return 400 instead of 500", async () => {
   }
 });
 
+test("signed-out account recovery notifies an administrator for a matching account", async () => {
+  const email = "donor@example.test";
+  const where = { userId: "test-ADMIN", title: "Account recovery request" };
+  const before = await prisma.notification.count({ where });
+  const submit = email => jsonResult("/api/auth/recovery-request", { method: "POST", body: { email } });
+  assert.deepEqual(await submit("unknown-recovery@example.test"), { accepted: true });
+  assert.equal(await prisma.notification.count({ where }), before);
+  assert.deepEqual(await submit(email), { accepted: true });
+  assert.equal(await prisma.notification.count({ where }), before + 1);
+  const notice = await prisma.notification.findFirstOrThrow({ where, orderBy: { createdAt: "desc" } });
+  assert.ok(notice.message.includes(email));
+  assert.equal(notice.href, "/admin/users");
+});
+
 test("all roles receive a cookie and can access only their portal", async () => {
   for (const role of ["DONOR", "NGO", "VOLUNTEER"]) {
     const { cookie, data } = await login(role);
