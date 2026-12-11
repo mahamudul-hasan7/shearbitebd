@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Navigation, Play, Radio, Route, Square } from "lucide-react";
+import { isLiveRiderFix } from "@/lib/rider-location";
+import { useClock } from "@/lib/hooks/use-clock";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { LocationMap, type MapLocation } from "@/components/maps/location-map";
@@ -23,6 +25,7 @@ export function RescueLocationMap({
   deliveryLabel,
   liveRiderCoordinates,
   riderLocationAt,
+  riderLocationSharing,
   riderName,
   routeStage,
 }: {
@@ -32,6 +35,7 @@ export function RescueLocationMap({
   deliveryLabel?: string;
   liveRiderCoordinates?: Coordinates;
   riderLocationAt?: string;
+  riderLocationSharing?: boolean;
   riderName?: string;
   routeStage?: string;
 }) {
@@ -41,7 +45,7 @@ export function RescueLocationMap({
   const [simulating, setSimulating] = useState(false);
   const [simStep, setSimStep] = useState(0);
 
-  const hasLiveRider = Boolean(liveRiderCoordinates && isCoordinates(liveRiderCoordinates));
+  const hasRiderPin = Boolean(liveRiderCoordinates && isCoordinates(liveRiderCoordinates));
 
   const points: MapLocation[] = useMemo(() => {
     const list: MapLocation[] = [];
@@ -127,15 +131,15 @@ export function RescueLocationMap({
   }, [route]);
 
   useEffect(() => {
-    if (!simulating || hasLiveRider || sampledPath.length < 2) return;
+    if (!simulating || hasRiderPin || sampledPath.length < 2) return;
     const timer = window.setInterval(() => {
       setSimStep((prev) => (prev + 1) % sampledPath.length);
     }, 350);
     return () => window.clearInterval(timer);
-  }, [simulating, hasLiveRider, sampledPath]);
+  }, [simulating, hasRiderPin, sampledPath]);
 
-  const activeSimulating = simulating && !hasLiveRider;
-  const riderCoordinates = hasLiveRider
+  const activeSimulating = simulating && !hasRiderPin;
+  const riderCoordinates = hasRiderPin
     ? liveRiderCoordinates
     : activeSimulating && sampledPath.length > 0
       ? sampledPath[simStep % sampledPath.length]
@@ -144,30 +148,33 @@ export function RescueLocationMap({
   const headingToDelivery = routeStage === "cargo_loaded" || routeStage === "en_route_dropoff";
   const nextStop = headingToDelivery ? delivery || pickup : pickup || delivery;
   const remainingKm =
-    hasLiveRider && liveRiderCoordinates && nextStop
+    hasRiderPin && liveRiderCoordinates && nextStop
       ? distanceKm(liveRiderCoordinates, nextStop)
       : undefined;
-  const updatedTimeText = riderLocationAt
-    ? new Intl.DateTimeFormat(locale, {
-        timeZone: "Asia/Dhaka",
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(new Date(riderLocationAt))
-    : undefined;
+  const now = useClock();
+  const fixTime = Date.parse(riderLocationAt || "");
+  const ageMs = now !== null && Number.isFinite(fixTime) ? Math.max(0, now - fixTime) : undefined;
+  const live = isLiveRiderFix(riderLocationSharing, riderLocationAt, now);
+  const ageMinutes = Math.floor((ageMs ?? 0) / 60_000);
+  const ageUnit = ageMinutes < 60 ? "minute" : ageMinutes < 1440 ? "hour" : "day";
+  const ageValue = ageUnit === "minute" ? ageMinutes : Math.floor(ageMinutes / (ageUnit === "hour" ? 60 : 1440));
+  const updatedTimeText = ageMs === undefined ? undefined : new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
+    .format(ageValue === 0 ? 0 : -ageValue, ageValue === 0 ? "second" : ageUnit);
 
   return (
     <section className="grid gap-3" aria-label={tx("Rescue locations")}>
-      {hasLiveRider && liveRiderCoordinates && (
+      {hasRiderPin && liveRiderCoordinates && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950"
           data-testid="live-rider-gps-banner"
+          data-live={Boolean(live)}
         >
           <div className="flex items-center gap-2 font-bold">
             <span className="inline-flex size-6 items-center justify-center rounded-full bg-amber-500 text-white">
               <Radio className="size-3.5" />
             </span>
             <span>
-              {tx("Live rider GPS active")}
+              {tx(live ? "Live rider GPS active" : "Last known rider location")}
               {riderName ? ` · ${riderName}` : ""}
             </span>
           </div>
@@ -181,7 +188,7 @@ export function RescueLocationMap({
             <span className="tabular-nums">
               {liveRiderCoordinates.latitude.toFixed(4)}, {liveRiderCoordinates.longitude.toFixed(4)}
             </span>
-            {updatedTimeText && <span>{tx("Updated {0}", updatedTimeText)}</span>}
+            {updatedTimeText && <span>{updatedTimeText}</span>}
           </div>
         </div>
       )}
@@ -202,7 +209,7 @@ export function RescueLocationMap({
               )}
             </span>
           </div>
-          {!hasLiveRider && sampledPath.length > 1 && (
+          {!hasRiderPin && sampledPath.length > 1 && (
             <Button
               type="button"
               size="sm"

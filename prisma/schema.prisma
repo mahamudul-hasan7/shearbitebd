@@ -468,6 +468,7 @@ model Claim {
   volunteerLatitude         Float?
   volunteerLongitude        Float?
   volunteerLocationAt       DateTime?
+  volunteerGpsSession       String?
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
 

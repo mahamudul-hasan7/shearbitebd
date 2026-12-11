@@ -84,7 +84,7 @@ export function ForgotPasswordForm() {
         hint={tx("Use the email connected to your ShareBite BD account.")}
       />
       <Button type="submit" size="lg" fullWidth disabled={submitting} rightIcon={<ArrowRight className="size-5" />}>
-        {submitting ? tx("Submitting request...") : tx("Send reset request")}
+        {submitting ? tx("Submitting request...") : tx("Request account recovery")}
       </Button>
     </form>
   );

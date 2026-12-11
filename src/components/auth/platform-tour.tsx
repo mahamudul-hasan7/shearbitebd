@@ -335,16 +335,15 @@ export function PlatformTour() {
 
           <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/20 shadow-2xl lg:col-span-5">
             <Image
-              src="/images/bangladesh-food-rescue-hero.jpg"
-              alt={tx("Bangladesh Food Rescue Volunteers")}
+              src="/images/hero/rescue-meal-pickup.webp"
+              alt={tx("Two volunteers hand over packed meals across a cafeteria counter")}
               fill
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 450px"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
             <div className="absolute bottom-3 left-3 right-3 text-xs text-white">
-              <p className="font-bold">{tx("Community Kitchen Packaging")}</p>
-              <p className="text-[11px] text-slate-300">{tx("Volunteers preparing hot meal distributions")}</p>
+              <p className="font-bold">{tx("Handing over food packages")}</p>
             </div>
           </div>
         </div>

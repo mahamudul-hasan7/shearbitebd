@@ -252,7 +252,7 @@ export function createMockAppState(now = new Date()): MockAppState {
         storageCondition: StorageCondition.HOT_HOLDING,
         foodCondition: "FRESHLY_PREPARED",
         allergens: ["Milk", "Nuts"],
-        photoUrls: ["/images/bangladesh-food-rescue-hero.jpg"],
+        photoUrls: ["/images/hero/rescue-packed-meals.webp"],
         specialInstructions: "Use insulated thermo-carriers. Food is strictly halal and freshly cooked.",
         pickup: { addressId: "address-badda-bites", approximateArea: "Dhanmondi 27, Dhaka", distanceKm: 2.2, contact: { name: "Private until claimed", phone: "+8801700000002" }, windowStart: relativeIso(baseTime, 15), windowEnd: relativeIso(baseTime, 90), directions: "Shared only after a verified claim." },
         safetyDeclaration: declaration(baseTime, "user-donor-badda", 35),

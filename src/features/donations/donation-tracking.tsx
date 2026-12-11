@@ -140,6 +140,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     deliveryLabel={deliveryLabel}
                     liveRiderCoordinates={claim?.riderCoordinates}
                     riderLocationAt={claim?.riderLocationAt}
+                    riderLocationSharing={claim?.riderLocationSharing}
                     riderName={data.volunteer?.name}
                     routeStage={claim?.routeStage}
                   />

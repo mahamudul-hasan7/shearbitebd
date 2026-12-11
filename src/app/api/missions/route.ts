@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { MissionRouteStage } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -54,6 +55,7 @@ export async function PATCH(request: Request) {
             volunteerLatitude: null,
             volunteerLongitude: null,
             volunteerLocationAt: null,
+            volunteerGpsSession: null,
           },
         });
         await tx.donation.update({ where: { id: claim.donationId }, data: { status: "RESERVED" } });
@@ -68,21 +70,33 @@ export async function PATCH(request: Request) {
       emitRescueEvent("mission.released", `${user.displayName} released ${releasedTitle || "rescue mission"}`, { claimId: id });
       return NextResponse.json({ success: true, released: true });
     }
-    if (body.action === "location") {
-      const point = {
-        latitude: Number(body.latitude),
-        longitude: Number(body.longitude),
-      };
-      if (!isCoordinates(point)) {
-        throw new ApiError(422, "Provide valid GPS latitude and longitude coordinates.");
-      }
-      const recordedAt = await withClaimLock(id, user, async (tx, claim) => {
+    if (body.action === "location" || body.action === "stopLocation") {
+      const stop = body.action === "stopLocation";
+      const sessionId = textField(body.sessionId, "sessionId", 64, !stop);
+      const result = await withClaimLock(id, user, async (tx, claim) => {
         if (!user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") {
           throw new ApiError(403, "Only the assigned volunteer can share live GPS for this mission.");
+        }
+        if (stop) {
+          // A late stop from an older tab must leave the current session alone.
+          if (sessionId !== claim.volunteerGpsSession) return { success: true, stoppedAt: null };
+          const stopped = await tx.claim.update({
+            where: { id }, data: { volunteerGpsSession: null }, select: { updatedAt: true },
+          });
+          return { success: true, stoppedAt: stopped.updatedAt.toISOString() };
         }
         if (!["ASSIGNED", "PICKED_UP"].includes(claim.status)) {
           throw new ApiError(409, "Live GPS is only active while a mission is assigned or picked up.");
         }
+        const numberOrValue = (value: unknown) => typeof value === "string" && value.trim() ? Number(value) : value;
+        const point = { latitude: numberOrValue(body.latitude), longitude: numberOrValue(body.longitude) };
+        if (!isCoordinates(point)) {
+          throw new ApiError(422, "Provide valid GPS latitude and longitude coordinates.");
+        }
+        if (sessionId && sessionId !== claim.volunteerGpsSession) {
+          throw new ApiError(409, "GPS sharing has stopped for this session.");
+        }
+        const liveSession = sessionId || (body.startSharing === true ? randomUUID() : null);
         const now = new Date();
         await tx.claim.update({
           where: { id },
@@ -90,12 +104,13 @@ export async function PATCH(request: Request) {
             volunteerLatitude: Number(point.latitude.toFixed(6)),
             volunteerLongitude: Number(point.longitude.toFixed(6)),
             volunteerLocationAt: now,
+            volunteerGpsSession: liveSession,
           },
         });
-        return now.toISOString();
+        return { success: true, sessionId: liveSession, riderCoordinates: point, riderLocationAt: now.toISOString() };
       });
-      emitRescueEvent("location.updated", `${user.displayName} updated live GPS location`, { claimId: id });
-      return NextResponse.json({ success: true, riderCoordinates: point, riderLocationAt: recordedAt });
+      emitRescueEvent("location.updated", stop ? "Rider GPS sharing ended" : "Rider location updated", { claimId: id });
+      return NextResponse.json(result);
     }
     const stage = enumField(body.stage, Object.values(MissionRouteStage), "mission stage");
     await withClaimLock(id, user, async (tx, claim) => {
