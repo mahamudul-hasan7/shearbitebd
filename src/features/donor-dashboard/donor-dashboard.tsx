@@ -228,22 +228,8 @@ export function DonorDashboard() {
             </DashboardWorkCard>
           )}
 
-          {hasDonations && (
-            <section
-              className={styles.section}
-              aria-label={tx("Your contribution")}
-              data-testid="donor-contribution"
-            >
-              <DashboardSectionHeading title="Your contribution" />
-              <DonorImpactGrid stats={data.stats} />
-            </section>
-          )}
-
-          {!hasDonations && <DonorFirstDonation setup={data.setup} />}
-          <CommunityAchievements />
-
-          {hasDonations && (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+          <div className={hasDonations ? styles.postsAndImpact : "grid gap-6"}>
+            {hasDonations ? (
               <section
                 className={styles.listSection}
                 aria-labelledby="donor-posts-heading"
@@ -392,7 +378,23 @@ export function DonorDashboard() {
                   </div>
                 )}
               </section>
-
+            ) : (
+              <DonorFirstDonation setup={data.setup} />
+            )}
+            <div className={styles.contributionColumn}>
+              {hasDonations && (
+                <section
+                  className={styles.section}
+                  aria-label={tx("Your contribution")}
+                  data-testid="donor-contribution"
+                >
+                  <DashboardSectionHeading title="Your contribution" />
+                  <DonorImpactGrid stats={data.stats} />
+                </section>
+              )}
+              <CommunityAchievements />
+            </div>
+            {hasDonations && (
               <div className="grid gap-5">
                 <DonorImpactSummaryCard
                   stats={data.stats}
@@ -403,8 +405,8 @@ export function DonorDashboard() {
                   <SupportedNgosCard ngos={data.supportedNgos} />
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <div
             className={

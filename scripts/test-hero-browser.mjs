@@ -61,10 +61,11 @@ try {
       }
     }
     const processHref = width < 1024 ? "#mobile-process" : "#how-it-works";
-    const processLabel = width < 1024 ? "How sharing works" : "See How It Works";
-    const videoButton = hero.getByRole("button", { name: uiLabel(processLabel, language), exact: true });
+    const videoButton = hero.getByRole("button", { name: uiLabel("Watch demo video", language), exact: true });
     assert.equal(await page.locator("iframe").count(), 0, "The player loads only when requested");
     assert.equal(await page.locator(processHref).count(), 1);
+    const steps = page.getByRole("link", { name: uiLabel("Rescue steps", language), exact: true }).first();
+    assert.equal(await steps.getAttribute("href"), processHref);
     if (width === 320) {
       const actions = [
         hero.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }),

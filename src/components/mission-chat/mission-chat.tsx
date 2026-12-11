@@ -146,7 +146,7 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
       pinBottom.current = true; setAtBottom(true); setLoaded(false); setMore(false); setMessages([]); setLoadingOlder(false);
       dialog.current?.showModal(); setOpen(true);
     }}>
-      <MessageCircle size={17} aria-hidden="true" />{tx("Messages")}
+      <MessageCircle size={17} aria-hidden="true" />{tx("Mission chat")}
       {unread > 0 && <span className={styles.badge} aria-label={tx("{0} unread messages", unread)}>{unread.toLocaleString(language)}</span>}
     </button>
     <dialog ref={dialog} aria-labelledby={titleId} className={styles.dialog} onClose={() => setOpen(false)}>

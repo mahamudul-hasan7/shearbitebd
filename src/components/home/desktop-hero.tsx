@@ -157,7 +157,7 @@ export function DesktopHero({
                 <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-700">
                   <Play className="size-3.5" aria-hidden="true" />
                 </span>
-                <span>{tx("See How It Works")}</span>
+                <span>{tx("Watch demo video")}</span>
               </button>
             </div>
 

@@ -968,6 +968,21 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       await context.addCookies([{ name: ownerName, value: ownerValue, url: base, httpOnly: true, sameSite: "Lax" }]);
       await page.goto("/donor/dashboard", { waitUntil: "networkidle" });
       await page.getByTestId("donor-contribution").waitFor();
+      const posts = await page.locator('section[aria-labelledby="donor-posts-heading"]').boundingBox();
+      const contribution = await page.getByTestId("donor-contribution").boundingBox();
+      const achievements = await page.getByTestId("community-achievements").boundingBox();
+      assert.ok(posts && contribution && achievements);
+      if (width < 1024) {
+        assert.ok(posts.y + posts.height <= contribution.y + 1, "The post list comes before impact on mobile");
+      } else {
+        assert.ok(posts.x + posts.width <= contribution.x + 1, "Desktop puts contribution beside the post list");
+        await page.setViewportSize({ width: 1024, height: 844 });
+        const metrics = page.getByTestId("donor-impact").locator("[data-stat]");
+        assert.equal(await metrics.count(), 3);
+        assert.ok(await metrics.evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)), "Contribution labels fit at the narrowest desktop size");
+        await page.setViewportSize({ width, height: 844 });
+      }
+      assert.ok(contribution.y + contribution.height <= achievements.y + 1, "Badges follow contribution");
       assert.equal(await post.count(), 1);
       const box = await post.boundingBox();
       assert.ok(box.height >= 44 && box.y >= 0 && box.y + box.height <= 844, `The posting action stays reachable at ${width}px: ${JSON.stringify(box)}`);
@@ -3515,7 +3530,11 @@ test("browser mission chat exchanges messages on mobile and desktop and restores
     const donor = await participant("donor", 390, `/donor/donations/${rescue.donation.id}/tracking`);
     const ngo = await participant("ngo", 1440, `/ngo/claims/${rescue.claim.id}`);
     const rider = await participant("volunteer", 320, `/volunteer/missions/mission-${rescue.claim.id}`);
-    const open = page => page.getByRole("button", { name: /^Messages/ }).click();
+    const sms = rider.getByRole("link", { name: "Send SMS", exact: true });
+    await sms.first().waitFor();
+    assert.equal(await sms.count(), 2);
+    for (const link of await sms.all()) assert.match(await link.getAttribute("href"), /^sms:\+?\d/);
+    const open = page => page.getByRole("button", { name: /^Mission chat/ }).click();
     const chat = page => page.getByRole("dialog", { name: "Mission chat" });
     const send = async (page, body) => {
       await chat(page).getByRole("textbox").fill(body);
@@ -3541,6 +3560,10 @@ test("browser mission chat exchanges messages on mobile and desktop and restores
     await open(donor);
     await chat(donor).getByText("I am at the gate.").waitFor();
     await chat(donor).getByRole("button", { name: "Close chat" }).click();
-    await donor.getByRole("button", { name: "Messages", exact: true }).waitFor();
+    await donor.getByRole("button", { name: "Mission chat", exact: true }).waitFor();
+    await chat(rider).getByRole("button", { name: "Close chat" }).click();
+    await rider.locator("header").getByRole("button", { name: "বাংলা", exact: true }).click();
+    await rider.getByRole("button", { name: "মিশন চ্যাট", exact: true }).waitFor();
+    assert.equal(await rider.getByRole("link", { name: "SMS পাঠান", exact: true }).count(), 2);
   } finally { await browser.close(); }
 });
