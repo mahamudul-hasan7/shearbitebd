@@ -37,7 +37,7 @@ const questions = [
 ];
 const menuLinks = [
   { href: "#mobile-roles", label: "Choose how to help" },
-  { href: "#mobile-process", label: "How sharing works" },
+  { href: "#mobile-process", label: "Rescue steps" },
   { href: "#mobile-food", label: "Find food for your NGO" },
   { href: "#mobile-reviews", label: "Demo reviews" },
   { href: "#mobile-faq", label: "Common questions" },
@@ -165,7 +165,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
               onClick={event => onOpenVideo(event.currentTarget)}
             >
               <span className={styles.heroProcessBadge}><Play size={14} aria-hidden="true" /></span>
-              <span>{tx("How sharing works")}</span>
+              <span>{tx("Watch demo video")}</span>
             </button>
           </div>
         </div>
@@ -210,7 +210,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
     <footer className={styles.footer}>
       <div className={styles.footerJoin}><h2>{tx("A small step starts here.")}</h2><Link href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
       <div className={styles.footerBrand}><BrandLogo variant="classic" className={styles.brand} /><p>{tx("Less food waste. More shared meals.")}</p></div>
-      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("How sharing works")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link><HeroPhotoCredits /></nav>
+      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("Rescue steps")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link><HeroPhotoCredits /></nav>
       <small>© 2026 ShareBite BD</small>
     </footer>
 

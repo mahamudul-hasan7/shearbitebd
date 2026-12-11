@@ -39,7 +39,7 @@ export function RescueContactCard({
             </a>
             <a href={`sms:${phone}`}>
               <MessageCircle size={16} />
-              {tx("Message")}
+              {tx("Send SMS")}
             </a>
           </div>
         ) : (

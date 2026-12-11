@@ -43,7 +43,7 @@ const copy = {
   bn: {
     nav: {
       home: "হোম",
-      howItWorks: "উদ্ধার প্রক্রিয়া",
+      howItWorks: "কাজের ধাপ",
       safety: "খাদ্য নিরাপত্তা",
       impact: "কমিউনিটি ইমপ্যাক্ট",
       faq: "সাধারণ জিজ্ঞাসা",
@@ -185,7 +185,7 @@ const copy = {
   en: {
     nav: {
       home: "Home",
-      howItWorks: "Rescue Process",
+      howItWorks: "Rescue steps",
       safety: "Food Safety",
       impact: "Community Impact",
       faq: "FAQ",

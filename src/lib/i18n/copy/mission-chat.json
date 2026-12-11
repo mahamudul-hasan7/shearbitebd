@@ -1,7 +1,7 @@
 [
   ["Messages", "মেসেজ"],
   ["{0} unread messages", "{0}টি অপঠিত মেসেজ"],
-  ["Mission chat", "মিশনের কথোপকথন"],
+  ["Mission chat", "মিশন চ্যাট", "মিশনের কথোপকথন"],
   ["Mission messages", "মিশনের মেসেজ"],
   ["Close chat", "চ্যাট বন্ধ করুন"],
   ["Earlier messages", "আগের মেসেজ দেখুন"],
