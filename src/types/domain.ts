@@ -219,6 +219,7 @@ export interface Claim {
   pickupVerificationToken?: string;
   deliveryVerificationToken?: string;
   riderCoordinates?: Coordinates;
+  riderLocationSharing?: boolean;
   riderLocationAt?: ISODateTime;
   updatedAt: ISODateTime;
   routeStage?: "assigned" | "en_route_pickup" | "at_pickup" | "cargo_loaded" | "en_route_dropoff" | "completed";

@@ -291,7 +291,7 @@ export async function changeUserAccess(
           await tx.$queryRaw`SELECT id FROM donations WHERE id = ${held.donationId} FOR UPDATE`;
           await tx.claim.update({
             where: { id: held.id },
-            data: { status: "RESERVED", volunteerProfileId: null, assignedAt: null, routeStage: "assigned" },
+            data: { status: "RESERVED", volunteerProfileId: null, assignedAt: null, routeStage: "assigned", volunteerLatitude: null, volunteerLongitude: null, volunteerLocationAt: null, volunteerGpsSession: null },
           });
           await tx.donation.update({ where: { id: held.donationId }, data: { status: "RESERVED" } });
           await tx.handoverChallenge.updateMany({ where: { claimId: held.id, consumedAt: null }, data: { expiresAt: new Date() } });

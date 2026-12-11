@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
     if (user.role === "DONOR") {
       if (!user.donorProfileId) throw new ApiError(403, "A donor profile is required.");
-      const [donations, records, distributedClaims] = await Promise.all([
+      const [donations, recordsWithNgo] = await Promise.all([
         prisma.donation.findMany({
           where: { donorProfileId: user.donorProfileId },
           select: { id: true, status: true, category: true, estimatedMeals: true },
@@ -32,26 +32,8 @@ export async function GET(request: Request) {
         prisma.impactRecord.findMany({
           where: { donorProfileId: user.donorProfileId },
           orderBy: { recordedAt: "desc" },
-        }),
-        prisma.claim.findMany({
-          where: {
-            donation: { donorProfileId: user.donorProfileId },
-            status: { in: ["DELIVERED", "DISTRIBUTED"] },
-          },
-          select: {
-            ngoProfileId: true,
-            distributedAt: true,
-            updatedAt: true,
-            donation: { select: { estimatedMeals: true } },
-            distributionRecord: { select: { mealsDistributed: true, distributedAt: true } },
-            ngo: {
-              select: {
-                id: true,
-                organizationName: true,
-                serviceAreas: true,
-                user: { select: { displayName: true } },
-              },
-            },
+          include: {
+            ngo: { select: { id: true, organizationName: true, serviceAreas: true, user: { select: { displayName: true } } } },
           },
         }),
       ]);
@@ -88,14 +70,15 @@ export async function GET(request: Request) {
           lastSupportedAt: string;
         }
       >();
-      for (const claim of distributedClaims) {
-        const key = claim.ngo.id;
-        const meals = claim.distributionRecord?.mealsDistributed ?? claim.donation.estimatedMeals;
-        const timestamp = (claim.distributionRecord?.distributedAt ?? claim.distributedAt ?? claim.updatedAt).toISOString();
+      const records = recordsWithNgo.map(({ ngo, ...record }) => {
+        if (!ngo) return record;
+        const key = ngo.id;
+        const meals = record.mealsRescued;
+        const timestamp = record.recordedAt.toISOString();
         const existing = ngoMap.get(key) ?? {
           id: key,
-          name: claim.ngo.organizationName || claim.ngo.user.displayName,
-          serviceAreas: claim.ngo.serviceAreas,
+          name: ngo.organizationName || ngo.user.displayName,
+          serviceAreas: ngo.serviceAreas,
           completedRescues: 0,
           mealsSupported: 0,
           lastSupportedAt: timestamp,
@@ -104,7 +87,8 @@ export async function GET(request: Request) {
         existing.mealsSupported += meals;
         if (timestamp > existing.lastSupportedAt) existing.lastSupportedAt = timestamp;
         ngoMap.set(key, existing);
-      }
+        return record;
+      });
 
       const trendMap = new Map<string, { label: string; meals: number; beneficiaries: number }>();
       for (const record of records.toReversed()) {

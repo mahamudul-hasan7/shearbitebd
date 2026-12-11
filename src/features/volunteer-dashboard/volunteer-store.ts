@@ -236,42 +236,43 @@ class VolunteerStore {
     await this.loadMission(mission.id);
   };
 
-  updateLiveLocation = async (coords: Coordinates, explicitClaimId?: string) => {
-    const mission = this.state.activeMission;
-    const claimId = explicitClaimId || mission?.claimId;
-    if (!claimId) throw new Error("Load your assigned mission first.");
-    const res = await apiRequest<{ success: boolean; riderCoordinates: Coordinates; riderLocationAt: string }>(
+  updateLiveLocation = async (coords: Coordinates, claimId: string, sharing?: { sessionId?: string }) => {
+    const res = await apiRequest<{ sessionId: string | null; riderCoordinates: Coordinates; riderLocationAt: string }>(
       "/api/missions",
       {
         method: "PATCH",
         body: JSON.stringify({
           claimId,
           action: "location",
+          sessionId: sharing?.sessionId,
+          startSharing: Boolean(sharing && !sharing.sessionId),
           latitude: coords.latitude,
           longitude: coords.longitude,
         }),
       },
     );
-    const updatedMission =
-      this.state.activeMission && this.state.activeMission.claimId === claimId
-        ? {
-            ...this.state.activeMission,
-            riderCoordinates: res.riderCoordinates,
-            riderLocationAt: res.riderLocationAt,
-            updatedAt: res.riderLocationAt,
-          }
-        : this.state.activeMission;
-    this.state = {
-      ...this.state,
-      activeMission: updatedMission,
-      telemetry: {
-        ...this.state.telemetry,
-        gpsStatus: "Live GPS connected",
-        currentZone: `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`,
-      },
-    };
-    this.notify();
+    const mission = this.state.activeMission;
+    if (mission?.claimId === claimId) {
+      this.state = { ...this.state, activeMission: {
+        ...mission, riderCoordinates: res.riderCoordinates,
+        riderLocationAt: res.riderLocationAt, riderLocationSharing: Boolean(res.sessionId),
+        updatedAt: res.riderLocationAt,
+      } };
+      this.notify();
+    }
     return res;
+  };
+
+  stopLiveLocation = async (claimId: string, sessionId: string) => {
+    const { stoppedAt } = await apiRequest<{ stoppedAt: string | null }>("/api/missions", {
+      method: "PATCH", keepalive: true,
+      body: JSON.stringify({ action: "stopLocation", claimId, sessionId }),
+    });
+    const mission = this.state.activeMission;
+    if (stoppedAt && mission?.claimId === claimId && (!mission.updatedAt || mission.updatedAt <= stoppedAt)) {
+      this.state = { ...this.state, activeMission: { ...mission, updatedAt: stoppedAt, riderLocationSharing: false } };
+      this.notify();
+    }
   };
 
   verifyOtp = (code: string) => this.verifyProof({ code });
@@ -346,6 +347,7 @@ export function useVolunteerStore() {
     acceptDispatch: volunteerStoreInstance.acceptDispatch,
     advanceStage: volunteerStoreInstance.advanceStage,
     updateLiveLocation: volunteerStoreInstance.updateLiveLocation,
+    stopLiveLocation: volunteerStoreInstance.stopLiveLocation,
     verifyOtp: volunteerStoreInstance.verifyOtp,
     verifyQr: volunteerStoreInstance.verifyQr,
     broadcastSos: volunteerStoreInstance.broadcastSos,

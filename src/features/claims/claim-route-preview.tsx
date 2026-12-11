@@ -18,6 +18,7 @@ export function ClaimRoutePreview({ details }: { details: ClaimCoordinationDetai
       deliveryLabel={delivery ? formatAddress(delivery) : undefined}
       liveRiderCoordinates={details.claim.riderCoordinates}
       riderLocationAt={details.claim.riderLocationAt}
+      riderLocationSharing={details.claim.riderLocationSharing}
       riderName={details.volunteer?.displayName}
       routeStage={details.claim.routeStage}
     />

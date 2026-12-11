@@ -4,6 +4,7 @@ import {
   rescueNextStep,
   selectTrackingClaim,
 } from "../src/lib/rescue-next-step";
+import { buildRescueProgress } from "../src/lib/rescue-progress";
 import { hasUiTranslation } from "../src/lib/i18n/ui-text";
 
 test("each role gets its actual handover responsibility", () => {
@@ -61,7 +62,9 @@ test("verified delivery requires NGO receipt before distribution while rider com
     routeStage: "completed",
   });
   assert.equal(rider.action, undefined);
-  assert.match(rider.description, /does not count as meals served/);
+  assert.equal(rider.tone, "success");
+  assert.equal(buildRescueProgress({ status: "DELIVERED" }).state, "active");
+  assert.equal(buildRescueProgress({ status: "DISTRIBUTED" }).state, "complete");
   for (const role of ["donor", "ngo", "volunteer"] as const)
     assert.equal(
       rescueNextStep({ role, status: "DISTRIBUTED" }).title,

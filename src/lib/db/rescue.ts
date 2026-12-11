@@ -38,7 +38,7 @@ export function claimDto(row: DonationRow["claims"][number]): Claim {
     status, routeStage, foodRequestId: foodRequestId || undefined, requestMealsAllocated,
     matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt,
     estimatedPickupAt, estimatedDeliveryAt,
-    ...(activeGps ? { riderCoordinates: activeGps, riderLocationAt: volunteerLocationAt ?? undefined } : {}),
+    ...(activeGps ? { riderCoordinates: activeGps, riderLocationAt: volunteerLocationAt ?? undefined, riderLocationSharing: Boolean(row.volunteerGpsSession) && status !== "DISPUTED" } : {}),
     updatedAt,
   })) as Claim;
 }

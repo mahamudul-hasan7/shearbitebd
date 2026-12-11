@@ -3,6 +3,7 @@ import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
 import { canScanHandoverQr, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
 import { DemoBadge } from "@/components/ui/demo-badge";
+import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
@@ -45,6 +46,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     loadMission,
     advanceStage,
     updateLiveLocation,
+    stopLiveLocation,
     verifyOtp,
     verifyQr,
     releaseMission,
@@ -65,10 +67,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const [qrScannerKey, setQrScannerKey] = useState<string>();
   const [qrValue, setQrValue] = useState<{ key: string; payload: string }>();
   const [qrImage, setQrImage] = useState<{ key: string; reading: boolean; error?: string }>();
-  const [gpsSharing, setGpsSharing] = useState(false);
+  const [gpsClaim, setGpsClaim] = useState<string>();
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsError, setGpsError] = useState<string>();
-  const lastGpsPush = useRef(0);
+  const gpsWrites = useRef<Promise<void>>(Promise.resolve());
   const qrImageInput = useRef<HTMLInputElement>(null);
   const qrImageRead = useRef<AbortController | null>(null);
   const otpId = useId();
@@ -166,45 +168,51 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       mission.claimStatus || "",
     );
   const liveClaimId = active ? mission?.claimId : undefined;
+  const gpsSharing = Boolean(liveClaimId && gpsClaim === liveClaimId);
   useEffect(() => {
-    if (!gpsSharing || !liveClaimId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      return;
-    }
-    const pushPosition = (pos: GeolocationPosition, force = false) => {
-      const nowMs = Date.now();
-      if (!force && nowMs - lastGpsPush.current < 4000) return;
-      lastGpsPush.current = nowMs;
-      setGpsError(undefined);
-      void updateLiveLocation(
-        { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
-        liveClaimId,
-      ).catch((err) => {
-        setGpsError(err instanceof Error ? err.message : "Could not update live location.");
-      });
+    if (!gpsSharing || !liveClaimId) return;
+    let active = true;
+    let sending = false;
+    let lastPush = 0;
+    let sessionId: string | undefined;
+    const onError = (error: unknown) => {
+      if (!active) return;
+      setGpsError(error instanceof Error ? error.message : "Could not update live location.");
+      setGpsClaim(undefined);
     };
-    navigator.geolocation.getCurrentPosition(
-      (pos) => pushPosition(pos, true),
-      (err) => {
-        setGpsError(
-          err.code === err.PERMISSION_DENIED
-            ? "Allow location permission in your browser to share live GPS."
-            : "Waiting for GPS signal...",
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => pushPosition(pos),
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          setGpsError("Allow location permission in your browser to share live GPS.");
-          setGpsSharing(false);
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [gpsSharing, liveClaimId, updateLiveLocation]);
+    const watch = navigator.geolocation.watchPosition(position => {
+      if (!active || sending || Date.now() - lastPush < 4000) return;
+      lastPush = Date.now();
+      sending = true;
+      const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      gpsWrites.current = gpsWrites.current.then(async () => {
+        if (!active) return;
+        const result = await updateLiveLocation(coords, liveClaimId, { sessionId });
+        sessionId = result.sessionId ?? undefined;
+        if (active) setGpsError(undefined);
+      }).catch(onError).finally(() => { sending = false; });
+    }, error => {
+      if (!active) return;
+      if (error.code === error.PERMISSION_DENIED) {
+        onError(new Error("Allow location permission in your browser to share live GPS."));
+      } else {
+        setGpsError("Waiting for GPS signal...");
+      }
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      navigator.geolocation.clearWatch(watch);
+      // A first fix may still be saving. End its session before any subsequent start.
+      gpsWrites.current = gpsWrites.current.then(async () => {
+        if (sessionId) await stopLiveLocation(liveClaimId, sessionId);
+      }).catch(() => setGpsError("GPS stop could not be confirmed. The last pin will expire."));
+    };
+    const leave = () => { stop(); setGpsClaim(undefined); };
+    window.addEventListener("pagehide", leave);
+    return () => { window.removeEventListener("pagehide", leave); stop(); };
+  }, [gpsSharing, liveClaimId, updateLiveLocation, stopLiveLocation]);
 
   async function sendCurrentPinOnce() {
     if (!liveClaimId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -592,7 +600,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           <Radio className={`size-4 ${gpsSharing ? "text-emerald-600" : "text-slate-500"}`} />
                           <span>
                             {gpsSharing
-                              ? tx("Sharing live GPS with donor & NGO")
+                              ? tx(isLiveRiderFix(mission.riderLocationSharing, mission.riderLocationAt, now) ? "Sharing live GPS with donor & NGO" : "Waiting for GPS signal...")
                               : tx("Share your live GPS while heading to pickup or delivery")}
                           </span>
                         </div>
@@ -601,13 +609,14 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             type="button"
                             size="sm"
                             variant={gpsSharing ? "primary" : "outline"}
+                            disabled={gpsBusy}
                             onClick={() => {
                               setGpsError(undefined);
                               if (!gpsSharing && (typeof navigator === "undefined" || !("geolocation" in navigator))) {
                                 setGpsError("Location access is unavailable on this browser.");
                                 return;
                               }
-                              setGpsSharing((prev) => !prev);
+                              setGpsClaim(gpsSharing ? undefined : liveClaimId);
                             }}
                             data-testid="toggle-live-gps"
                           >
@@ -617,7 +626,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={gpsBusy}
+                            disabled={gpsBusy || gpsSharing}
                             leftIcon={<LocateFixed className="size-3.5" />}
                             onClick={() => void sendCurrentPinOnce()}
                             data-testid="send-gps-pin"
@@ -639,6 +648,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       deliveryLabel={deliveryLabel}
                       liveRiderCoordinates={mission.riderCoordinates}
                       riderLocationAt={mission.riderLocationAt}
+                      riderLocationSharing={mission.riderLocationSharing}
                       riderName={session?.displayName}
                       routeStage={mission.currentStage}
                     />

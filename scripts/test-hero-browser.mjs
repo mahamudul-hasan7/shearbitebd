@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { uiLabel } from "../tests/ui-labels.mjs";
 
 const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
-const embedUrl = "https://www.youtube-nocookie.com/embed/AeFXIYDxsCQ?autoplay=1&playsinline=1";
+const walkthrough = "https://www.youtube-nocookie.com/embed/ZFzDSvDN3pY";
 const photos = JSON.parse(await readFile(new URL("../src/components/home/hero-photos.json", import.meta.url), "utf8"));
 const [leadPhoto, ...galleryPhotos] = photos;
 assert.equal(photos.length, 5);
@@ -78,12 +78,15 @@ try {
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: `.local-postgres/hero-story/hero-${width}-${language}.png` });
-    await context.route(embedUrl, route => route.fulfill({ contentType: "text/html", body: "<title>Demo player</title>" }));
+    await context.route(walkthrough + "**", route => route.fulfill({ contentType: "text/html", body: "<title>Demo player</title>" }));
     const dialog = page.getByRole("dialog", { name: uiLabel("How ShareBite BD works", language) });
     await videoButton.click();
     await dialog.waitFor();
     const player = dialog.locator("iframe");
-    assert.equal(await player.getAttribute("src"), embedUrl);
+    const playerUrl = new URL(await player.getAttribute("src"));
+    assert.equal(playerUrl.origin + playerUrl.pathname, walkthrough);
+    assert.equal(playerUrl.searchParams.get("autoplay"), "1");
+    assert.equal(playerUrl.searchParams.get("playsinline"), "1");
     const bounds = await player.boundingBox();
     assert.ok(bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.y + bounds.height <= height);
     assert.equal(page.url(), new URL("/", baseURL).href);

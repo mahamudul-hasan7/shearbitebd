@@ -126,6 +126,31 @@ export async function runCoordinationBrowserChecks({
       }
     }
     const { donor, ngo, volunteer: rider } = pages;
+    if (await rider.evaluate(() => window.isSecureContext)) {
+      await rider.context().grantPermissions(["geolocation"], { origin: base });
+      await rider.context().setGeolocation({ latitude: 23.78, longitude: 90.42 });
+      const mapControl = page => page.getByText("Map & saved handover locations", { exact: true });
+      await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
+      const expectViewerState = async live => {
+        for (const page of [donor, ngo]) {
+          await page.locator(`[data-testid="live-rider-gps-banner"][data-live="${live}"]`)
+            .getByText(live ? "Live rider GPS active" : "Last known rider location", { exact: false }).waitFor();
+        }
+      };
+      await rider.getByTestId("send-gps-pin").click();
+      await expectViewerState(false);
+      await rider.getByTestId("toggle-live-gps").click();
+      await expectViewerState(true);
+      await rider.getByTestId("toggle-live-gps").click();
+      await expectViewerState(false);
+      await rider.getByTestId("toggle-live-gps").click();
+      await expectViewerState(true);
+      await prisma.claim.update({ where: { id: rescue.claim.id }, data: { volunteerLocationAt: new Date(Date.now() - 3600_000) } });
+      await expectViewerState(false);
+      await donor.getByTestId("live-rider-gps-banner").getByText("1 hour ago").waitFor();
+      await rider.getByTestId("toggle-live-gps").click();
+      await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
+    }
     assert.equal(
       await rider
         .getByLabel(uiName("Six-digit handover code"), { exact: true })

@@ -51,6 +51,7 @@ export interface VolunteerMission {
   pickupCoordinates?: Coordinates;
   dropoffCoordinates?: Coordinates;
   riderCoordinates?: Coordinates;
+  riderLocationSharing?: boolean;
   riderLocationAt?: string;
   claimStatus?: string;
   incidentPaused?: boolean;

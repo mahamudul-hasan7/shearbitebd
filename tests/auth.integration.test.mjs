@@ -364,6 +364,20 @@ test("malformed JSON and invalid input return 400 instead of 500", async () => {
   }
 });
 
+test("signed-out account recovery notifies an administrator for a matching account", async () => {
+  const email = "donor@example.test";
+  const where = { userId: "test-ADMIN", title: "Account recovery request" };
+  const before = await prisma.notification.count({ where });
+  const submit = email => jsonResult("/api/auth/recovery-request", { method: "POST", body: { email } });
+  assert.deepEqual(await submit("unknown-recovery@example.test"), { accepted: true });
+  assert.equal(await prisma.notification.count({ where }), before);
+  assert.deepEqual(await submit(email), { accepted: true });
+  assert.equal(await prisma.notification.count({ where }), before + 1);
+  const notice = await prisma.notification.findFirstOrThrow({ where, orderBy: { createdAt: "desc" } });
+  assert.ok(notice.message.includes(email));
+  assert.equal(notice.href, "/admin/users");
+});
+
 test("all roles receive a cookie and can access only their portal", async () => {
   for (const role of ["DONOR", "NGO", "VOLUNTEER"]) {
     const { cookie, data } = await login(role);
@@ -820,6 +834,32 @@ async function issue(rescue, kind) {
   assert.match(body.code, /^[1-9][0-9]{5}$/);
   return body.code;
 }
+test("one-off rider pins, live fixes and delayed stops keep the correct sharing state", async () => {
+  const rescue = await assignedRescue();
+  const location = { action: "location", latitude: 23.781, longitude: 90.421 };
+  const patch = (body, status = 200) => jsonResult("/api/missions", {
+    cookie: rescue.volunteer, method: "PATCH", body: { claimId: rescue.claim.id, ...body },
+  }, status);
+  const read = async () => (await jsonResult("/api/missions?claimId=" + rescue.claim.id, { cookie: rescue.volunteer })).mission;
+  await patch({ ...location, latitude: null }, 422);
+  const pin = await patch({ ...location, latitude: String(location.latitude) });
+  assert.equal(pin.sessionId, null);
+  assert.equal((await read()).riderLocationSharing, false);
+  const first = await patch({ ...location, startSharing: true });
+  const current = await patch({ ...location, startSharing: true });
+  assert.notEqual(first.sessionId, current.sessionId);
+  await patch({ action: "stopLocation", sessionId: first.sessionId });
+  await patch({ ...location, sessionId: first.sessionId }, 409);
+  assert.equal((await read()).riderLocationSharing, true);
+  const last = await patch({ ...location, sessionId: current.sessionId });
+  await patch({ action: "stopLocation", sessionId: current.sessionId });
+  await patch({ ...location, sessionId: current.sessionId }, 409);
+  const stopped = await read();
+  assert.equal(stopped.riderLocationSharing, false);
+  assert.deepEqual(stopped.riderCoordinates, last.riderCoordinates);
+  assert.equal(stopped.riderLocationAt, last.riderLocationAt);
+});
+
 async function deliveredRescue() {
   const r = await assignedRescue();
   assert.equal((await handover(r, r.volunteer, "verify", "PICKUP", await issue(r, "PICKUP"))).status, 200);
@@ -1330,7 +1370,12 @@ test("damaged food blocks distribution and produces no impact", async () => {
 });
 
 test("complete rescue records distribution and impact exactly once under racing submissions", async () => {
+  const donor = (await login()).cookie;
+  const before = await jsonResult("/api/impact", { cookie: donor });
   const r = await deliveredRescue();
+  const delivered = await jsonResult("/api/impact", { cookie: r.donor });
+  assert.deepEqual(delivered.supportedNgos, before.supportedNgos);
+  assert.equal(delivered.mealsRescued, before.mealsRescued);
   await saveReceipt(r);
   const ngoBefore = await prisma.nGOProfile.findUnique({ where: { userId: "test-NGO" } });
   const input = await distributionInput(r, { adultsServed: 7, childrenServed: 3 });
@@ -1339,6 +1384,11 @@ test("complete rescue records distribution and impact exactly once under racing 
   const ngoAfter = await prisma.nGOProfile.findUnique({ where: { userId: "test-NGO" } });
   assert.equal(ngoAfter.completedRescues, ngoBefore.completedRescues + 1);
   assert.equal(ngoAfter.peopleHelped, ngoBefore.peopleHelped + 10);
+  const after = await jsonResult("/api/impact", { cookie: r.donor });
+  const partner = overview => overview.supportedNgos.find(item => item.id === ngoAfter.id);
+  assert.equal(after.mealsRescued, before.mealsRescued + input.mealsDistributed);
+  assert.equal(partner(after).mealsSupported, (partner(before)?.mealsSupported ?? 0) + input.mealsDistributed);
+  assert.equal(partner(after).completedRescues, (partner(before)?.completedRescues ?? 0) + 1);
   assert.equal(await prisma.impactRecord.count({ where: { claimId: r.claim.id } }), 1);
   const impact = await prisma.impactRecord.findUnique({ where: { claimId: r.claim.id } });
   assert.equal(impact.mealsRescued, 10);
