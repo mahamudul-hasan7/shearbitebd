@@ -269,7 +269,6 @@ export function AppHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5 sm:gap-2">
-          <DemoRoleSwitcher inHeader />
           <LanguageSwitch touchFriendly />
           {notificationHref && (
             <NotificationPopover
@@ -337,7 +336,7 @@ export function AppHeader({
                   <X className="size-5" />
                 </button>
               </div>
-              <nav className="grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
+              <nav className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
                 {items.map((item, index) => (
                   <Link
                     key={item.href}
@@ -361,6 +360,7 @@ export function AppHeader({
                   </Link>
                 ))}
               </nav>
+              <DemoRoleSwitcher placement="drawer" />
             </aside>
           </dialog>,
           document.body,

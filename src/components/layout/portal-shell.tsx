@@ -161,7 +161,7 @@ export function PortalShell({
   if (frame?.role === role) return content;
 
   return (
-    <PortalTheme role={role}>
+    <PortalTheme role={role} workspace>
       <div
         data-portal-shell={role}
         className={`${theme.ambientShell} relative min-h-screen antialiased text-ink-900 selection:bg-brand-100 selection:text-brand-900`}

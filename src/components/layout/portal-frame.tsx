@@ -71,7 +71,7 @@ export function PortalFrame({
     avatarInitials: current?.avatarInitials,
   };
   return (
-    <PortalTheme role={role}>
+    <PortalTheme role={role} workspace>
       <div
         data-portal-shell={role}
         className={`${theme.ambientShell} min-h-screen antialiased text-ink-900 selection:bg-brand-100 selection:text-brand-900`}

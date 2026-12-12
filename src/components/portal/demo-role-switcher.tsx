@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Radio, Repeat } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
@@ -15,42 +15,14 @@ const ROLES = [
   { label: "Admin", role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const;
 
-export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
-  const pathname = usePathname() ?? "";
-  const tx = useUiText();
+const DemoUpdates = createContext({ liveStatus: "connecting", lastEvent: "" });
+
+// Keep one stream per portal, including while the mobile drawer is closed.
+export function DemoUpdatesProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { session } = useMockAuth();
-  const isFocusedMobileFlow =
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    pathname.includes("/missions/");
-  const [busyRole, setBusyRole] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
-  const [lastEvent, setLastEvent] = useState<string>("");
-  const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function dismiss(event: Event) {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  const [lastEvent, setLastEvent] = useState("");
 
   useEffect(() => {
     if (!session) return;
@@ -69,6 +41,58 @@ export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
     source.onerror = () => setLiveStatus("connecting");
     return () => source.close();
   }, [session, router]);
+
+  return <DemoUpdates.Provider value={{ liveStatus, lastEvent }}>{children}</DemoUpdates.Provider>;
+}
+
+type Placement = "sidebar" | "drawer" | "floating";
+
+export function DemoRoleSwitcher({ placement = "floating" }: { placement?: Placement }) {
+  const control = <RoleMenu placement={placement} />;
+  return placement === "floating" ? <DemoUpdatesProvider>{control}</DemoUpdatesProvider> : control;
+}
+
+function RoleMenu({ placement }: { placement: Placement }) {
+  const inNavigation = placement !== "floating";
+  const pathname = usePathname() ?? "";
+  const tx = useUiText();
+  const { session } = useMockAuth();
+  const isFocusedMobileFlow =
+    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
+    pathname.includes("/missions/");
+  const [busyRole, setBusyRole] = useState<string | null>(null);
+  const { liveStatus, lastEvent } = useContext(DemoUpdates);
+  const [open, setOpen] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape, true);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const dismissOnResize = () => setOpen(false);
+    desktop.addEventListener("change", dismissOnResize);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape, true);
+      desktop.removeEventListener("change", dismissOnResize);
+    };
+  }, [open]);
 
   async function switchTo(target: (typeof ROLES)[number]) {
     if (busyRole) return;
@@ -97,39 +121,45 @@ export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
       ref={container}
       data-testid="demo-role-switcher"
       className={cn(
-        inHeader
-          ? "absolute right-3 top-16 z-10 lg:relative lg:inset-auto"
+        inNavigation
+          ? cn("relative shrink-0", placement === "sidebar" ? "mx-3 mb-3" : "mt-3")
           : "pointer-events-none fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-3 z-40 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-4 lg:bottom-4",
-        isFocusedMobileFlow ? "hidden lg:flex" : "flex",
+        !inNavigation && (isFocusedMobileFlow ? "hidden lg:flex" : "flex"),
       )}
     >
-      {!inHeader && !minimized && lastEvent && (
+      {!inNavigation && !minimized && lastEvent && (
         <div className="pointer-events-auto max-w-xs rounded-xl border border-emerald-300 bg-emerald-950/95 px-3.5 py-2 text-xs font-medium text-emerald-100 shadow-lg backdrop-blur">
           <span className="font-bold text-emerald-300">Live: </span>
           {lastEvent}
         </div>
       )}
 
-      {inHeader && (
+      {inNavigation && (
         <button
           ref={trigger}
           type="button"
           data-testid="demo-role-toggle"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs! font-semibold! text-[var(--role-ink)] hover:bg-[var(--role-soft)] lg:border lg:border-line lg:px-3"
+          className={cn(
+            "flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 text-sm! font-semibold! transition-colors",
+            placement === "sidebar"
+              ? "border-white/15 bg-white/5 text-white/90 hover:bg-white/10 aria-expanded:bg-white/15"
+              : "border-[var(--role-border)] bg-[var(--role-soft)] text-[var(--role-ink)]",
+          )}
         >
-          <Repeat size={15} aria-hidden="true" />
+          <Repeat size={17} aria-hidden="true" />
           {tx("Demo roles")}
-          <span aria-hidden="true" className={cn("size-1.5 rounded-full", liveStatus === "live" ? "bg-emerald-500" : "bg-amber-500")} />
+          <span aria-hidden="true" className={cn("ml-auto size-1.5 rounded-full", liveStatus === "live" ? "bg-emerald-400" : "bg-amber-500")} />
+          <ChevronDown size={16} aria-hidden="true" className={cn("motion-safe:transition-transform", !open && "rotate-180")} />
         </button>
       )}
       {!minimized && open && (
         <div className={cn(
           "pointer-events-auto rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-xl backdrop-blur-md",
-          inHeader && "absolute right-0 top-full mt-2 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto",
+          inNavigation && "absolute inset-x-0 bottom-full z-10 mb-2 max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain",
         )}>
-          {!inHeader && (
+          {!inNavigation && (
             <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               {tx("Demo roles")}
             </p>
@@ -155,17 +185,17 @@ export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
               );
             })}
           </div>
-          {inHeader && (
+          {inNavigation && (
             <div className="mt-2 flex items-center gap-2 border-t border-line px-2 pt-2 text-xs text-muted-600">
               <Radio size={14} className="shrink-0" />
               {liveStatus === "live" ? tx("Live updates") : tx("Connecting…")}
             </div>
           )}
-          {inHeader && lastEvent && <p className="break-words px-2 pt-1 text-xs text-ink-700">{lastEvent}</p>}
+          {inNavigation && lastEvent && <p className="break-words px-2 pt-1 text-xs text-ink-700">{lastEvent}</p>}
         </div>
       )}
 
-      {!inHeader && (minimized ? (
+      {!inNavigation && (minimized ? (
         <button
           type="button"
           aria-label="Expand live status and role switcher"
@@ -184,6 +214,7 @@ export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
         <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-full border border-emerald-500/40 bg-[#03241b]/95 backdrop-blur-md text-[11px] sm:text-xs font-bold text-white shadow-lg">
           <button
             type="button"
+            ref={trigger}
             data-testid="demo-role-toggle"
             aria-label={tx("Demo roles")}
             aria-expanded={open}

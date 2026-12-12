@@ -48,13 +48,19 @@ export async function runRiderMobileWorkflowChecks(h) {
           const cards = await stats.locator(':scope > div').all();
           const tops = await Promise.all(cards.map(card => card.boundingBox().then(box => box.y)));
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
-          const demo = page.getByTestId("demo-role-switcher");
-          const demoBox = await demo.boundingBox();
-          assertBox(demoBox, (await page.locator("header").boundingBox()).height, "Demo switcher stays in the header");
+          assert.equal(await page.locator('header [data-testid="demo-role-toggle"]').count(), 0);
+          await page.getByRole("button", { name: t("Open mobile navigation menu"), exact: true }).click();
+          const drawer = page.getByRole("dialog", { name: t("Account navigation"), exact: true });
+          const demo = drawer.getByTestId("demo-role-switcher");
+          const toggle = demo.getByTestId("demo-role-toggle");
+          await toggle.click();
+          const demoBox = await toggle.boundingBox();
+          assertBox(demoBox, height, "Demo switcher fits inside the drawer");
           assert.ok(demoBox.x >= 0 && demoBox.x + demoBox.width <= width);
-          await demo.getByTestId("demo-role-toggle").click();
           await demo.getByRole("button", { name: t("Donor"), exact: true }).waitFor();
-          await demo.getByTestId("demo-role-toggle").click();
+          await toggle.click();
+          await page.keyboard.press("Escape");
+          await drawer.waitFor({ state: "hidden" });
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
