@@ -320,7 +320,7 @@
   align-items: center;
   gap: 10px;
   border-top: 1px solid var(--line);
-  padding: 6px 140px 6px 12px;
+  padding: 6px 12px;
 }
 .mobileIdentity > span:last-child {
   min-width: 0;

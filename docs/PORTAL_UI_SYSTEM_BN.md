@@ -80,5 +80,6 @@ Screenshots ও ফলাফল gitignored `.local-postgres/role-ui/`-এ থা
 একই saved distribution-এর meal total তিন role-এ মেলে; role badge, action contrast,
 horizontal overflow, mobile drawer focus ও reduced-motion-ও পরীক্ষা করা হয়েছে।
 
-Demo-তে তিনটি আলাদা browser profile বা browser ব্যবহার করুন; একই browser profile-এর
-সাধারণ tab-গুলো login cookie ভাগ করে। নতুন UI session বা permission-এর নিয়ম বদলায় না।
+ডেমোতে রোল বদলাতে ডেস্কটপে সাইডবারের নিচে বা মোবাইলে ☰ মেনুর নিচে
+**ডেমো অ্যাকাউন্ট** খুলুন। তিনটি রোল একসঙ্গে
+দেখাতে আলাদা ব্রাউজার প্রোফাইল ব্যবহার করুন। একই প্রোফাইলের ট্যাবে লগইন কুকি শেয়ার হয়।

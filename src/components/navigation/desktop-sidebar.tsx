@@ -2,6 +2,7 @@
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { ArrowUpRight, LogOut } from "lucide-react";
+import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import theme from "@/components/portal/portal-theme.module.css";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -95,7 +96,8 @@ export function DesktopSidebar({
           );
         })}
       </nav>
-      <div className="border-t border-white/12 p-4">
+      <DemoRoleSwitcher placement="sidebar" />
+      <div className="shrink-0 border-t border-white/12 p-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-xs font-extrabold text-white ring-1 ring-white/20">
             {(session?.displayName || profileName || "U").slice(0, 1).toUpperCase()}

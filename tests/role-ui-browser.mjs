@@ -225,14 +225,23 @@ export async function runRoleUiChecks(h) {
         (10).toLocaleString(language === "bn" ? "bn-BD" : "en-BD"),
       );
       assert.ok(contrastWhite(palettes[role].rgb) >= 4.5);
-      const demoToggle = page.getByTestId("demo-role-toggle");
-      await demoToggle.waitFor();
-      const toggleBox = await demoToggle.boundingBox();
-      const headerBox = await page.locator("header").first().boundingBox();
-      assert.ok(toggleBox.y + toggleBox.height <= headerBox.y + headerBox.height, "Demo controls stay above dashboard content");
+      assert.equal(await page.locator('header [data-testid="demo-role-toggle"]').count(), 0);
+      const demoToggle = page.locator("aside").getByTestId("demo-role-toggle");
       if (width >= 1024) {
+        await demoToggle.waitFor();
+        const toggleBox = await demoToggle.boundingBox();
+        const side = await page.locator("aside").first().boundingBox();
         const search = await page.locator("header input").first().boundingBox();
-        assert.ok(search.width > 44 && search.x + search.width <= toggleBox.x, "Page search fits beside the demo switcher");
+        assert.ok(search.width > 44 && search.x >= side.x + side.width);
+        assert.ok(toggleBox.y > side.height * 0.65 && toggleBox.y + toggleBox.height <= side.height);
+        await demoToggle.click();
+        const choice = page.locator("aside").getByRole("button", { name: uiLabel("NGO", language), exact: true });
+        await choice.waitFor();
+        assert.ok((await choice.boundingBox()).y < toggleBox.y, "Desktop switcher opens upward");
+        await page.keyboard.press("Escape");
+        await choice.waitFor({ state: "hidden" });
+      } else {
+        assert.equal(await demoToggle.isVisible(), false, "No floating switcher covers the mobile dashboard");
       }
       const metric = page.locator('[data-stat="meals"]');
       assert.deepEqual(await metric.evaluate(el => {
@@ -350,6 +359,15 @@ export async function runRoleUiChecks(h) {
           await drawer.evaluate((el) => el.scrollWidth > el.clientWidth),
           false,
         );
+        const quickSwitch = drawer.getByTestId("demo-role-toggle");
+        await quickSwitch.click();
+        const choice = drawer.getByRole("button", { name: uiLabel("NGO", language), exact: true });
+        await choice.waitFor();
+        assert.ok((await choice.boundingBox()).y < (await quickSwitch.boundingBox()).y);
+        await page.keyboard.press("Escape");
+        await choice.waitFor({ state: "hidden" });
+        assert.ok(await drawer.isVisible(), "Escape closes the switcher before the drawer");
+        assert.ok(await quickSwitch.evaluate(el => document.activeElement === el));
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });
         assert.equal(
