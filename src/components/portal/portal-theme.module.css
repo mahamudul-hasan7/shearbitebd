@@ -1,9 +1,10 @@
 .theme {
-  --role-accent: var(--identity-donor);
-  --role-hover: var(--identity-donor-hover);
-  --role-soft: var(--identity-donor-soft);
-  --role-ink: var(--identity-donor-ink);
-  --role-border: var(--identity-donor-border);
+  /* All three portals share the brand palette. Role badges identify the workspace. */
+  --role-accent: var(--brand-700);
+  --role-hover: var(--brand-800);
+  --role-soft: #e4f7ee;
+  --role-ink: #07553f;
+  --role-border: #badfce;
   --role-sidebar: #0b342e;
   --role-selection-bar: #73e5b7;
   --role-sidebar-active: rgb(255 255 255 / 14%);
@@ -34,24 +35,6 @@
   --glass-shadow-control: none;
   --glass-shadow-modal: 0 12px 44px rgb(15 23 42 / 16%);
   min-width: 0;
-}
-.theme[data-portal-role="ngo"] {
-  --role-accent: var(--identity-ngo);
-  --role-hover: var(--identity-ngo-hover);
-  --role-soft: var(--identity-ngo-soft);
-  --role-ink: var(--identity-ngo-ink);
-  --role-border: var(--identity-ngo-border);
-  --role-sidebar: #13274e;
-  --role-selection-bar: #97baff;
-}
-.theme[data-portal-role="volunteer"] {
-  --role-accent: var(--identity-rider);
-  --role-hover: var(--identity-rider-hover);
-  --role-soft: var(--identity-rider-soft);
-  --role-ink: var(--identity-rider-ink);
-  --role-border: var(--identity-rider-border);
-  --role-sidebar: #38251f;
-  --role-selection-bar: #ffae74;
 }
 .ambientShell {
   background: var(--canvas);

@@ -57,23 +57,6 @@
 }
 
 :root {
-  /* Role identity is separate from semantic success, warning and danger. */
-  --identity-donor: #047857;
-  --identity-donor-hover: #065f46;
-  --identity-donor-soft: #e4f7ee;
-  --identity-donor-ink: #07553f;
-  --identity-donor-border: #badfce;
-  --identity-ngo: #2854ce;
-  --identity-ngo-hover: #1e40af;
-  --identity-ngo-soft: #eaf0ff;
-  --identity-ngo-ink: #1e4097;
-  --identity-ngo-border: #c7d6fc;
-  --identity-rider: #bc480c;
-  --identity-rider-hover: #9a3708;
-  --identity-rider-soft: #fff0e4;
-  --identity-rider-ink: #893506;
-  --identity-rider-border: #f4cfb2;
-
   --brand-50: #ecfdf5;
   --brand-100: #d1fae5;
   --brand-200: #a7f3d0;

@@ -110,9 +110,9 @@ The same page content is composed at all breakpoints. Do not maintain separate m
 ## Shared portal patterns and role identity
 
 Donor, NGO and Rider use the same page frame, neutral cards, controls and feedback
-patterns. Scoped `PortalTheme` variables provide forest green, slate blue and copper
-identity accents. A visible icon/text role badge remains in desktop and mobile
-headers. Semantic success/warning/danger and base brand tokens retain their meaning.
+patterns. Scoped `PortalTheme` variables provide a shared emerald accent and dark
+green sidebar. Each desktop and mobile header identifies the role by name and icon.
+Success, warning and danger colours keep the same meaning across all three portals.
 Use `CollectionToolbar` for list filters, shared dashboard metrics/work cards for
 summaries, and `Button`/`ButtonLink` for contextual actions. See
 [the portal UI guide](PORTAL_UI_SYSTEM_BN.md) for palette, responsive rules and tests.

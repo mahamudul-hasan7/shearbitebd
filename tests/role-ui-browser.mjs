@@ -47,25 +47,11 @@ export async function runRoleUiChecks(h) {
     ngo: (await login("NGO")).cookie,
     volunteer: active.volunteer,
   };
-  const palettes = {
-    donor: {
-      accent: "#047857",
-      rgb: "rgb(4, 120, 87)",
-      sidebar: "rgb(11, 52, 46)",
-      label: "Donor",
-    },
-    ngo: {
-      accent: "#2854ce",
-      rgb: "rgb(40, 84, 206)",
-      sidebar: "rgb(19, 39, 78)",
-      label: "NGO",
-    },
-    volunteer: {
-      accent: "#bc480c",
-      rgb: "rgb(188, 72, 12)",
-      sidebar: "rgb(56, 37, 31)",
-      label: "Rider",
-    },
+  const labels = { donor: "Donor", ngo: "NGO", volunteer: "Rider" };
+  const palette = {
+    accent: "#047857",
+    rgb: "rgb(4, 120, 87)",
+    sidebar: "rgb(11, 52, 46)",
   };
   const routes = {
     donor: [
@@ -112,7 +98,7 @@ export async function runRoleUiChecks(h) {
   const layouts = [],
     runtime = [],
     contexts = [],
-    semantics = [];
+    themeStates = [];
   function contrastWhite(rgb) {
     const channels = rgb
       .match(/\d+/g)
@@ -129,39 +115,32 @@ export async function runRoleUiChecks(h) {
   async function check(page, role, language, width, path) {
     await page.goto(path, { waitUntil: "networkidle" });
     await page.locator(`[data-portal-shell="${role}"]`).waitFor();
-    await page
-      .locator("header [data-role-badge]")
-      .filter({ visible: true })
-      .waitFor();
-    assert.equal(
-      await page
-        .locator("header [data-role-badge]")
-        .filter({ visible: true })
-        .count(),
-      1,
-      `${role} header identity`,
-    );
-    assert.equal(
-      await page
-        .locator("header [data-role-badge]")
-        .filter({ visible: true })
-        .innerText(),
-      uiLabel(palettes[role].label, language),
-    );
+    const badge = page.locator("header [data-role-badge]").filter({ visible: true });
+    await badge.waitFor();
+    assert.equal(await badge.count(), 1, `${role} header identity`);
+    assert.equal(await badge.getAttribute("data-role-badge"), role);
+    assert.equal(await badge.innerText(), uiLabel(labels[role], language));
+    assert.equal(await badge.locator("svg:visible").count(), 1, "Role icon stays visible");
     const state = await page
       .locator(`[data-portal-shell="${role}"]`)
       .evaluate((root) => {
         const s = getComputedStyle(root);
         return {
           accent: s.getPropertyValue("--role-accent").trim(),
+          hover: s.getPropertyValue("--role-hover").trim(),
+          soft: s.getPropertyValue("--role-soft").trim(),
+          ink: s.getPropertyValue("--role-ink").trim(),
+          border: s.getPropertyValue("--role-border").trim(),
+          sidebar: s.getPropertyValue("--role-sidebar").trim(),
+          selection: s.getPropertyValue("--role-selection-bar").trim(),
           success: s.getPropertyValue("--success").trim(),
           danger: s.getPropertyValue("--danger").trim(),
           warning: s.getPropertyValue("--warning").trim(),
           brand: s.getPropertyValue("--brand-700").trim(),
         };
       });
-    assert.equal(state.accent, palettes[role].accent);
-    semantics.push(state);
+    assert.equal(state.accent, palette.accent);
+    themeStates.push(state);
     const overflow = await page.evaluate(() =>
       [...document.querySelectorAll("main *")]
         .filter(
@@ -207,14 +186,14 @@ export async function runRoleUiChecks(h) {
         text: getComputedStyle(node).color,
       }));
       assert.ok(
-        color.bg === palettes[role].rgb,
-        `${path} primary uses ${role}: ${color.bg}`,
+        color.bg === palette.rgb,
+        `${path} primary uses the shared accent: ${color.bg}`,
       );
       assert.equal(color.text, "rgb(255, 255, 255)");
       assert.equal(
         color.image,
         "none",
-        "Portal primary actions use a solid role accent",
+        "Portal primary actions use the shared solid accent",
       );
     }
     if (path.endsWith("/dashboard")) {
@@ -224,7 +203,7 @@ export async function runRoleUiChecks(h) {
         (await meals.textContent()).trim(),
         (10).toLocaleString(language === "bn" ? "bn-BD" : "en-BD"),
       );
-      assert.ok(contrastWhite(palettes[role].rgb) >= 4.5);
+      assert.ok(contrastWhite(palette.rgb) >= 4.5);
       const demoToggle = page.getByTestId("demo-role-toggle");
       await demoToggle.waitFor();
       const toggleBox = await demoToggle.boundingBox();
@@ -265,7 +244,7 @@ export async function runRoleUiChecks(h) {
             .locator("aside")
             .first()
             .evaluate((el) => getComputedStyle(el).backgroundColor),
-          palettes[role].sidebar,
+          palette.sidebar,
         );
       }
     }
@@ -344,7 +323,7 @@ export async function runRoleUiChecks(h) {
           await drawer.evaluate((el) =>
             getComputedStyle(el).getPropertyValue("--role-accent").trim(),
           ),
-          palettes[role].accent,
+          palette.accent,
         );
         assert.equal(
           await drawer.evaluate((el) => el.scrollWidth > el.clientWidth),
@@ -389,7 +368,7 @@ export async function runRoleUiChecks(h) {
           .locator("header [data-role-badge]")
           .filter({ visible: true })
           .getByText(
-            uiLabel(palettes[role].label, language === "en" ? "bn" : "en"),
+            uiLabel(labels[role], language === "en" ? "bn" : "en"),
             { exact: true },
           )
           .waitFor();
@@ -399,12 +378,8 @@ export async function runRoleUiChecks(h) {
         await context.close();
       }
     }
-    for (const key of ["success", "warning", "danger", "brand"])
-      assert.equal(
-        new Set(semantics.map((x) => x[key])).size,
-        1,
-        key + " keeps the same semantic meaning across roles",
-      );
+    for (const state of themeStates)
+      assert.deepEqual(state, themeStates[0], "Theme and status colours match across all roles");
     assert.deepEqual(runtime, []);
     await writeFile(
       artifacts + "/results.json",
@@ -412,10 +387,10 @@ export async function runRoleUiChecks(h) {
         {
           layouts,
           runtime,
-          palettes,
+          palette,
           checks: [
             "persistent role identity",
-            "role accent primary actions",
+            "shared portal theme and primary actions",
             "contrast >= 4.5:1",
             "semantic colours preserved",
             "mobile drawer and focus",
