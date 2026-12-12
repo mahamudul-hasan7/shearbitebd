@@ -1,6 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { networkInterfaces } from "node:os";
+import { basename } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
@@ -27,24 +28,52 @@ async function main() {
     if (code !== 0) throw new Error("Project preparation failed. See the message above.");
   }
   if (stopping) return;
-  console.log(`[*] Starting ShareBite BD in ${demo ? "presentation" : "development"} mode.`);
-  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", demo ? "start" : "dev", "--hostname", "0.0.0.0"], {
-    cwd: root, stdio: ["inherit", "pipe", "inherit"], windowsHide: true,
+  console.log(`[*] Starting ShareBite BD in ${demo ? "presentation" : "development"} mode (${basename(root)}).`);
+  // next dev has its own port fallback. Honour an explicitly configured PORT.
+  const automatic = demo && !process.env.PORT;
+  let port = automatic ? 3000 : undefined;
+  while (!stopping) {
+    const retry = await launch(port);
+    if (!retry || stopping) return;
+    console.log(`[*] App port ${port} is unavailable. Trying ${port + 1}.`);
+    port++;
+  }
+}
+
+async function launch(port) {
+  const args = ["node_modules/next/dist/bin/next", demo ? "start" : "dev", "--hostname", "0.0.0.0"];
+  if (port !== undefined) args.push("--port", String(port));
+  const child = spawn(process.execPath, args, {
+    cwd: root, stdio: ["inherit", "pipe", "pipe"], windowsHide: true,
   });
   activeChild = child;
   const output = createInterface({ input: child.stdout });
   let localUrl;
   let ready = false;
   let announced = false;
+  let startupErrors = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (text) => {
+    if (port === undefined || ready) process.stderr.write(text);
+    else startupErrors += text;
+  });
   output.on("line", (line) => {
-    console.log(line);
     const message = line.replace(/\x1b\[[0-9;]*m/g, "");
     const match = message.match(/^\s*- Local:\s+(https?:\/\/\S+)\s*$/);
     if (match) {
       localUrl = new URL(match[1]);
-      localUrl.hostname = "localhost";
+      // Cookies ignore port numbers. Isolate demo logins across local copies.
+      localUrl.hostname = demo && Number(localUrl.port) > 3000
+        ? `sharebite-${localUrl.port}.localhost`
+        : "localhost";
+      line = line.replace(match[1], localUrl.origin);
     }
-    if (/\bReady in\b/.test(message)) ready = true;
+    console.log(line);
+    if (/\bReady in\b/.test(message)) {
+      ready = true;
+      if (startupErrors) process.stderr.write(startupErrors);
+      startupErrors = "";
+    }
     if (!localUrl || !ready || announced) return;
     announced = true;
     console.log(`\n[READY] This computer: ${localUrl.href}`);
@@ -65,13 +94,14 @@ async function main() {
       if (error) console.log(`[*] Open ${localUrl.href} in your browser.`);
     });
   });
-  child.on("error", (error) => {
-    console.error(`[ERROR] Could not start Next.js: ${error.message}`);
-    process.exitCode = 1;
-  });
-  child.on("close", (code) => {
-    process.exitCode = stopping ? 0 : (code ?? 1);
-  });
+  const [code] = await once(child, "close");
+  activeChild = undefined;
+  // Retry an actual bind failure, even if two copies started at the same time.
+  if (!stopping && !ready && code && port !== undefined && port < 3010 &&
+      /\blisten (?:EADDRINUSE|EACCES)\b/.test(startupErrors)) return true;
+  if (startupErrors) process.stderr.write(startupErrors);
+  process.exitCode = stopping ? 0 : (code ?? 1);
+  return false;
 }
 
 main().catch((error) => {
