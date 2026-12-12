@@ -19,7 +19,6 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Menu, Search, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { NotificationPopover } from "@/components/layout/notification-popover";
 import { ProfilePopover } from "@/components/layout/profile-popover";
@@ -336,7 +335,7 @@ export function AppHeader({
                   <X className="size-5" />
                 </button>
               </div>
-              <nav className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
+              <nav className="grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain pr-0.5">
                 {items.map((item, index) => (
                   <Link
                     key={item.href}
@@ -360,7 +359,6 @@ export function AppHeader({
                   </Link>
                 ))}
               </nav>
-              <DemoRoleSwitcher placement="drawer" />
             </aside>
           </dialog>,
           document.body,

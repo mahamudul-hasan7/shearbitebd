@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
-import { PortalFrameContext } from "./portal-frame";
+import { focusedPortalPath, PortalFrameContext } from "./portal-frame";
 import { usePageEntrance } from "@/components/navigation/navigation-motion";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { DesktopSidebar } from "@/components/navigation/desktop-sidebar";
 import { MobileBottomNavigation } from "@/components/navigation/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 import type { PortalRole } from "@/types/navigation";
+import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { PortalTheme } from "@/components/portal/portal-theme";
 import theme from "@/components/portal/portal-theme.module.css";
 
@@ -83,8 +84,7 @@ export function PortalShell({
   ]);
   const shouldHideMobileNav =
     hideMobileNav ||
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    pathname.includes("/missions/") ||
+    focusedPortalPath(pathname) ||
     activeHref.endsWith("/new") ||
     activeHref.includes("/tracking") ||
     activeHref.includes("/confirm-delivery") ||
@@ -161,7 +161,7 @@ export function PortalShell({
   if (frame?.role === role) return content;
 
   return (
-    <PortalTheme role={role} workspace>
+    <PortalTheme role={role}>
       <div
         data-portal-shell={role}
         className={`${theme.ambientShell} relative min-h-screen antialiased text-ink-900 selection:bg-brand-100 selection:text-brand-900`}
@@ -193,6 +193,7 @@ export function PortalShell({
             />
           )}
         </div>
+        <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>
     </PortalTheme>
   );

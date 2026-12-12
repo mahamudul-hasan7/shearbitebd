@@ -14,6 +14,7 @@ import { useMockAuth } from "@/features/auth/mock-auth";
 import { AppHeader } from "./app-header";
 import { DesktopSidebar } from "@/components/navigation/desktop-sidebar";
 import { MobileBottomNavigation } from "@/components/navigation/mobile-bottom-nav";
+import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { PortalTheme } from "@/components/portal/portal-theme";
 import theme from "@/components/portal/portal-theme.module.css";
 import { ROUTES } from "@/lib/routes";
@@ -64,6 +65,7 @@ export function PortalFrame({
     [role, updatePage],
   );
   const current = page?.pathname === pathname ? page : undefined;
+  const shouldHideMobileNav = focusedPortalPath(pathname) || current?.hideMobileNav;
   const activeHref = current?.activeHref || pathname;
   const profile = {
     profileName: session?.displayName || current?.profileName,
@@ -71,7 +73,7 @@ export function PortalFrame({
     avatarInitials: current?.avatarInitials,
   };
   return (
-    <PortalTheme role={role} workspace>
+    <PortalTheme role={role}>
       <div
         data-portal-shell={role}
         className={`${theme.ambientShell} min-h-screen antialiased text-ink-900 selection:bg-brand-100 selection:text-brand-900`}
@@ -89,10 +91,11 @@ export function PortalFrame({
           <PortalFrameContext.Provider value={value}>
             {children}
           </PortalFrameContext.Provider>
-          {!focusedPortalPath(pathname) && !current?.hideMobileNav && (
+          {!shouldHideMobileNav && (
             <MobileBottomNavigation role={role} activeHref={activeHref} />
           )}
         </div>
+        <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>
     </PortalTheme>
   );

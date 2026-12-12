@@ -48,20 +48,22 @@ export async function runRiderMobileWorkflowChecks(h) {
           const cards = await stats.locator(':scope > div').all();
           const tops = await Promise.all(cards.map(card => card.boundingBox().then(box => box.y)));
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
-          assert.equal(await page.locator('header [data-testid="demo-role-toggle"]').count(), 0);
-          await page.getByRole("button", { name: t("Open mobile navigation menu"), exact: true }).click();
-          const drawer = page.getByRole("dialog", { name: t("Account navigation"), exact: true });
-          const demo = drawer.getByTestId("demo-role-switcher");
+          const demo = page.getByTestId("demo-role-switcher");
           const toggle = demo.getByTestId("demo-role-toggle");
-          await toggle.click();
           const demoBox = await toggle.boundingBox();
-          assertBox(demoBox, height, "Demo switcher fits inside the drawer");
-          assert.ok(demoBox.x >= 0 && demoBox.x + demoBox.width <= width);
-          await demo.getByRole("button", { name: t("Donor"), exact: true }).waitFor();
+          const dock = await bottom.boundingBox();
+          const mission = await primary.boundingBox();
+          assertBox(demoBox, height, "Quick Switch stays on screen");
+          for (const other of [dock, mission]) {
+            assert.ok(demoBox.x >= other.x + other.width || demoBox.y + demoBox.height <= other.y ||
+              demoBox.y >= other.y + other.height, "Quick Switch clears navigation and the mission action");
+          }
+          assert.ok(demoBox.x >= width - 64 && demoBox.width === 44 && demoBox.height === 44);
           await toggle.click();
+          const choice = demo.getByRole("button", { name: t("Donor"), exact: true });
+          await choice.waitFor();
           await page.keyboard.press("Escape");
-          await drawer.waitFor({ state: "hidden" });
-          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+          await choice.waitFor({ state: "hidden" });
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.screenshot({ path: `${out}/dashboard-${width}-${language}.png` });
@@ -90,6 +92,9 @@ export async function runRiderMobileWorkflowChecks(h) {
         await page.waitForURL("**/volunteer/missions/mission-" + rescue.claim.id);
         const task = page.getByTestId("rider-current-task");
         await task.waitFor();
+        if (width < 1024) {
+          assert.ok(await page.getByTestId("demo-role-toggle").isHidden(), "Mobile mission actions stay unobstructed");
+        }
         const refresh = page.getByRole("button", { name: t("Refresh"), exact: true });
         await page.locator("main").evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
         const refreshBox = await refresh.boundingBox(), titleBox = await page.getByRole("heading", { level: 1 }).boundingBox();
