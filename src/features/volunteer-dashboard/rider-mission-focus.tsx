@@ -8,6 +8,7 @@ import { rescueNextStep } from "@/lib/rescue-next-step";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 import type { VolunteerMission } from "./volunteer-types";
+import ui from "@/components/dashboard/dashboard.module.css";
 import styles from "./rider-mobile.module.css";
 
 export function RiderMissionFocus({ mission, stale, expired, onDismiss }: { mission?: VolunteerMission | null; stale: boolean; expired: boolean; onDismiss: () => void }) {
@@ -33,7 +34,7 @@ export function RiderMissionFocus({ mission, stale, expired, onDismiss }: { miss
   } else if (model.action) {
     label = "Open pickup mission";
   }
-  return <Card id="active-mission" data-testid="rider-mission-focus" className={styles.focus}>
+  return <Card id="active-mission" data-testid="rider-mission-focus" className={`${styles.focus} ${ui.missionFocus}`}>
     <h2 title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
     <p className={styles.route}>{mission.donorName} → {mission.ngoName}</p>
     <RescueStageSummary input={{

@@ -6,7 +6,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
     <div
       data-ui="card"
       className={cn(
-        "liquid-glass-card min-w-0 overflow-clip rounded-[var(--radius-card)] transition-all duration-200 hover:border-white",
+        "liquid-glass-card min-w-0 overflow-clip rounded-[var(--radius-card)] transition-all duration-200 hover:border-[var(--glass-border-strong)]",
         className,
       )}
       {...props}

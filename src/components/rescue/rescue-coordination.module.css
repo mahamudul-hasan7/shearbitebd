@@ -165,20 +165,16 @@
   min-width: 0;
 }
 .panel {
-  border: 1px solid rgb(255 255 255 / 82%);
-  border-radius: 22px;
-  background: linear-gradient(145deg, rgb(255 255 255 / 76%), rgb(255 255 255 / 52%));
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0.5px rgb(255 255 255 / 92%),
-    0 16px 36px -18px rgb(15 23 42 / 14%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
   min-width: 0;
   overflow: hidden;
 }
 .panelHeader {
   padding: 18px 20px;
-  border-bottom: 1px solid rgb(255 255 255 / 58%);
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -240,11 +236,8 @@
   min-height: 44px;
   padding: 9px 13px;
   border-radius: 11px;
-  border: 1px solid rgb(255 255 255 / 80%);
-  background: rgb(255 255 255 / 60%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%);
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--role-ink, var(--brand-800));
   font-size: 12px;
   font-weight: 600;
@@ -257,10 +250,8 @@
 .facts > div {
   min-width: 0;
   padding: 14px 15px;
-  background: rgb(255 255 255 / 48%);
-  border: 1px solid rgb(255 255 255 / 72%);
-  -webkit-backdrop-filter: blur(12px) saturate(175%);
-  backdrop-filter: blur(12px) saturate(175%);
+  background: var(--canvas);
+  border: 1px solid var(--line);
   border-radius: 14px;
 }
 .facts > div:last-child {
@@ -295,12 +286,9 @@
   background: var(--warning-soft);
 }
 .disclosure {
-  border: 1px solid rgb(255 255 255 / 82%);
-  border-radius: 22px;
-  background: linear-gradient(145deg, rgb(255 255 255 / 76%), rgb(255 255 255 / 52%));
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   overflow: hidden;
 }
 .disclosure > summary,

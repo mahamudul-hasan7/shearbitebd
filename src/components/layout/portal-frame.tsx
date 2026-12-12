@@ -16,7 +16,6 @@ import { DesktopSidebar } from "@/components/navigation/desktop-sidebar";
 import { MobileBottomNavigation } from "@/components/navigation/mobile-bottom-nav";
 import { PortalTheme } from "@/components/portal/portal-theme";
 import theme from "@/components/portal/portal-theme.module.css";
-import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { ROUTES } from "@/lib/routes";
 import type { PortalRole } from "@/types/navigation";
 
@@ -94,7 +93,6 @@ export function PortalFrame({
             <MobileBottomNavigation role={role} activeHref={activeHref} />
           )}
         </div>
-        <DemoRoleSwitcher />
       </div>
     </PortalTheme>
   );

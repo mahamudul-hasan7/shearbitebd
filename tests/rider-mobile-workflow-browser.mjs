@@ -49,19 +49,43 @@ export async function runRiderMobileWorkflowChecks(h) {
           const tops = await Promise.all(cards.map(card => card.boundingBox().then(box => box.y)));
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
           const demo = page.getByTestId("demo-role-switcher");
-          assert.equal(await demo.evaluate(node => getComputedStyle(node).position), "fixed");
+          const demoBox = await demo.boundingBox();
+          assertBox(demoBox, (await page.locator("header").boundingBox()).height, "Demo switcher stays in the header");
+          assert.ok(demoBox.x >= 0 && demoBox.x + demoBox.width <= width);
           await demo.getByTestId("demo-role-toggle").click();
-          await demo.getByRole("button", { name: "Donor", exact: true }).waitFor();
+          await demo.getByRole("button", { name: t("Donor"), exact: true }).waitFor();
           await demo.getByTestId("demo-role-toggle").click();
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.screenshot({ path: `${out}/dashboard-${width}-${language}.png` });
+        const filters = page.getByRole("group", { name: t("Dashboard filters"), exact: true });
+        assert.equal(await filters.getByRole("button").count(), width < 1024 ? 4 : 5);
+        assert.ok(await filters.evaluate(group => group.scrollWidth <= group.clientWidth &&
+          Array.from(group.querySelectorAll("button")).every(button => button.scrollWidth <= button.clientWidth)),
+          "Rider filters fit without horizontal scrolling");
+        if (width === 1280) {
+          await filters.getByRole("button", { name: t("Mission progress") }).click();
+          await page.locator("#active-mission-details").waitFor();
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.locator("#available-dispatches").waitFor();
+          assert.equal(await filters.getByRole("button", { name: t("All tasks") }).getAttribute("aria-pressed"), "true");
+          await page.setViewportSize({ width, height });
+        } else if (width < 500) {
+          for (const [label, id] of [["Open tasks", "available-dispatches"], ["Contact", "comms"], ["Badges", "badges"]]) {
+            await filters.getByRole("button", { name: t(label), exact: true }).click();
+            await page.locator("#" + id).waitFor();
+            assert.equal(await page.locator("#available-dispatches, #comms, #badges").count(), 1);
+          }
+          await filters.getByRole("button", { name: t("All tasks") }).click();
+          await page.locator("#available-dispatches").waitFor();
+        }
         await primary.click();
         await page.waitForURL("**/volunteer/missions/mission-" + rescue.claim.id);
         const task = page.getByTestId("rider-current-task");
         await task.waitFor();
         const refresh = page.getByRole("button", { name: t("Refresh"), exact: true });
+        await page.locator("main").evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
         const refreshBox = await refresh.boundingBox(), titleBox = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(refreshBox.width <= 45 && refreshBox.height >= 44 && refreshBox.height <= 45, "Refresh is a compact 44px touch target");
         assert.ok(refreshBox.x > titleBox.x + titleBox.width - 1 && Math.abs((refreshBox.y + refreshBox.height / 2) - (titleBox.y + titleBox.height / 2)) < 20, "Refresh belongs to the right of the page title");

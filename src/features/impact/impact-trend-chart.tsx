@@ -13,6 +13,7 @@ export function ImpactTrendChart({ points }: { points: NGOImpactAnalytics["trend
         primary: point.meals,
         secondary: point.beneficiaries,
       }))}
+      secondaryColor="#0d9488"
       primaryLabel={tx("Meals")}
       secondaryLabel={tx("People")}
       ariaLabel={tx("Meals distributed over time")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Radio, Repeat } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
@@ -15,7 +15,7 @@ const ROLES = [
   { label: "Admin", role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const;
 
-export function DemoRoleSwitcher() {
+export function DemoRoleSwitcher({ inHeader = false }: { inHeader?: boolean }) {
   const pathname = usePathname() ?? "";
   const tx = useUiText();
   const router = useRouter();
@@ -28,6 +28,29 @@ export function DemoRoleSwitcher() {
   const [lastEvent, setLastEvent] = useState<string>("");
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!session) return;
@@ -71,24 +94,46 @@ export function DemoRoleSwitcher() {
 
   return (
     <div
+      ref={container}
       data-testid="demo-role-switcher"
       className={cn(
-        "pointer-events-none fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-3 z-40 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-4 lg:bottom-4",
+        inHeader
+          ? "absolute right-3 top-16 z-10 lg:relative lg:inset-auto"
+          : "pointer-events-none fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-3 z-40 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-4 lg:bottom-4",
         isFocusedMobileFlow ? "hidden lg:flex" : "flex",
       )}
     >
-      {!minimized && lastEvent && (
+      {!inHeader && !minimized && lastEvent && (
         <div className="pointer-events-auto max-w-xs rounded-xl border border-emerald-300 bg-emerald-950/95 px-3.5 py-2 text-xs font-medium text-emerald-100 shadow-lg backdrop-blur">
           <span className="font-bold text-emerald-300">Live: </span>
           {lastEvent}
         </div>
       )}
 
+      {inHeader && (
+        <button
+          ref={trigger}
+          type="button"
+          data-testid="demo-role-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((prev) => !prev)}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs! font-semibold! text-[var(--role-ink)] hover:bg-[var(--role-soft)] lg:border lg:border-line lg:px-3"
+        >
+          <Repeat size={15} aria-hidden="true" />
+          {tx("Demo roles")}
+          <span aria-hidden="true" className={cn("size-1.5 rounded-full", liveStatus === "live" ? "bg-emerald-500" : "bg-amber-500")} />
+        </button>
+      )}
       {!minimized && open && (
-        <div className="pointer-events-auto rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xl backdrop-blur-md">
-          <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Quick Demo Switcher
-          </p>
+        <div className={cn(
+          "pointer-events-auto rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-xl backdrop-blur-md",
+          inHeader && "absolute right-0 top-full mt-2 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto",
+        )}>
+          {!inHeader && (
+            <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {tx("Demo roles")}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             {ROLES.map((item) => {
               const current = session?.role === item.role;
@@ -99,21 +144,28 @@ export function DemoRoleSwitcher() {
                   disabled={Boolean(busyRole)}
                   onClick={() => void switchTo(item)}
                   className={cn(
-                    "rounded-xl px-3 py-2 text-xs font-bold transition",
+                    "min-h-11 rounded-xl px-3 py-2 text-sm! font-semibold! transition",
                     current
-                      ? "bg-emerald-700 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-800 hover:bg-emerald-50 hover:text-emerald-900",
+                      ? "bg-[var(--role-accent,#047857)] text-white"
+                      : "bg-slate-100 text-slate-800 hover:bg-[var(--role-soft,#ecfdf5)]",
                   )}
                 >
-                  {busyRole === item.role ? "…" : item.label}
+                  {busyRole === item.role ? "…" : tx(item.label)}
                 </button>
               );
             })}
           </div>
+          {inHeader && (
+            <div className="mt-2 flex items-center gap-2 border-t border-line px-2 pt-2 text-xs text-muted-600">
+              <Radio size={14} className="shrink-0" />
+              {liveStatus === "live" ? tx("Live updates") : tx("Connecting…")}
+            </div>
+          )}
+          {inHeader && lastEvent && <p className="break-words px-2 pt-1 text-xs text-ink-700">{lastEvent}</p>}
         </div>
       )}
 
-      {minimized ? (
+      {!inHeader && (minimized ? (
         <button
           type="button"
           aria-label="Expand live status and role switcher"
@@ -166,7 +218,7 @@ export function DemoRoleSwitcher() {
             <ChevronDown className="size-3.5" />
           </button>
         </div>
-      )}
+      ))}
     </div>
   );
 }

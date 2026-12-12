@@ -165,7 +165,7 @@ export function ProfilePopover({
         <span className="grid size-5.5 shrink-0 place-items-center rounded-full bg-[var(--role-soft)] text-[10px] font-bold text-[var(--role-ink)] min-[375px]:size-6">
           {initials}
         </span>
-        <span className="hidden max-w-32 truncate text-xs font-bold sm:block">
+        <span className="hidden max-w-32 truncate text-xs font-bold sm:block lg:hidden xl:block">
           {name}
         </span>
         <ChevronDown

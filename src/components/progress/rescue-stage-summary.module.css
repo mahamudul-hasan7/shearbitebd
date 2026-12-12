@@ -3,7 +3,7 @@
   padding: 8px 10px;
   border: 1px solid var(--role-border, var(--line));
   border-radius: 10px;
-  background: var(--role-soft, var(--brand-50));
+  background: var(--surface);
 }
 .title {
   display: flex;
@@ -37,4 +37,15 @@
 .track[data-state="active"] [data-current="true"] {
   background: var(--role-accent, var(--brand-700));
   opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track[data-state="active"] [data-current="true"] {
+    animation: reveal-step 380ms ease-out;
+    transform-origin: left;
+  }
+}
+@keyframes reveal-step {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

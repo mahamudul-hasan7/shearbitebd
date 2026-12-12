@@ -1,6 +1,5 @@
 "use client";
 
-import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import { PortalFrameContext } from "./portal-frame";
 import { usePageEntrance } from "@/components/navigation/navigation-motion";
@@ -14,7 +13,6 @@ import { MobileBottomNavigation } from "@/components/navigation/mobile-bottom-na
 import { cn } from "@/lib/utils";
 import type { PortalRole } from "@/types/navigation";
 import { PortalTheme } from "@/components/portal/portal-theme";
-import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import theme from "@/components/portal/portal-theme.module.css";
 
 export function PortalShell({
@@ -58,7 +56,6 @@ export function PortalShell({
   titleClassName?: string;
   children: ReactNode;
 }) {
-  const tx = useUiText();
   const pathname = usePathname();
   const frame = useContext(PortalFrameContext);
   const main = useRef<HTMLElement>(null);
@@ -127,24 +124,9 @@ export function PortalShell({
           )}
         >
           <div className="min-w-0 flex-1">
-            <div
-              className={cn(
-                "items-center gap-2",
-                compactHeader ? "hidden sm:flex" : "flex",
-              )}
-            >
-              <span className={theme.workspaceLabel}>
-                <span className="size-1.5 rounded-full bg-current" />
-                {role === "donor"
-                  ? tx("দাতা ওয়ার্কস্পেস · বাংলাদেশ")
-                  : role === "volunteer"
-                    ? tx("ভলান্টিয়ার স্কোয়াড · বাংলাদেশ")
-                    : tx("এনজিও ওয়ার্কস্পেস · বাংলাদেশ")}
-              </span>
-            </div>
             <h1
               className={cn(
-                "mt-2 text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
+                "text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
                 titleClassName,
               )}
             >
@@ -184,12 +166,6 @@ export function PortalShell({
         data-portal-shell={role}
         className={`${theme.ambientShell} relative min-h-screen antialiased text-ink-900 selection:bg-brand-100 selection:text-brand-900`}
       >
-        <div className={theme.donorGlassCanvas} aria-hidden="true">
-          <span className={`${theme.donorOrb} ${theme.donorOrbEmerald}`} />
-          <span className={`${theme.donorOrb} ${theme.donorOrbTeal}`} />
-          <span className={`${theme.donorOrb} ${theme.donorOrbSky}`} />
-          <span className={`${theme.donorOrb} ${theme.donorOrbGold}`} />
-        </div>
         <DesktopSidebar
           role={role}
           activeHref={activeHref}
@@ -217,7 +193,6 @@ export function PortalShell({
             />
           )}
         </div>
-        <DemoRoleSwitcher />
       </div>
     </PortalTheme>
   );

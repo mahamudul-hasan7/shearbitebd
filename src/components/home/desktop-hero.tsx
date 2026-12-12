@@ -110,7 +110,7 @@ export function DesktopHero({
       <div className={cn("relative z-10 flex flex-1 flex-col justify-between", layout.container)} data-home-container="hero">
         <div className="grid flex-1 items-center gap-8 py-2 lg:grid-cols-12 lg:gap-4 lg:py-4">
           {/* Left Typography Column */}
-          <div className="max-w-[780px] lg:col-span-8">
+          <div className={cn(layout.heroCopy, "max-w-[780px] lg:col-span-8")}>
             {/* Mint Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-[0_2px_10px_-4px_rgba(16,185,129,0.22)] backdrop-blur-sm">
               <Sparkles className="size-3.5 text-emerald-600" aria-hidden="true" />

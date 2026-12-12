@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf,
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { ReviewTrainMarquee } from "./review-train-marquee";
+import layout from "./home-layout.module.css";
 import { HeroPhotoCredits, HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
 import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
@@ -152,7 +153,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
         aria-labelledby="mobile-home-title"
       >
         <HeroStoryMedia className={styles.heroMedia} imageClassName={styles.heroImage} />
-        <div className={styles.heroContent}>
+        <div className={`${styles.heroContent} ${layout.heroCopy}`}>
           <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
           <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><span>{tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}</span></h1>
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>

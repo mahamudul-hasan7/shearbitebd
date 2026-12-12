@@ -58,21 +58,21 @@
 
 :root {
   /* Role identity is separate from semantic success, warning and danger. */
-  --identity-donor: #176b55;
-  --identity-donor-hover: #10503f;
-  --identity-donor-soft: #edf5f1;
-  --identity-donor-ink: #124f40;
-  --identity-donor-border: #cee1d7;
-  --identity-ngo: #176b55;
-  --identity-ngo-hover: #10503f;
-  --identity-ngo-soft: #edf5f1;
-  --identity-ngo-ink: #124f40;
-  --identity-ngo-border: #cee1d7;
-  --identity-rider: #176b55;
-  --identity-rider-hover: #10503f;
-  --identity-rider-soft: #edf5f1;
-  --identity-rider-ink: #124f40;
-  --identity-rider-border: #cee1d7;
+  --identity-donor: #047857;
+  --identity-donor-hover: #065f46;
+  --identity-donor-soft: #e4f7ee;
+  --identity-donor-ink: #07553f;
+  --identity-donor-border: #badfce;
+  --identity-ngo: #2854ce;
+  --identity-ngo-hover: #1e40af;
+  --identity-ngo-soft: #eaf0ff;
+  --identity-ngo-ink: #1e4097;
+  --identity-ngo-border: #c7d6fc;
+  --identity-rider: #bc480c;
+  --identity-rider-hover: #9a3708;
+  --identity-rider-soft: #fff0e4;
+  --identity-rider-ink: #893506;
+  --identity-rider-border: #f4cfb2;
 
   --brand-50: #ecfdf5;
   --brand-100: #d1fae5;

@@ -1,4 +1,8 @@
 [
+  ["Dashboard filters", "ড্যাশবোর্ড ফিল্টার"],
+  ["Open tasks", "খোলা কাজ"],
+  ["Badges", "অর্জন"],
+  ["Connecting…", "সংযোগ হচ্ছে…"],
   [
     "Show all checkpoints",
     "সব ধাপ দেখুন"

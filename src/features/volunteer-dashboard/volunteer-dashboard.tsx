@@ -36,7 +36,14 @@ import type { AvailableDispatch } from "@/features/volunteer-dashboard/volunteer
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-type CommandTab = "all" | "active" | "available" | "comms" | "badges";
+const dashboardFilters = [
+  { id: "all", label: "All tasks" },
+  { id: "active", label: "Mission progress" },
+  { id: "available", label: "Open tasks" },
+  { id: "comms", label: "Contact" },
+  { id: "badges", label: "Badges" },
+] as const;
+type CommandTab = (typeof dashboardFilters)[number]["id"];
 
 export function VolunteerDashboard() {
   const tx = useUiText();
@@ -97,6 +104,17 @@ export function VolunteerDashboard() {
   const [acceptedNotice, setAcceptedNotice] = useState<string | null>(null);
   const [acceptingDispatchId, setAcceptingDispatchId] = useState<string | null>(null);
   const [isSosOpen, setIsSosOpen] = useState(false);
+
+  // On mobile the pinned mission card replaces the desktop progress panel.
+  useEffect(() => {
+    if (activeTab !== "active") return;
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    function resetForMobile() {
+      if (!desktop.matches) setActiveTab("all");
+    }
+    desktop.addEventListener("change", resetForMobile);
+    return () => desktop.removeEventListener("change", resetForMobile);
+  }, [activeTab]);
 
   const isPickupPhase =
     activeMission?.currentStage === "assigned" ||
@@ -207,75 +225,33 @@ export function VolunteerDashboard() {
         <RiderDashboardOverview history={completedHistory} completed={profile.completedMissions} available={dispatches.length}/>
         {progressStale && <DashboardFeedback stale message={tx("Saved mission details may be out of date. Refresh before taking action.")} onRetry={()=>void fetchDispatches().then(()=>setProgressStale(false)).catch(()=>setProgressStale(true))}/>}
 
-        {/* Command View Switcher */}
-        <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto">
+        <div
+          role="group"
+          aria-label={tx("Dashboard filters")}
+          className={cn("liquid-glass-pill rounded-2xl", mobile.filters)}
+        >
+          {dashboardFilters.map(({ id, label }) => (
             <button
+              key={id}
               type="button"
-              onClick={() => setActiveTab("all")}
+              aria-pressed={activeTab === id}
+              onClick={() => setActiveTab(id)}
               className={cn(
-                "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
-                activeTab === "all"
-                  ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
-                  : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
+                "min-h-11 rounded-xl font-semibold transition-colors",
+                id === "active" && "hidden lg:block",
+                activeTab === id
+                  ? "bg-[var(--role-accent)] text-white shadow-sm"
+                  : "text-ink-700 hover:bg-[var(--role-soft)]",
               )}
             >
-              {tx("কমান্ড সেন্টার (সব)")}</button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("active")}
-              className={cn(
-                "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
-                activeTab === "active"
-                  ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
-                  : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
+              {tx(label)}
+              {id === "available" && (
+                <span className="ml-1.5 hidden rounded-full bg-amber-300 px-1.5 text-xs text-ink-950 lg:inline-block">
+                  {dispatches.length.toLocaleString(getUiLocale())}
+                </span>
               )}
-            >
-              {tx("Mission progress")}</button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("available")}
-              className={cn(
-                "shrink-0 snap-start flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
-                activeTab === "available"
-                  ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
-                  : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
-              )}
-            >
-              <span>{tx("উন্মুক্ত ডিসপ্যাচ")}</span>
-              <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-black text-ink-950">
-                {dispatches.length}
-              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("comms")}
-              className={cn(
-                "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
-                activeTab === "comms"
-                  ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
-                  : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
-              )}
-            >
-              {tx("ওয়াকি-টকি ও রেডিও")}</button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("badges")}
-              className={cn(
-                "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
-                activeTab === "badges"
-                  ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
-                  : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
-              )}
-            >
-              {tx("Rescue achievements")}</button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--role-ink)]">
-              <span className="size-2 rounded-full bg-[var(--role-accent)]" />
-              {tx("আপনার account-এর rescue কার্যক্রম")}</span>
-          </div>
+          ))}
         </div>
 
         {/* Section 1: Active Mission Telemetry */}

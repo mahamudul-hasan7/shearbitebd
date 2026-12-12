@@ -2,7 +2,6 @@
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { ArrowUpRight, LogOut } from "lucide-react";
-import { RoleBadge } from "@/components/portal/role-badge";
 import theme from "@/components/portal/portal-theme.module.css";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -50,11 +49,8 @@ export function DesktopSidebar({
     <aside
       className={`${theme.sidebar} fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-width)] flex-col border-r lg:flex`}
     >
-      <div className="p-4 pb-3">
+      <div className="mb-5 flex h-16 shrink-0 items-center border-b border-white/10 px-5">
         <BrandLogo inverse />
-        <div className="mt-3">
-          <RoleBadge role={role} inverse />
-        </div>
       </div>
       <p className={theme.sidebarSectionLabel}>{tx("MANAGE")}</p>
       <nav

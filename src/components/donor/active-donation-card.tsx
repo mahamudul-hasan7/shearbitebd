@@ -55,6 +55,7 @@ export function ActiveDonationCard({
   return (
     <>
       <DashboardWorkCard
+        className={styles.activeCard}
         data-testid="donor-active-donation"
         data-donation-id={donation.id}
         data-status={donation.status}

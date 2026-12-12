@@ -107,14 +107,6 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   box-shadow: var(--glass-shadow-card);
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
-}
-.metric:hover {
-  transform: translateY(-2px);
-  border-color: var(--glass-border-strong);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 95%),
-    0 18px 34px -16px rgb(16 32 43 / 16%);
 }
 .metric > div > span:first-child {
   width: 36px;
@@ -161,6 +153,12 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   box-shadow: var(--glass-shadow-card);
+}
+.workCard[data-status],
+.missionFocus {
+  background: linear-gradient(115deg, var(--surface) 16%, var(--role-soft) 120%);
+  border: 1px solid var(--role-border);
+  box-shadow: var(--shadow-card);
 }
 .workCard[data-status="DISPUTED"] {
   border-color: var(--danger);
@@ -389,26 +387,28 @@
   min-height: 46px;
   margin-top: auto;
   padding: 11px 14px;
-  border: 1px solid rgb(255 255 255 / 78%);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 54%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%);
-  color: var(--role-ink, var(--brand-800));
+  border: 1px solid var(--role-accent);
+  border-radius: var(--radius-control);
+  background: var(--role-accent);
+  color: white;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.7;
   transition: background 160ms, border-color 160ms;
 }
+.workAction:hover {
+  background: var(--role-hover);
+  border-color: var(--role-hover);
+}
 .workAction[data-secondary="true"] {
   justify-content: center;
-  background: rgb(255 255 255 / 44%);
-  border-color: rgb(255 255 255 / 72%);
+  background: var(--surface);
+  color: var(--role-ink);
+  border-color: var(--role-border);
 }
-.workAction:hover {
-  background: rgb(255 255 255 / 78%);
-  border-color: rgb(255 255 255 / 95%);
+.workAction[data-secondary="true"]:hover {
+  background: var(--role-soft);
+  border-color: var(--role-accent);
 }
 .workAction svg {
   flex-shrink: 0;

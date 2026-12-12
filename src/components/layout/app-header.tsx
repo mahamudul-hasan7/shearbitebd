@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Menu, Search, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { NotificationPopover } from "@/components/layout/notification-popover";
 import { ProfilePopover } from "@/components/layout/profile-popover";
@@ -215,7 +216,7 @@ export function AppHeader({
           <div className={theme.headerRole}>
             <RoleBadge role={role} />
           </div>
-          <div ref={container} className="relative hidden min-w-0 sm:block">
+          <div ref={container} className="relative hidden w-32 min-w-0 sm:block md:w-44 xl:w-64">
             <label className="relative block">
               <span className="sr-only">{tx("Find a page")}</span>
               <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-slate-400" />
@@ -229,7 +230,7 @@ export function AppHeader({
                 onFocus={() => setSearchOpen(true)}
                 placeholder={tx("Find a page")}
                 title={tx("Find a page (Ctrl+K)")}
-                className="liquid-glass-control h-11 w-32 rounded-xl border border-white/80 ring-1 ring-slate-200/70 pl-9 pr-3 text-xs md:w-44 lg:w-44 xl:w-64 outline-none focus:border-brand-500"
+                className="liquid-glass-control h-11 w-full min-w-0 rounded-xl border border-white/80 ring-1 ring-slate-200 pl-9 pr-3 text-xs outline-none focus:border-[var(--role-accent)]"
               />
             </label>
             {searchOpen && (
@@ -268,6 +269,7 @@ export function AppHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5 sm:gap-2">
+          <DemoRoleSwitcher inHeader />
           <LanguageSwitch touchFriendly />
           {notificationHref && (
             <NotificationPopover

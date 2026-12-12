@@ -171,9 +171,7 @@ export function DonorDashboard() {
                 <DashboardSectionHeading
                   id="donor-active-heading"
                   title="Your active rescue"
-                  count={totalActive}
-                  linkLabel="View status"
-                  href={ROUTES.donor.donationTracking(selectedActive.id)}
+                  count={totalActive === 1 ? totalActive : undefined}
                   controls={
                     totalActive > 1 ? (
                       <div className={styles.activePager} data-testid="donor-active-switcher">

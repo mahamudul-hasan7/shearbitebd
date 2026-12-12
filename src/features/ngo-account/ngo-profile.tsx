@@ -197,15 +197,8 @@ export function NGOProfileView() {
 
       {data && ngo && (
         <div className={glass.stage}>
-          <div className={glass.backdrop} aria-hidden="true">
-            <span className={`${glass.orb} ${glass.orbEmerald}`} />
-            <span className={`${glass.orb} ${glass.orbSky}`} />
-            <span className={`${glass.orb} ${glass.orbAmber}`} />
-          </div>
-
           <div className="grid gap-6">
-            {/* 1. Liquid Glass NGO Identity, Capacity & Impact Overview */}
-            <Card className={`${glass.glassCard} border-white/80 bg-transparent shadow-none`}>
+            <Card>
               <div className={`${glass.glassHeroBand} p-5 sm:p-7`}>
                 <div className="relative z-10 flex flex-wrap items-start gap-4 sm:gap-5">
                   <Avatar
@@ -351,11 +344,10 @@ export function NGOProfileView() {
               </CardContent>
             </Card>
 
-            {/* 2. Frosted Mission & Hubs + Liquid Glass Quick Actions */}
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
               <div className="space-y-6">
-                <Card className={`${glass.glassCard} border-white/80 bg-transparent shadow-none`}>
-                  <div className="relative z-10 border-b border-white/55">
+                <Card>
+                  <div className="relative z-10 border-b border-line">
                     <CardHeader
                       title={tx("Mission, vision & communities")}
                       description={tx("Public mandate shared with partner food donors.")}
@@ -406,8 +398,8 @@ export function NGOProfileView() {
                   </CardContent>
                 </Card>
 
-                <Card className={`${glass.glassCard} border-white/80 bg-transparent shadow-none`}>
-                  <div className="relative z-10 border-b border-white/55">
+                <Card>
+                  <div className="relative z-10 border-b border-line">
                     <CardHeader
                       title={tx("Delivery hubs & drop-off locations")}
                       description={tx("Authorized shelters and kitchen collection points.")}
@@ -468,7 +460,7 @@ export function NGOProfileView() {
               </div>
 
               <div className="space-y-4">
-                <Card className={`${glass.glassCard} divide-y divide-white/60 border-white/80 bg-transparent shadow-none`}>
+                <Card className="divide-y divide-line">
                   {QUICK_LINKS.map((item) => (
                     <Link
                       key={item.href}

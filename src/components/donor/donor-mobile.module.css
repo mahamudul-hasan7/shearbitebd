@@ -14,6 +14,9 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     align-items: start;
   }
+  .contributionColumn .section h2 {
+    min-height: 44px;
+  }
   .postsAndImpact > .contributionColumn {
     grid-column: 2;
     grid-row: 1 / span 2;
@@ -265,7 +268,7 @@
   color: var(--role-ink, var(--brand-800));
 }
 .activePagerCount {
-  min-width: 34px;
+  min-width: 30px;
   padding-inline: 2px;
   text-align: center;
   font-size: 12px;
@@ -347,9 +350,28 @@
   outline: 3px solid var(--role-accent, var(--brand-500));
   outline-offset: 4px;
 }
+@media (max-width: 639px) {
+  .dashboard .activeCard {
+    padding: 14px;
+  }
+  .activeDeadline {
+    gap: 7px;
+    margin-block: 12px;
+    padding-top: 12px;
+  }
+  .section:has(.activePager) h2 {
+    font-size: 16px;
+  }
+  .activePager {
+    padding: 0;
+  }
+}
 @media (min-width: 380px) {
   .activeActions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activeActions a {
+    height: 100%;
   }
   .activeActions[data-has-cancel="true"] .cancelAction {
     grid-column: 1 / -1;
@@ -364,12 +386,37 @@
   }
 }
 @media (min-width: 768px) {
+  .dashboard .activeCard {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 18px 28px;
+  }
+  .activeDeadline {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+  }
   .activePhoto {
-    width: 112px;
-    height: 112px;
+    width: 94px;
+    height: 94px;
+    border-radius: 14px;
   }
   .activeActions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    border-top: 1px solid var(--role-border);
+    padding-top: 16px;
+  }
+  .activeActions a {
+    height: auto;
+    min-width: 155px;
+  }
+  .cancelAction {
+    order: -1;
+    margin-right: auto;
   }
 }
 @media (min-width: 1024px) {

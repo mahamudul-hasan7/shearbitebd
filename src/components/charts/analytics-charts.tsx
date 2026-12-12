@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
+import styles from "./analytics-charts.module.css";
 
 export interface TrendChartPoint {
   label: string;
@@ -19,7 +20,7 @@ export function AnalyticsTrendChart({
   ariaLabel,
   emptyMessage = "No activity recorded in this period.",
   defaultMode = "area",
-  primaryColor = "#059669",
+  primaryColor = "var(--role-accent, #059669)",
   secondaryColor = "#0284c7",
 }: {
   points: TrendChartPoint[];
@@ -95,8 +96,8 @@ export function AnalyticsTrendChart({
 
   return (
     <div className="space-y-3" role="img" aria-label={tx(ariaLabel)}>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/75 px-3.5 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-emerald-950">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3.5 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-ink-900">
           <span>
             {active.label}:{" "}
             <span className="inline-flex items-center gap-1">
@@ -112,13 +113,13 @@ export function AnalyticsTrendChart({
             </span>
           )}
         </div>
-        <div className="inline-flex rounded-lg border border-emerald-200 bg-white/90 p-0.5">
+        <div className="inline-flex rounded-lg border border-line bg-white p-0.5">
           <button
             type="button"
             onClick={() => setMode("area")}
             aria-pressed={mode === "area"}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${
-              mode === "area" ? "bg-emerald-600 text-white" : "text-slate-600 hover:text-slate-900"
+              mode === "area" ? "bg-[var(--role-accent,#047857)] text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <TrendingUp className="size-3" />
@@ -129,7 +130,7 @@ export function AnalyticsTrendChart({
             onClick={() => setMode("bar")}
             aria-pressed={mode === "bar"}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${
-              mode === "bar" ? "bg-emerald-600 text-white" : "text-slate-600 hover:text-slate-900"
+              mode === "bar" ? "bg-[var(--role-accent,#047857)] text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <BarChart3 className="size-3" />
@@ -138,7 +139,7 @@ export function AnalyticsTrendChart({
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full overflow-visible select-none">
+      <svg key={mode} viewBox={`0 0 ${width} ${height}`} className={styles.trend}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={primaryColor} stopOpacity="0.32" />
@@ -213,7 +214,7 @@ export function AnalyticsTrendChart({
                     cx={pt.x}
                     cy={pt.yPrimary}
                     r={isSelected ? 6.5 : 4.5}
-                    fill={isSelected ? "#047857" : primaryColor}
+                    fill={isSelected ? "var(--role-hover, #047857)" : primaryColor}
                     stroke="#ffffff"
                     strokeWidth="2.5"
                   />
@@ -232,7 +233,7 @@ export function AnalyticsTrendChart({
                       x={pt.x}
                       y={Math.max(12, pt.yPrimary - 10)}
                       textAnchor="middle"
-                      fill="#065f46"
+                      fill="var(--role-ink, #065f46)"
                       fontSize="10.5"
                       fontWeight="700"
                     >
@@ -284,7 +285,7 @@ export function AnalyticsTrendChart({
                   y={padTop}
                   width={slotWidth}
                   height={chartHeight}
-                  fill={isSelected ? "rgba(16,185,129,0.06)" : "transparent"}
+                  fill={isSelected ? "var(--role-soft, rgba(16,185,129,0.06))" : "transparent"}
                   rx={6}
                 />
                 <rect
@@ -293,7 +294,7 @@ export function AnalyticsTrendChart({
                   width={singleBarW}
                   height={h1}
                   rx={4}
-                  fill={isSelected ? "#047857" : primaryColor}
+                  fill={isSelected ? "var(--role-hover, #047857)" : primaryColor}
                 />
                 {hasSecondary && (
                   <rect
@@ -361,7 +362,7 @@ export function HorizontalComparisonChart({
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-slate-200/80">
               <div
-                className={`h-full rounded-full bg-gradient-to-r ${accentColorClass}`}
+                className={`${styles.comparison} h-full rounded-full bg-gradient-to-r ${accentColorClass}`}
                 style={{ width: `${pct}%` }}
               />
             </div>

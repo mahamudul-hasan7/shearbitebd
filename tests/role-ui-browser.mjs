@@ -49,24 +49,21 @@ export async function runRoleUiChecks(h) {
   };
   const palettes = {
     donor: {
-      accent: "#176b55",
-      rgb: "rgb(23, 107, 85)",
-      soft: "rgb(237, 245, 241)",
-      ink: "rgb(18, 79, 64)",
+      accent: "#047857",
+      rgb: "rgb(4, 120, 87)",
+      sidebar: "rgb(11, 52, 46)",
       label: "Donor",
     },
     ngo: {
-      accent: "#3d5f87",
-      rgb: "rgb(61, 95, 135)",
-      soft: "rgb(238, 243, 248)",
-      ink: "rgb(46, 72, 101)",
+      accent: "#2854ce",
+      rgb: "rgb(40, 84, 206)",
+      sidebar: "rgb(19, 39, 78)",
       label: "NGO",
     },
     volunteer: {
-      accent: "#9a5b35",
-      rgb: "rgb(154, 91, 53)",
-      soft: "rgb(248, 241, 235)",
-      ink: "rgb(117, 67, 41)",
+      accent: "#bc480c",
+      rgb: "rgb(188, 72, 12)",
+      sidebar: "rgb(56, 37, 31)",
       label: "Rider",
     },
   };
@@ -228,6 +225,24 @@ export async function runRoleUiChecks(h) {
         (10).toLocaleString(language === "bn" ? "bn-BD" : "en-BD"),
       );
       assert.ok(contrastWhite(palettes[role].rgb) >= 4.5);
+      const demoToggle = page.getByTestId("demo-role-toggle");
+      await demoToggle.waitFor();
+      const toggleBox = await demoToggle.boundingBox();
+      const headerBox = await page.locator("header").first().boundingBox();
+      assert.ok(toggleBox.y + toggleBox.height <= headerBox.y + headerBox.height, "Demo controls stay above dashboard content");
+      if (width >= 1024) {
+        const search = await page.locator("header input").first().boundingBox();
+        assert.ok(search.width > 44 && search.x + search.width <= toggleBox.x, "Page search fits beside the demo switcher");
+      }
+      const metric = page.locator('[data-stat="meals"]');
+      assert.deepEqual(await metric.evaluate(el => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.backgroundImage, style.backdropFilter];
+      }), ["rgb(255, 255, 255)", "none", "none"], "Metrics have opaque white surfaces");
+      assert.match(await page.locator("header").first().evaluate(el => getComputedStyle(el).backdropFilter), /blur\(/);
+      const activeCard = page.locator('[data-testid="donor-active-donation"], [data-claim-id][data-status], [data-testid="rider-mission-focus"]').first();
+      await activeCard.waitFor();
+      assert.match(await activeCard.evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/);
       if (width >= 1024) {
         const selected = page
           .getByRole("navigation", {
@@ -239,18 +254,18 @@ export async function runRoleUiChecks(h) {
           await page
             .getByTestId("sidebar-nav-selection")
             .evaluate((el) => getComputedStyle(el).backgroundColor),
-          palettes[role].soft,
+          "rgba(255, 255, 255, 0.14)",
         );
         assert.equal(
           await selected.evaluate((el) => getComputedStyle(el).color),
-          palettes[role].ink,
+          "rgb(255, 255, 255)",
         );
         assert.equal(
           await page
             .locator("aside")
             .first()
             .evaluate((el) => getComputedStyle(el).backgroundColor),
-          "rgb(252, 252, 253)",
+          palettes[role].sidebar,
         );
       }
     }
@@ -302,7 +317,7 @@ export async function runRoleUiChecks(h) {
           for (const path of routes[role])
             await check(page, role, language, width, path);
         }
-        for (const width of [768]) {
+        for (const width of [768, 1024]) {
           await page.setViewportSize({ width, height: 1000 });
           await check(page, role, language, width, `/${role}/dashboard`);
         }
