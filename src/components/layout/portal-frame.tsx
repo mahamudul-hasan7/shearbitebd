@@ -65,6 +65,7 @@ export function PortalFrame({
     [role, updatePage],
   );
   const current = page?.pathname === pathname ? page : undefined;
+  const shouldHideMobileNav = focusedPortalPath(pathname) || current?.hideMobileNav;
   const activeHref = current?.activeHref || pathname;
   const profile = {
     profileName: session?.displayName || current?.profileName,
@@ -90,11 +91,11 @@ export function PortalFrame({
           <PortalFrameContext.Provider value={value}>
             {children}
           </PortalFrameContext.Provider>
-          {!focusedPortalPath(pathname) && !current?.hideMobileNav && (
+          {!shouldHideMobileNav && (
             <MobileBottomNavigation role={role} activeHref={activeHref} />
           )}
         </div>
-        <DemoRoleSwitcher />
+        <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>
     </PortalTheme>
   );

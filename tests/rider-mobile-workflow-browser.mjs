@@ -50,10 +50,21 @@ export async function runRiderMobileWorkflowChecks(h) {
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
           const demo = page.getByTestId("demo-role-switcher");
           assert.equal(await demo.evaluate(node => getComputedStyle(node).position), "fixed");
-          await demo.getByTestId("demo-role-toggle").click();
-          await demo.getByRole("button", { name: "Donor", exact: true }).waitFor();
-          await demo.getByTestId("demo-role-toggle").click();
-          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+          const toggle = demo.getByTestId("demo-role-toggle");
+          const demoBox = await toggle.boundingBox();
+          const dock = await bottom.boundingBox();
+          const mission = await primary.boundingBox();
+          assertBox(demoBox, height, "Quick Switch stays on screen");
+          for (const other of [dock, mission]) {
+            assert.ok(demoBox.x >= other.x + other.width || demoBox.y + demoBox.height <= other.y ||
+              demoBox.y >= other.y + other.height, "Quick Switch clears navigation and the mission action");
+          }
+          assert.ok(demoBox.x >= width - 64 && demoBox.width === 44 && demoBox.height === 44);
+          await toggle.click();
+          const choice = demo.getByRole("button", { name: t("Donor"), exact: true });
+          await choice.waitFor();
+          await page.keyboard.press("Escape");
+          await choice.waitFor({ state: "hidden" });
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.screenshot({ path: `${out}/dashboard-${width}-${language}.png` });
@@ -61,6 +72,9 @@ export async function runRiderMobileWorkflowChecks(h) {
         await page.waitForURL("**/volunteer/missions/mission-" + rescue.claim.id);
         const task = page.getByTestId("rider-current-task");
         await task.waitFor();
+        if (width < 1024) {
+          assert.ok(await page.getByTestId("demo-role-toggle").isHidden(), "Keep mobile missions unobstructed");
+        }
         const refresh = page.getByRole("button", { name: t("Refresh"), exact: true });
         const refreshBox = await refresh.boundingBox(), titleBox = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(refreshBox.width <= 45 && refreshBox.height >= 44 && refreshBox.height <= 45, "Refresh is a compact 44px touch target");

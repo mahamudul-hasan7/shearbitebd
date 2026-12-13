@@ -1,34 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, Radio, Repeat } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRightLeft, Bike, Building2, HandHeart, ShieldCheck } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
 import { UserRole } from "@/lib/constants/roles";
-import { cn } from "@/lib/utils";
 import { useUiText } from "@/lib/i18n/use-ui-text";
+import styles from "./demo-role-switcher.module.css";
 
 const ROLES = [
-  { label: "Donor", role: UserRole.DONOR, email: "donor@sharebite.demo", pass: "Demo1234" },
-  { label: "NGO", role: UserRole.NGO, email: "ngo@sharebite.demo", pass: "Demo1234" },
-  { label: "Rider", role: UserRole.VOLUNTEER, email: "volunteer@sharebite.demo", pass: "Demo1234" },
-  { label: "Admin", role: UserRole.ADMIN, email: "admin", pass: "admin123" },
+  { label: "Donor", icon: HandHeart, role: UserRole.DONOR, email: "donor@sharebite.demo", pass: "Demo1234" },
+  { label: "NGO", icon: Building2, role: UserRole.NGO, email: "ngo@sharebite.demo", pass: "Demo1234" },
+  { label: "Rider", icon: Bike, role: UserRole.VOLUNTEER, email: "volunteer@sharebite.demo", pass: "Demo1234" },
+  { label: "Admin", icon: ShieldCheck, role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const;
 
-export function DemoRoleSwitcher() {
-  const pathname = usePathname() ?? "";
+export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const tx = useUiText();
+  const panelId = useId();
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [busyRole, setBusyRole] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const router = useRouter();
   const { session } = useMockAuth();
-  const isFocusedMobileFlow =
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    pathname.includes("/missions/");
-  const [busyRole, setBusyRole] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
-  const [lastEvent, setLastEvent] = useState<string>("");
-  const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
+  const [lastEvent, setLastEvent] = useState("");
 
+  // Keep live updates connected even when focused mobile tasks hide the control.
   useEffect(() => {
     if (!session) return;
     const source = new EventSource("/api/events/stream");
@@ -47,8 +47,36 @@ export function DemoRoleSwitcher() {
     return () => source.close();
   }, [session, router]);
 
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape, true);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const dismissOnResize = () => setOpen(false);
+    desktop.addEventListener("change", dismissOnResize);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape, true);
+      desktop.removeEventListener("change", dismissOnResize);
+    };
+  }, [open]);
+
   async function switchTo(target: (typeof ROLES)[number]) {
     if (busyRole) return;
+    setFailed(false);
     setBusyRole(target.role);
     try {
       const response = await fetch("/api/auth/login", {
@@ -56,7 +84,10 @@ export function DemoRoleSwitcher() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: target.email, password: target.pass, remember: true }),
       });
-      if (!response.ok) return;
+      if (!response.ok) {
+        setFailed(true);
+        return;
+      }
       if (typeof BroadcastChannel !== "undefined") {
         const channel = new BroadcastChannel("sharebite-auth");
         channel.postMessage("changed");
@@ -64,6 +95,8 @@ export function DemoRoleSwitcher() {
       }
       setOpen(false);
       window.location.assign(getRoleLandingRoute(target.role));
+    } catch {
+      setFailed(true);
     } finally {
       setBusyRole(null);
     }
@@ -71,100 +104,54 @@ export function DemoRoleSwitcher() {
 
   return (
     <div
+      ref={container}
       data-testid="demo-role-switcher"
-      className={cn(
-        "pointer-events-none fixed bottom-[calc(5.8rem+env(safe-area-inset-bottom))] right-3 z-40 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-4 lg:bottom-4",
-        isFocusedMobileFlow ? "hidden lg:flex" : "flex",
-      )}
+      className={styles.switcher}
+      data-hide-mobile={hideOnMobile}
     >
-      {!minimized && lastEvent && (
-        <div className="pointer-events-auto max-w-xs rounded-xl border border-emerald-300 bg-emerald-950/95 px-3.5 py-2 text-xs font-medium text-emerald-100 shadow-lg backdrop-blur">
-          <span className="font-bold text-emerald-300">Live: </span>
-          {lastEvent}
-        </div>
-      )}
-
-      {!minimized && open && (
-        <div className="pointer-events-auto rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xl backdrop-blur-md">
-          <p className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Quick Demo Switcher
-          </p>
+      <button
+        ref={trigger}
+        type="button"
+        data-testid="demo-role-toggle"
+        className={styles.trigger}
+        aria-label={tx("Quick Switch")}
+        title={tx("Quick Switch")}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => {
+          setFailed(false);
+          setOpen((prev) => !prev);
+        }}
+      >
+        <ArrowRightLeft size={18} aria-hidden="true" />
+        <span className="hidden lg:inline">{tx("Quick Switch")}</span>
+      </button>
+      {open && (
+        <div id={panelId} role="group" aria-label={tx("Demo roles")} className={styles.panel}>
+          <p className="mb-2 px-1 text-sm font-bold text-ink-900">{tx("Demo roles")}</p>
           <div className="grid grid-cols-2 gap-1.5">
-            {ROLES.map((item) => {
-              const current = session?.role === item.role;
-              return (
-                <button
-                  key={item.role}
-                  type="button"
-                  disabled={Boolean(busyRole)}
-                  onClick={() => void switchTo(item)}
-                  className={cn(
-                    "rounded-xl px-3 py-2 text-xs font-bold transition",
-                    current
-                      ? "bg-emerald-700 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-800 hover:bg-emerald-50 hover:text-emerald-900",
-                  )}
-                >
-                  {busyRole === item.role ? "…" : item.label}
-                </button>
-              );
-            })}
+            {ROLES.map((item) => (
+              <button
+                key={item.role}
+                type="button"
+                aria-current={session?.role === item.role ? "true" : undefined}
+                disabled={Boolean(busyRole)}
+                onClick={() => void switchTo(item)}
+                className={styles.choice}
+              >
+                <item.icon size={16} aria-hidden="true" />
+                {busyRole === item.role ? "…" : tx(item.label)}
+              </button>
+            ))}
           </div>
-        </div>
-      )}
-
-      {minimized ? (
-        <button
-          type="button"
-          aria-label="Expand live status and role switcher"
-          onClick={() => setMinimized(false)}
-          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-500/40 bg-[#03241b]/90 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-md backdrop-blur-md hover:bg-[#063c2e] transition cursor-pointer"
-        >
-          <Radio
-            className={cn(
-              "size-3",
-              liveStatus === "live" ? "text-emerald-400 animate-pulse" : "text-amber-300",
-            )}
-          />
-          <span>{liveStatus === "live" ? "Live" : "Sync"}</span>
-        </button>
-      ) : (
-        <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-full border border-emerald-500/40 bg-[#03241b]/95 backdrop-blur-md text-[11px] sm:text-xs font-bold text-white shadow-lg">
-          <button
-            type="button"
-            data-testid="demo-role-toggle"
-            aria-label={tx("Demo roles")}
-            aria-expanded={open}
-            onClick={() => setOpen((prev) => !prev)}
-            className="inline-flex min-h-10 lg:min-h-8 items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:pl-3.5 sm:pr-2.5 sm:py-2 hover:bg-[#063c2e] transition cursor-pointer"
-          >
-            <Radio
-              className={cn(
-                "size-3 sm:size-3.5",
-                liveStatus === "live" ? "text-emerald-400 animate-pulse" : "text-amber-300",
-              )}
-            />
-            <span>
-              {liveStatus === "live" ? "Live" : "Sync"}
-              <span className="hidden sm:inline">{liveStatus === "live" ? " Sync" : "ing"}</span>
-            </span>
-            <span className="text-white/40">|</span>
-            <Repeat className="size-3 sm:size-3.5 text-amber-300" />
-            <span>
-              Switch<span className="hidden sm:inline"> Role</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label="Minimize role switcher"
-            onClick={() => {
-              setOpen(false);
-              setMinimized(true);
-            }}
-            className="grid min-h-10 min-w-8 lg:min-h-8 place-items-center border-l border-white/15 text-white/75 hover:bg-[#063c2e] hover:text-white transition cursor-pointer"
-          >
-            <ChevronDown className="size-3.5" />
-          </button>
+          {failed && (
+            <p role="alert" className="mt-2 text-xs text-red-700">{tx("Could not sign in. Please try again.")}</p>
+          )}
+          <div className="mt-2.5 flex items-center gap-2 px-1 text-xs text-muted-600">
+            <span aria-hidden="true" className={liveStatus === "live" ? "size-1.5 rounded-full bg-emerald-600" : "size-1.5 rounded-full bg-amber-500"} />
+            {liveStatus === "live" ? tx("Live updates") : tx("Connecting…")}
+          </div>
+          {lastEvent && <p className="break-words px-1 pt-1 text-xs text-ink-700">{lastEvent}</p>}
         </div>
       )}
     </div>

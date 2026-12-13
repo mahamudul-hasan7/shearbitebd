@@ -1,0 +1,113 @@
+.switcher {
+  /* Leave a gap above the mobile navigation and the device safe area. */
+  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 82px);
+  position: fixed;
+  z-index: 40;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--offset);
+}
+
+.trigger,
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trigger {
+  display: flex;
+  width: 44px;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: var(--role-sidebar, #0b342e);
+  color: white;
+  box-shadow: 0 3px 12px rgb(15 23 42 / 18%);
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"],
+.choice[aria-current] {
+  background: var(--role-accent, #047857);
+  color: white;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(248px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--offset) - 66px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--role-border, #badfce);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 93%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 32px rgb(15 23 42 / 14%);
+  padding: 12px;
+}
+
+.choice {
+  border-radius: 11px;
+  background: #f1f5f9;
+  color: #263648;
+}
+
+.choice:not([aria-current]):hover {
+  background: var(--role-soft, #e4f7ee);
+  color: var(--role-ink, #07553f);
+}
+
+.choice:disabled {
+  cursor: wait;
+}
+
+@media (max-width: 1023.98px) {
+  .switcher[data-hide-mobile="true"],
+  [data-portal-shell]:has([data-sticky-actions]) .switcher {
+    display: none;
+  }
+}
+
+/* The mobile dock stops growing at 520px. Use the space beside it on wider screens. */
+@media (min-width: 660px) and (max-width: 1023.98px) {
+  .switcher {
+    --offset: calc(max(14px, env(safe-area-inset-bottom)) + 14px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .switcher {
+    --offset: 16px;
+    right: 16px;
+  }
+  [data-portal-shell]:has([data-sticky-actions]) .switcher {
+    --offset: 92px;
+  }
+  .trigger {
+    width: auto;
+    padding-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trigger,
+  .choice {
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .panel {
+    animation: openPanel 150ms ease-out;
+  }
+  @keyframes openPanel {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

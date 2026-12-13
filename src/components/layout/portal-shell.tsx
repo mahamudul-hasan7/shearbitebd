@@ -217,7 +217,7 @@ export function PortalShell({
             />
           )}
         </div>
-        <DemoRoleSwitcher />
+        <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>
     </PortalTheme>
   );

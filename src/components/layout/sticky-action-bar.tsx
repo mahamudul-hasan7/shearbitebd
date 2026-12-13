@@ -8,6 +8,7 @@ export function StickyActionBar({
 }: HTMLAttributes<HTMLDivElement> & { contained?: boolean }) {
   return (
     <div
+      data-sticky-actions
       className={cn(
         "sticky bottom-0 z-30 backdrop-blur-2xl backdrop-saturate-180 px-4 py-3 sm:py-4 sm:flex sm:items-center sm:justify-end",
         contained
