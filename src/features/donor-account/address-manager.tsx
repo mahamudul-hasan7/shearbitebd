@@ -40,6 +40,13 @@ export function AddressManager({ role = "donor" }: { role?: "donor" | "ngo" }) {
     return () => controller.abort();
   }, [retryKey]);
 
+  function scrollToNotice() {
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+
   function startEdit(address: Address) {
     setEditingId(address.id); setShowForm(true); setErrors({}); setNotice(undefined);
     setForm({ label: address.label, division: address.division, district: address.district, city: address.city, area: address.area, addressLine: address.addressLine, postalCode: address.postalCode ?? "", landmark: address.landmark ?? "", coordinates: address.coordinates ?? null });
@@ -51,7 +58,7 @@ export function AddressManager({ role = "donor" }: { role?: "donor" | "ngo" }) {
     event.preventDefault(); setBusy(editingId ?? "new"); setErrors({}); setNotice(undefined);
     try {
       const profile = editingId ? await profileService.updateAddress(DONOR_USER_ID, editingId, form, DONOR_VIEWER) : await profileService.addAddress(DONOR_USER_ID, form, DONOR_VIEWER);
-      setState(asyncState.success(profile)); setNotice(editingId ? "Address updated." : "Address added."); closeForm();
+      setState(asyncState.success(profile)); setNotice(editingId ? "Address updated." : "Address added."); closeForm(); scrollToNotice();
     } catch (error: unknown) {
       const serviceError = toServiceError(error); setErrors(serviceError.fieldErrors ?? { form: serviceError.message });
     } finally { setBusy(undefined); }
@@ -59,23 +66,23 @@ export function AddressManager({ role = "donor" }: { role?: "donor" | "ngo" }) {
 
   async function setPrimary(addressId: string) {
     setBusy(addressId); setNotice(undefined);
-    try { setState(asyncState.success(await profileService.setPrimaryAddress(DONOR_USER_ID, addressId, DONOR_VIEWER))); setNotice("Primary pickup address updated."); }
-    catch (error: unknown) { setNotice(toServiceError(error).message); }
+    try { setState(asyncState.success(await profileService.setPrimaryAddress(DONOR_USER_ID, addressId, DONOR_VIEWER))); setNotice("Primary pickup address updated."); scrollToNotice(); }
+    catch (error: unknown) { setNotice(toServiceError(error).message); scrollToNotice(); }
     finally { setBusy(undefined); }
   }
 
   async function remove(addressId: string) {
     setBusy(addressId); setNotice(undefined);
-    try { setState(asyncState.success(await profileService.removeAddress(DONOR_USER_ID, addressId, DONOR_VIEWER))); setNotice("Address removed."); }
-    catch (error: unknown) { setNotice(toServiceError(error).message); }
+    try { setState(asyncState.success(await profileService.removeAddress(DONOR_USER_ID, addressId, DONOR_VIEWER))); setNotice("Address removed."); scrollToNotice(); }
+    catch (error: unknown) { setNotice(toServiceError(error).message); scrollToNotice(); }
     finally { setBusy(undefined); }
   }
 
   async function savePin() {
     if (!locationTarget) return;
     setBusy(locationTarget.id); setNotice(undefined);
-    try { setState(asyncState.success(await profileService.setAddressCoordinates(DONOR_USER_ID, locationTarget.id, pin, DONOR_VIEWER))); setLocationTarget(undefined); setNotice("Location pin saved. Existing donations and claims keep their original handover locations."); }
-    catch (error: unknown) { setNotice(toServiceError(error).message); }
+    try { setState(asyncState.success(await profileService.setAddressCoordinates(DONOR_USER_ID, locationTarget.id, pin, DONOR_VIEWER))); setLocationTarget(undefined); setNotice("Location pin saved. Existing donations and claims keep their original handover locations."); scrollToNotice(); }
+    catch (error: unknown) { setNotice(toServiceError(error).message); scrollToNotice(); }
     finally { setBusy(undefined); }
   }
 

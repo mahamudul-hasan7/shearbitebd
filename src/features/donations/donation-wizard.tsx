@@ -257,11 +257,11 @@ export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean })
 
       // Trigger Celebration Animation Popup
       triggerCelebration({
-        title: "উদ্বৃত্ত খাবার পোস্ট সম্পন্ন!",
+        title: tx("উদ্বৃত্ত খাবার পোস্ট সম্পন্ন!"),
         message: tx("Your donation is published. Open tracking to follow the next steps."),
-        badge: "Post saved",
+        badge: tx("Post saved"),
         type: "SUCCESS",
-        actionLabel: "ধন্যবাদ, সম্পন্ন",
+        actionLabel: tx("ধন্যবাদ, সম্পন্ন"),
       });
 
     } catch (error: unknown) {
