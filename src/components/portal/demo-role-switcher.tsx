@@ -35,7 +35,10 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
     source.addEventListener("connected", () => setLiveStatus("live"));
     source.addEventListener("rescue", (event) => {
       try {
-        const data = JSON.parse((event as MessageEvent).data) as { summary?: string };
+        const data = JSON.parse((event as MessageEvent).data) as { type?: string; summary?: string };
+        if (data.type === "incident.updated" || data.type === "rescue.closed") {
+          window.dispatchEvent(new Event("sharebite:review-changed"));
+        }
         if (data.summary) setLastEvent(data.summary);
         window.dispatchEvent(new Event("sharebite:live-update"));
         router.refresh();

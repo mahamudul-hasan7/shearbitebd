@@ -13,7 +13,7 @@ test("newest publication wins across all active stages without mutating the inpu
   const available = { ...food(DonationStatus.AVAILABLE, 4), safePickupDeadline: at(55) };
   const items = [picked, available, held, assigned];
   assert.equal(selectActiveDonation(items), available);
-  assert.deepEqual(selectActiveDonations(items), [available, assigned, held, picked]);
+  assert.deepEqual(selectActiveDonations(items), [available, assigned, picked]);
   assert.deepEqual(items, [picked, available, held, assigned]);
 });
 
@@ -25,8 +25,8 @@ test("publishing an earlier draft puts it first and missing publish dates use cr
   assert.deepEqual([reserved, published, legacy].sort(newestPostFirst), [published, legacy, reserved]);
 });
 
-test("the active queue excludes drafts, cancelled, expired and distributed food", () => {
-  const closed = [DonationStatus.DRAFT, DonationStatus.CANCELLED, DonationStatus.EXPIRED, DonationStatus.DISTRIBUTED].map(food);
+test("the active queue excludes drafts, paused, cancelled, expired and distributed food", () => {
+  const closed = [DonationStatus.DRAFT, DonationStatus.DISPUTED, DonationStatus.CANCELLED, DonationStatus.EXPIRED, DonationStatus.DISTRIBUTED].map(food);
   assert.equal(selectActiveDonation(closed), undefined);
   const open = food(DonationStatus.PUBLISHED, 0);
   assert.deepEqual(selectActiveDonations([...closed, open]), [open]);

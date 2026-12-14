@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import { UserRole } from "@/lib/constants/roles";
+import { ACTIVE_CLAIM_STATUSES } from "@/features/claims/types";
 import { ClaimStatus, DonationStatus, STATUS_META } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import { asyncState, requestService, claimService, donationService, impactService, notificationService, profileService, toServiceError, type AsyncState } from "@/services";
@@ -14,7 +15,7 @@ import { nearbyOverview, orderActiveClaims } from "./dashboard-presentation";
 export const NGO_USER_ID = "user-ngo-hope";
 export const NGO_PROFILE_ID = "ngo-hope";
 export const NGO_VIEWER: ViewerContext = {userId:NGO_USER_ID,ngoProfileId:NGO_PROFILE_ID,role:UserRole.NGO};
-const ACTIVE_CLAIMS = [ClaimStatus.RESERVED,ClaimStatus.ASSIGNED,ClaimStatus.PICKED_UP,ClaimStatus.DELIVERED,ClaimStatus.DISPUTED];
+
 
 export function useNgoDashboard() {
   const {session} = useMockAuth();
@@ -39,12 +40,15 @@ export function useNgoDashboard() {
         ]);
         const ngo = profile.ngoProfile;
         if (controller.signal.aborted || profile.user.id !== owner || !ngo || ngo.id !== profileId) return;
-        const active = claims.filter(claim => claim.ngoProfileId === profileId && ACTIVE_CLAIMS.includes(claim.status));
+        const open = claims.filter(claim => claim.ngoProfileId === profileId &&
+          (ACTIVE_CLAIM_STATUSES.has(claim.status) || claim.status === ClaimStatus.DISPUTED));
         // Reuse the list response; only older claims outside its limit need a detail request.
         const byId = new Map(donations.map(donation => [donation.id,donation]));
-        await Promise.all(active.filter(claim => !byId.has(claim.donationId)).map(async claim => { const donation = await donationService.getById(claim.donationId,{},options); byId.set(donation.id,donation); }));
+        await Promise.all(open.filter(claim => !byId.has(claim.donationId)).map(async claim => { const donation = await donationService.getById(claim.donationId,{},options); byId.set(donation.id,donation); }));
         if (controller.signal.aborted) return;
-        const activeClaims = orderActiveClaims(active.map(claim => ({claim,donation:byId.get(claim.donationId)!})));
+        const work = open.map(claim => ({claim,donation:byId.get(claim.donationId)!}));
+        const activeClaims = orderActiveClaims(work);
+        const heldClaims = work.filter(item => item.claim.status === ClaimStatus.DISPUTED);
         const available = donations.filter(donation => donation.status === DonationStatus.AVAILABLE && Date.parse(donation.safePickupDeadline) > Date.now());
         const nearby = nearbyOverview(profile,available);
         const recommended = nearby.donations.filter(donation => ngo.acceptedFoodCategories.includes(donation.category)).sort((a,b) => Date.parse(a.safePickupDeadline)-Date.parse(b.safePickupDeadline))[0];
@@ -54,7 +58,7 @@ export function useNgoDashboard() {
           ...requests.slice(0,2).map(request => ({id:`request-${request.id}`,kind:"REQUEST" as const,title:request.title,description:STATUS_META[request.status].label,status:request.status,timestamp:request.updatedAt,href:ROUTES.ngo.request(request.id)})),
           ...impact.recentRecords.slice(0,2).map(record => ({id:`impact-${record.id}`,kind:"IMPACT" as const,title:"Distribution recorded",description:"Saved distribution record",meals:record.mealsRescued,beneficiaries:record.beneficiariesServed,timestamp:record.recordedAt})),
         ];
-        setSnapshot({owner,state:asyncState.success({profile,stats:{availableNearby:nearby.availableNearby,hasLocation:nearby.hasLocation,unmappedDonations:nearby.unmappedDonations,activeClaims:activeClaims.length,mealsDistributed:impact.mealsDistributed,beneficiariesServed:impact.beneficiariesServed},recommendedDonation:recommended,recommendedMatchScore:0,activeClaims,activities:activities.sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)).slice(0,7),requests,notifications})});
+        setSnapshot({owner,state:asyncState.success({profile,stats:{availableNearby:nearby.availableNearby,hasLocation:nearby.hasLocation,unmappedDonations:nearby.unmappedDonations,activeClaims:activeClaims.length,mealsDistributed:impact.mealsDistributed,beneficiariesServed:impact.beneficiariesServed},recommendedDonation:recommended,recommendedMatchScore:0,activeClaims,heldClaims,activities:activities.sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)).slice(0,7),requests,notifications})});
       } catch(error) {
         if (!controller.signal.aborted) setSnapshot(previous => ({owner,state:asyncState.error(toServiceError(error),previous?.owner === owner ? previous.state.data : undefined)}));
       } finally { inFlight = false; }

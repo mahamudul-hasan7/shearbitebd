@@ -32,6 +32,7 @@ export interface NGODashboardData {
   recommendedDonation?: DonationView;
   recommendedMatchScore: number;
   activeClaims: NGOActiveClaim[];
+  heldClaims: NGOActiveClaim[];
   activities: NGOActivity[];
   requests: FoodRequest[];
   notifications: Notification[];

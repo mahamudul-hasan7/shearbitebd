@@ -1,4 +1,8 @@
 [
+  ["Drafts", "খসড়া পোস্ট"],
+  ["Distribution completed", "বিতরণ সম্পন্ন"],
+  ["Cancelled / Expired", "বাতিল / মেয়াদোত্তীর্ণ"],
+  ["Duty stays on while an admin reviews this mission.", "অ্যাডমিন মিশনটি পর্যালোচনা করছেন। এই সময়ে ডিউটি চালু থাকবে।"],
   ["Safety", "নিরাপত্তা"],
   ["Add food", "খাবারের পোস্ট দিন"],
   ["NGOs", "এনজিওগুলো"],
@@ -95,7 +99,7 @@
   ],
   [
     "Submitted — awaiting review",
-    "জমা হয়েছে — যাচাইয়ের অপেক্ষায়"
+    "অভিযোগ জমা হয়েছে"
   ],
   [
     "Resolved",

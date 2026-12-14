@@ -1,4 +1,5 @@
 "use client";
+import { ReviewQueue } from "@/components/dashboard/review-queue";
 
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useState } from "react";
@@ -76,6 +77,7 @@ export function DonorDashboard() {
     data?.donations.filter(
       (donation) => donation.status === DonationStatus.DISTRIBUTED,
     ) ?? [];
+  const held = data?.donations.filter(post => post.status === DonationStatus.DISPUTED) ?? [];
   const latestDistribution = completed.toSorted((a, b) =>
     Date.parse(b.latestClaim?.distributedAt ?? b.updatedAt) -
     Date.parse(a.latestClaim?.distributedAt ?? a.updatedAt),
@@ -153,6 +155,10 @@ export function DonorDashboard() {
             />
           )}
 
+          <ReviewQueue items={held.map(post => ({
+            id: post.id, title: post.title, isDemo: post.isDemo, href: ROUTES.donor.donation(post.id),
+          }))} />
+
           {selectedActive && data.activeDonation && (() => {
             const totalActive = data.activeDonations.length;
             const activeIndex = Math.max(
@@ -213,7 +219,7 @@ export function DonorDashboard() {
             );
           })()}
 
-          {!data.activeDonation && latestDistribution && (
+          {!data.activeDonation && !held.length && latestDistribution && (
             <DashboardWorkCard data-testid="donor-latest-distribution" className="flex flex-wrap items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--role-soft)] text-[var(--role-ink)]">
                 <ClipboardCheck size={21} aria-hidden="true" />

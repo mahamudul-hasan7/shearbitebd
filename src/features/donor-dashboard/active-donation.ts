@@ -4,11 +4,11 @@ import type { DonationView } from "../../types/domain";
 type Post = Pick<DonationView, "publishedAt" | "createdAt">;
 type Rescue = Post & Pick<DonationView, "status">;
 
-const activeStatuses = new Set<DonationStatus>([
-  DonationStatus.DISPUTED, DonationStatus.PICKED_UP, DonationStatus.ASSIGNED,
+export const ACTIVE_DONATIONS: readonly DonationStatus[] = [
+  DonationStatus.PICKED_UP, DonationStatus.ASSIGNED,
   DonationStatus.RESERVED, DonationStatus.DELIVERED, DonationStatus.AVAILABLE,
   DonationStatus.PUBLISHED,
-]);
+];
 
 function postedAt(post: Post) {
   const published = Date.parse(post.publishedAt ?? "");
@@ -21,7 +21,7 @@ export function newestPostFirst(a: Post, b: Post) {
 }
 
 export function selectActiveDonations<T extends Rescue>(donations: T[]): T[] {
-  return donations.filter(item => activeStatuses.has(item.status)).sort(newestPostFirst);
+  return donations.filter(item => ACTIVE_DONATIONS.includes(item.status)).sort(newestPostFirst);
 }
 
 export function selectActiveDonation<T extends Rescue>(donations: T[]): T | undefined {
