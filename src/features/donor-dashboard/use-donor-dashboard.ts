@@ -9,7 +9,7 @@ import { impactService } from "@/services/impact.service";
 import { notificationService } from "@/services/notification.service";
 import { profileService } from "@/services/profile.service";
 import type { DonorDashboardData } from "@/features/donor-dashboard/types";
-import { selectActiveDonations } from "./active-donation";
+import { newestPostFirst, selectActiveDonations } from "./active-donation";
 import { VerificationStatus } from "@/lib/constants/domain";
 
 export function useDonorDashboard() {
@@ -28,13 +28,14 @@ export function useDonorDashboard() {
       if (inFlight || controller.signal.aborted) return;
       inFlight = true;
       try {
-        const [profile, donations, impact, notifications] = await Promise.all([
+        const [profile, posts, impact, notifications] = await Promise.all([
       profileService.getOwnProfile(userId, {}, options),
       donationService.list({}, options),
       impactService.getDonorOverview(donorId, {}, options),
       notificationService.listForUser(userId, {}, options),
         ]);
       if (controller.signal.aborted) return;
+      const donations = posts.toSorted(newestPostFirst);
       const activeDonations = selectActiveDonations(donations);
       const name = profile.donorProfile?.organizationName || profile.user.displayName;
       setSnapshot({ owner: userId, state: asyncState.success({

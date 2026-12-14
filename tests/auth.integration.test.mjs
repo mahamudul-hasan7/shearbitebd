@@ -729,21 +729,29 @@ test("unverified riders stay pending on duty reads and both switch actions are d
   }
 });
 
-test("OFF blocks new assignment without cancelling an active mission or its handovers", async () => {
+test("OFF blocks acceptance and stays locked from assignment until verified delivery", async () => {
   const rider = await dutyRider(), food = await dutyClaim();
   assert.equal((await request("/api/dispatches", { cookie: rider.cookie, method: "POST", body: { claimId: food.claim.id } })).status, 409);
   assert.equal((await prisma.claim.findUnique({ where: { id: food.claim.id } })).status, "RESERVED");
   await jsonResult("/api/volunteer/duty", { cookie: rider.cookie, method: "PATCH", body: { isOnDuty: true } });
   await jsonResult("/api/dispatches", { cookie: rider.cookie, method: "POST", body: { claimId: food.claim.id } });
-  await jsonResult("/api/volunteer/duty", { cookie: rider.cookie, method: "PATCH", body: { isOnDuty: false } });
+  const off = () => request("/api/volunteer/duty", { cookie: rider.cookie, method: "PATCH", body: { isOnDuty: false } });
+  const readDuty = async () => (await jsonResult("/api/volunteer/duty", { cookie: rider.cookie })).duty;
+  const running = await readDuty();
+  assert.equal(running.hasActiveMission, true);
+  assert.equal((await off()).status, 409);
+  assert.deepEqual(await readDuty(), running);
   const mission = (await jsonResult("/api/missions", { cookie: rider.cookie })).activeMission;
   assert.equal(mission.claimId, food.claim.id);
   assert.equal(mission.currentStage, "assigned");
   await jsonResult("/api/missions", { cookie: rider.cookie, method: "PATCH", body: { claimId: food.claim.id, stage: "en_route_pickup" } });
   const rescue = { ...food, volunteer: rider.cookie };
   assert.equal((await handover(rescue, rider.cookie, "verify", "PICKUP", await issue(rescue, "PICKUP"))).status, 200);
+  assert.equal((await off()).status, 409);
+  assert.deepEqual(await readDuty(), running);
   assert.equal((await handover(rescue, rider.cookie, "verify", "DELIVERY", await issue(rescue, "DELIVERY"))).status, 200);
-  assert.equal((await jsonResult("/api/volunteer/duty", { cookie: rider.cookie })).duty.isOnDuty, false);
+  assert.equal((await off()).status, 200);
+  assert.equal((await readDuty()).isOnDuty, false);
   assert.equal((await prisma.claim.findUnique({ where: { id: food.claim.id } })).status, "DELIVERED");
 });
 
@@ -755,9 +763,10 @@ test("racing duty OFF and assignment respect the same account lock", async () =>
       request("/api/volunteer/duty", { cookie: rider.cookie, method: "PATCH", body: { isOnDuty: false } }),
       request("/api/dispatches", { cookie: rider.cookie, method: "POST", body: { claimId: food.claim.id } }),
     ]);
-    assert.equal(off.status, 200);
-    assert.ok([200, 409].includes(assigned.status));
-    assert.equal((await jsonResult("/api/volunteer/duty", { cookie: rider.cookie })).duty.isOnDuty, false);
+    assert.deepEqual([off.status, assigned.status].sort(), [200, 409]);
+    const { duty } = await jsonResult("/api/volunteer/duty", { cookie: rider.cookie });
+    assert.equal(duty.isOnDuty, assigned.status === 200);
+    assert.equal(duty.hasActiveMission, assigned.status === 200);
     assert.equal((await prisma.claim.findUnique({ where: { id: food.claim.id } })).status, assigned.status === 200 ? "ASSIGNED" : "RESERVED");
     const next = await dutyClaim();
     assert.equal((await request("/api/dispatches", { cookie: rider.cookie, method: "POST", body: { claimId: next.claim.id } })).status, 409);
@@ -926,7 +935,7 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
   const errors = [];
   try {
     const r = await assignedRescue();
-    await newDonation(r.donor, { title: "Covered rice and chicken for community meals", sampleImageId: "packed-meals" });
+    const recentPost = await newDonation(r.donor, { title: "Covered rice and chicken for community meals", sampleImageId: "packed-meals" });
     await prisma.user.update({ where: { id: "second-DONOR" }, data: { displayName: "UIU Central Cafeteria" } });
     const emptyCookie = await secondLogin("DONOR");
     for (const [width, language] of [[320,"bn"], [390,"en"], [768,"bn"], [1280,"en"]]) {
@@ -987,7 +996,10 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       const box = await post.boundingBox();
       assert.ok(box.height >= 44 && box.y >= 0 && box.y + box.height <= 844, `The posting action stays reachable at ${width}px: ${JSON.stringify(box)}`);
       if (width < 1024) assert.equal(await page.getByRole("region", { name: t("Share extra food"), exact: true }).isVisible(), false, "Active rescue takes priority over the banner");
-      assert.equal(await page.getByTestId("donor-active-donation").getAttribute("data-donation-id"), r.donation.id, "An assigned pickup beats a newer unclaimed post");
+      const activePost = page.getByTestId("donor-active-donation");
+      assert.equal(await activePost.getAttribute("data-donation-id"), recentPost.body.donation.id);
+      await page.getByRole("button", { name: t("Next active post"), exact: true }).click();
+      assert.equal(await activePost.getAttribute("data-donation-id"), r.donation.id, "Earlier pickup stays accessible");
       if (width === 320) {
         assert.equal((await handover(r, r.volunteer, "verify", "PICKUP", await issue(r, "PICKUP"))).status, 200);
         await page.locator('[data-testid="donor-active-donation"][data-status="PICKED_UP"]').waitFor({ timeout: 15000 });
@@ -1059,14 +1071,8 @@ test("browser donor mobile cancellation remains tied to the original post after 
     title: "First donor cancellation test post",
     safePickupDeadline: new Date(Date.now() + 3_600_000).toISOString(),
   });
-  const secondPost = await newDonation(donor, {
-    title: "Second donor cancellation test post",
-    safePickupDeadline: new Date(Date.now() + 3_900_000).toISOString(),
-  });
   assert.equal(firstPost.response.status, 201);
-  assert.equal(secondPost.response.status, 201);
   const first = firstPost.body.donation;
-  const second = secondPost.body.donation;
   const browser = await chromium.launch({
     headless: true,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
@@ -1086,6 +1092,13 @@ test("browser donor mobile cancellation remains tied to the original post after 
     const dialog = page.getByRole("dialog", { name: uiName("অনুদান বাতিল নিশ্চিতকরণ"), exact: true });
     await dialog.getByText(first.title, { exact: true }).waitFor();
     const reason = await dialog.getByRole("combobox").selectOption({ index: 1 });
+    // Publishing while the dialog is open changes the queue head, never the cancellation target.
+    const secondPost = await newDonation(donor, {
+      title: "Second donor cancellation test post",
+      safePickupDeadline: new Date(Date.now() + 3_900_000).toISOString(),
+    });
+    assert.equal(secondPost.response.status, 201);
+    const second = secondPost.body.donation;
     const { claim } = await jsonResult("/api/claims", { cookie: ngo, method: "POST", body: { donationId: second.id } }, 201);
     await page.waitForFunction(id => document.querySelector('[data-testid="donor-active-donation"]')?.getAttribute("data-donation-id") === id, second.id);
     assert.ok(await dialog.getByText(first.title, { exact: true }).isVisible());

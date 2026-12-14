@@ -1,25 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectActiveDonation, selectActiveDonations } from "../src/features/donor-dashboard/active-donation";
+import { newestPostFirst, selectActiveDonation, selectActiveDonations } from "../src/features/donor-dashboard/active-donation";
 import { DonationStatus } from "../src/lib/constants/statuses";
-const food = (status: DonationStatus, hours = 1) => ({ status, safePickupDeadline: new Date(Date.now() + hours * 3600000).toISOString() });
-test("active handovers take priority over newer available food", () => {
-  const picked = food(DonationStatus.PICKED_UP);
-  const items = [food(DonationStatus.AVAILABLE), food(DonationStatus.RESERVED), food(DonationStatus.ASSIGNED), picked];
-  assert.equal(selectActiveDonation(items), picked);
-  assert.deepEqual(items.map((item) => item.status), ["AVAILABLE", "RESERVED", "ASSIGNED", "PICKED_UP"], "Do not reorder the recent-post list");
-  assert.equal(selectActiveDonation([food(DonationStatus.AVAILABLE), food(DonationStatus.ASSIGNED)])?.status, "ASSIGNED");
+
+const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString();
+const food = (status: DonationStatus, minute: number) => ({ status, createdAt: at(minute), publishedAt: at(minute) });
+
+test("newest publication wins across all active stages without mutating the input", () => {
+  const picked = { ...food(DonationStatus.PICKED_UP, 1), updatedAt: at(10), safePickupDeadline: at(12) };
+  const held = food(DonationStatus.DISPUTED, 2);
+  const assigned = food(DonationStatus.ASSIGNED, 3);
+  const available = { ...food(DonationStatus.AVAILABLE, 4), safePickupDeadline: at(55) };
+  const items = [picked, available, held, assigned];
+  assert.equal(selectActiveDonation(items), available);
+  assert.deepEqual(selectActiveDonations(items), [available, assigned, held, picked]);
+  assert.deepEqual(items, [picked, available, held, assigned]);
 });
-test("held rescues need attention and finished or closed food is excluded", () => {
-  assert.equal(selectActiveDonation([food(DonationStatus.PICKED_UP), food(DonationStatus.DISPUTED)])?.status, "DISPUTED");
-  assert.equal(selectActiveDonation([food(DonationStatus.DISTRIBUTED), food(DonationStatus.CANCELLED), food(DonationStatus.EXPIRED), food(DonationStatus.DRAFT)]), undefined);
+
+test("publishing an earlier draft puts it first and missing publish dates use creation time", () => {
+  const published = { ...food(DonationStatus.AVAILABLE, 1), publishedAt: at(8) };
+  const legacy = { status: DonationStatus.DELIVERED, createdAt: at(5) };
+  const reserved = food(DonationStatus.RESERVED, 3);
+  assert.deepEqual(selectActiveDonations([reserved, legacy, published]), [published, legacy, reserved]);
+  assert.deepEqual([reserved, published, legacy].sort(newestPostFirst), [published, legacy, reserved]);
 });
-test("the nearest deadline breaks ties within the same stage", () => {
-  const sooner = food(DonationStatus.ASSIGNED, 1), later = food(DonationStatus.ASSIGNED, 2);
-  assert.equal(selectActiveDonation([later, sooner]), sooner);
-});
-test("selectActiveDonations returns all open rescues in priority order", () => {
-  const picked = food(DonationStatus.PICKED_UP), assigned = food(DonationStatus.ASSIGNED), avail = food(DonationStatus.AVAILABLE);
-  const closed = food(DonationStatus.CANCELLED);
-  assert.deepEqual(selectActiveDonations([avail, closed, assigned, picked]), [picked, assigned, avail]);
+
+test("the active queue excludes drafts, cancelled, expired and distributed food", () => {
+  const closed = [DonationStatus.DRAFT, DonationStatus.CANCELLED, DonationStatus.EXPIRED, DonationStatus.DISTRIBUTED].map(food);
+  assert.equal(selectActiveDonation(closed), undefined);
+  const open = food(DonationStatus.PUBLISHED, 0);
+  assert.deepEqual(selectActiveDonations([...closed, open]), [open]);
 });

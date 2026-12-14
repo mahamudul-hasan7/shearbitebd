@@ -80,11 +80,11 @@ Updated: 2 December 2026 (Asia/Dhaka)
   refresh from the server, with version checks to discard older responses.
 - Both mission acceptance views disable acceptance while OFF, saving, unverified
   or already assigned. The server enforces duty ON under the same account lock used
-  for assignment. Turning OFF keeps an active mission and its OTP handovers intact.
+  for assignment. The switch stays ON for assigned, picked-up and paused active missions.
 - Busy status is separate from duty and loads on direct visits to rider pages.
   Failed saves retain the previous displayed state with an error and retry option.
 - `npm run test:duty:browser` covers Bangla mobile, English mobile and desktop,
-  persistence, failed saves, cross-tab changes, account isolation and pickup while OFF.
+  persistence, failed saves, cross-tab changes, account isolation and the disabled switch during an active mission.
 
 ## Bangla and English across the application
 

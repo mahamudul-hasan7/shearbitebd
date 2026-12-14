@@ -17,7 +17,15 @@ export async function GET(request: Request) {
       const row = await findVisibleDonation(id, user);
       return NextResponse.json({ donation: donationDto(row, user) });
     }
-    const donations = await prisma.donation.findMany({ where: visibleDonations(user), include: donationInclude, orderBy: { createdAt: "desc" }, take: 200 });
+    const donations = await prisma.donation.findMany({
+      where: visibleDonations(user),
+      include: donationInclude,
+      // Apply publication order before limiting the donor's results, including late-published drafts.
+      orderBy: user.role === UserRole.DONOR
+        ? [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }]
+        : { createdAt: "desc" },
+      take: 200,
+    });
     return NextResponse.json({ success: true, count: donations.length, donations: donations.map((row) => donationDto(row, user)) });
   } catch (error) { return apiError(error); }
 }

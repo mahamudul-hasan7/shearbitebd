@@ -57,12 +57,12 @@ export function DonorDashboard() {
   const [activeTab, setActiveTab] = useState<"recent" | "distributed">(
     "recent",
   );
-  const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ id: string; head: string } | null>(null);
   const [cancelledTitle, setCancelledTitle] = useState<string | null>(null);
   const selectedActive =
-    (selectedActiveId &&
-      data?.activeDonations.find((item) => item.id === selectedActiveId)) ??
-    data?.activeDonation;
+    data && selection && selection.head === data.activeDonation?.id
+      ? data.activeDonations.find((item) => item.id === selection.id) ?? data.activeDonation
+      : data?.activeDonation;
   const donorName =
     session?.displayName || data?.profile.name || tx("Food donor");
   const donorInitials =
@@ -161,7 +161,8 @@ export function DonorDashboard() {
             );
             const stepActive = (delta: number) => {
               const nextIndex = (activeIndex + delta + totalActive) % totalActive;
-              setSelectedActiveId(data.activeDonations[nextIndex]?.id ?? null);
+              const next = data.activeDonations[nextIndex];
+              if (next && data.activeDonation) setSelection({ id: next.id, head: data.activeDonation.id });
             };
             return (
               <section
@@ -202,7 +203,7 @@ export function DonorDashboard() {
                   donation={selectedActive}
                   onCancelled={(cancelled) => {
                     setCancelledTitle(cancelled.title);
-                    setSelectedActiveId((id) => id === cancelled.id ? null : id);
+                    setSelection((current) => current?.id === cancelled.id ? null : current);
                     retry();
                   }}
                 />
