@@ -6,7 +6,7 @@ import responsive from "./home-responsive.module.css";
 import { DesktopHero } from "./desktop-hero";
 import { HowItWorksVideo } from "./how-it-works-video";
 import { MobileHomeView } from "./mobile-home-view";
-import { HeroPhotoCredits, RescuePhotoStrip } from "./hero-story";
+import { RescuePhotoStrip } from "./hero-story";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -1051,7 +1051,6 @@ export function HomeView() {
               <Link href={ROUTES.ngo.dashboard} className="hover:text-emerald-700">{t.nav.ngoPortal}</Link>
               <Link href={ROUTES.volunteer.dashboard} className="hover:text-emerald-700">{t.nav.volunteerPortal}</Link>
               <Link href={ROUTES.auth.login} className="hover:text-emerald-700">{t.nav.login}</Link>
-              <HeroPhotoCredits className="hover:text-emerald-700" />
             </div>
           </div>
 

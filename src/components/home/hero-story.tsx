@@ -118,12 +118,3 @@ export function RescuePhotoStrip() {
     </div>
   );
 }
-
-export function HeroPhotoCredits({ className }: { className?: string }) {
-  const tx = useUiText();
-  return (
-    <a className={className} href="/images/hero/CREDITS.md" target="_blank" rel="noreferrer">
-      {tx("AI image credits")}
-    </a>
-  );
-}
