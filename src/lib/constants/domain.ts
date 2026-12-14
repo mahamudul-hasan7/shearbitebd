@@ -59,10 +59,10 @@ export enum NotificationType {
 }
 
 export enum IncidentStatus {
-  OPEN = "OPEN",
+  SUBMITTED = "SUBMITTED",
   UNDER_REVIEW = "UNDER_REVIEW",
   RESOLVED = "RESOLVED",
-  DISMISSED = "DISMISSED",
+  CLOSED = "CLOSED",
 }
 
 export enum RequestType {

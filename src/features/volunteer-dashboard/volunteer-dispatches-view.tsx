@@ -17,6 +17,7 @@ export function VolunteerDispatchesView() {
   const tx = useUiText();
   const router = useRouter();
   const { dispatches, activeMission, profile, dutyReady, dutyStatus, dutySaving, canGoOnDuty, acceptDispatch, syncWithUserSession, fetchDispatches } = useVolunteerStore();
+  const held = activeMission?.incidentPaused || activeMission?.claimStatus === "DISPUTED";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState("");
@@ -43,7 +44,7 @@ export function VolunteerDispatchesView() {
     <div className="grid gap-6">
       {error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-red-700">{tx(error)}</p>}
       {dutyReady && dutyStatus === "offline" && <p role="status" className="liquid-glass-tile rounded-xl p-4 text-sm text-slate-800">{tx("Turn duty ON before accepting a new mission.")}</p>}
-      {activeMission && activeMission.currentStage !== "completed" && <Card><CardHeader title={tx("Your assigned mission")} description={activeMission.foodTitle} /><CardContent><ButtonLink href={ROUTES.volunteer.mission(activeMission.id)}>{tx("Continue mission")}</ButtonLink></CardContent></Card>}
+      {activeMission && activeMission.currentStage !== "completed" && <Card><CardHeader title={tx(held ? "Under review" : "Your assigned mission")} description={activeMission.foodTitle} /><CardContent><ButtonLink href={ROUTES.volunteer.mission(activeMission.id)}>{tx(held ? "View mission details" : "Continue mission")}</ButtonLink></CardContent></Card>}
       {!loading && !dispatches.length && <p className="liquid-glass-card rounded-2xl border-dashed p-8 text-center">{tx("এখন কোনো available dispatch নেই। NGO claim করলে এখানে দেখা যাবে।")}</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         {dispatches.map((dispatch) => <Card key={dispatch.id} data-dispatch-id={dispatch.id}><CardHeader title={dispatch.foodType} action={<DemoBadge show={dispatch.isDemo} />} description={dispatch.donorName} /><CardContent className="grid gap-4">

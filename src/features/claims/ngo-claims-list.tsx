@@ -1,4 +1,5 @@
 "use client";
+import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -19,6 +20,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { ClaimCard } from "@/features/claims/claim-card";
 import { ClaimFilters } from "@/features/claims/claim-filters";
 import { NgoClaimArchiveList } from "@/features/claims/ngo-claim-archive";
+import { ClaimStatus } from "@/lib/constants/statuses";
 import { ACTIVE_CLAIM_STATUSES } from "@/features/claims/types";
 import { useNgoClaims } from "@/features/claims/use-ngo-claims";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -75,7 +77,9 @@ export function NGOClaimsList() {
 
   const { state, filter, setFilter, search, setSearch, filteredItems, stats, retry } = useNgoClaims();
   const activeItems = filteredItems.filter((item) => ACTIVE_CLAIM_STATUSES.has(item.claim.status));
-  const historyItems = filteredItems.filter((item) => !ACTIVE_CLAIM_STATUSES.has(item.claim.status));
+  const held = filteredItems.filter(item => item.claim.status === ClaimStatus.DISPUTED);
+  const completed = filteredItems.filter(item => item.claim.status === ClaimStatus.DISTRIBUTED);
+  const archive = filteredItems.filter(item => [ClaimStatus.CANCELLED, ClaimStatus.EXPIRED].includes(item.claim.status));
 
   return (
     <PortalShell
@@ -196,17 +200,11 @@ export function NGOClaimsList() {
               count={activeItems.length}
               items={activeItems}
             />
-            <ClaimSection
-              title={isBn ? tx("সম্পন্ন ও পূর্ববর্তী রেসকিউ হিস্ট্রি") : tx("Claim history")}
-              subtitle={
-                isBn
-                  ? "সফলভাবে বিতরণকৃত এবং জাতীয় প্রভাব রেকর্ডে অন্তর্ভুক্ত খাদ্য উদ্ধারসমূহ"
-                  : "Completed distributions contributing to transparent impact reporting"
-              }
-              count={historyItems.length}
-              items={historyItems}
-              compact
-            />
+            <ReviewQueue items={held.map(({ claim, donation }) => ({
+              id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
+            }))} />
+            <ClaimSection title={tx("Distribution completed")} count={completed.length} items={completed} compact />
+            <ClaimSection title={tx("Cancelled / Expired")} count={archive.length} items={archive} compact />
           </div>
         )}
 

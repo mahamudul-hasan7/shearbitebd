@@ -1,4 +1,5 @@
 "use client";
+import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -24,7 +25,7 @@ import { CollectionToolbar } from "@/components/portal/collection-toolbar";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DONATION_TABS, isClosedDonation, matchesDonationTab, type DonationTabKey } from "@/features/donations/donation-management";
+import { DONATION_TABS, matchesDonationTab, type DonationTabKey } from "@/features/donations/donation-management";
 import { FoodCategory, FOOD_CATEGORY_LABELS, PriorityLevel } from "@/lib/constants/domain";
 import { newestPostFirst } from "@/features/donor-dashboard/active-donation";
 import { DonationStatus } from "@/lib/constants/statuses";
@@ -40,8 +41,10 @@ type DonationSort = "deadline" | "updated" | "newest";
 const BENGALI_TAB_LABELS: Record<DonationTabKey, string> = {
   all: "সকল অনুদান",
   active: "চলমান ও পিকআপ",
+  review: "Under review",
+  drafts: "Drafts",
   completed: "বিতরণ সম্পন্ন",
-  archived: "আর্কাইভ / অন্যান্য",
+  archived: "Cancelled / Expired",
   matched: "এনজিও ক্লেইমকৃত",
   scheduled: "রাইডার নির্ধারিত",
   cancelled: "বাতিলকৃত",
@@ -52,6 +55,11 @@ export function DonorDonationList() {
   const tx = useUiText();
   const { session } = useMockAuth();
   const [retryKey, setRetryKey] = useState(0);
+  useEffect(() => {
+    const refresh = () => setRetryKey(value => value + 1);
+    window.addEventListener("sharebite:review-changed", refresh);
+    return () => window.removeEventListener("sharebite:review-changed", refresh);
+  }, []);
   const [state, setState] = useState<AsyncState<DonationView[]>>(() => asyncState.loading());
   const [tab, setTab] = useState<DonationTabKey>("all");
   const [search, setSearch] = useState("");
@@ -114,18 +122,7 @@ export function DonorDonationList() {
     setSort("newest");
   }
 
-  const activeRescuesCount = donations.filter((item) =>
-    [
-      DonationStatus.AVAILABLE,
-      DonationStatus.PUBLISHED,
-      DonationStatus.DRAFT,
-      DonationStatus.RESERVED,
-      DonationStatus.ASSIGNED,
-      DonationStatus.PICKED_UP,
-      DonationStatus.DELIVERED,
-    ].includes(item.status)
-  ).length;
-
+  const activeRescuesCount = tabCounts.active;
   const completedDonations = donations.filter((item) => item.status === DonationStatus.DISTRIBUTED);
   const completedCount = completedDonations.length;
   const completedMeals = completedDonations.reduce((sum, item) => sum + item.quantity.estimatedMeals, 0);
@@ -275,9 +272,10 @@ export function DonorDonationList() {
 
           {/* 2. Streamlined Navigation Tabs & Filters Bar */}
           <CollectionToolbar label={tx("Donation filters")}>
-            {/* Top Row: 4 Consolidated Purposeful Tabs */}
+            {/* Keep drafts separate from published rescues. */}
             <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 text-xs font-bold font-heading">
               {DONATION_TABS.map((item) => {
+                if (item.key === "drafts" && !tabCounts.drafts && tab !== "drafts") return null;
                 const isActive = tab === item.key;
                 return (
                   <button
@@ -403,13 +401,16 @@ export function DonorDonationList() {
             </div>
           ) : (
             (() => {
-              const activeDonations = filtered.filter((d) => !isClosedDonation(d.status));
-              const archiveDonations = filtered.filter((d) => isClosedDonation(d.status));
+              const activeDonations = filtered.filter(d => matchesDonationTab(d.status, "active"));
+              const held = filtered.filter(d => d.status === DonationStatus.DISPUTED);
+              const drafts = filtered.filter(d => d.status === DonationStatus.DRAFT);
+              const completed = filtered.filter(d => matchesDonationTab(d.status, "completed"));
+              const archiveDonations = filtered.filter(d => matchesDonationTab(d.status, "archived"));
               return (
                 <div className="grid gap-7">
                   {activeDonations.length > 0 && (
                     <section className="grid gap-4 sm:gap-5" aria-label={tx("Active & live donations")}>
-                      {archiveDonations.length > 0 && (
+                      {(archiveDonations.length + completed.length + held.length + drafts.length) > 0 && (
                         <div className="flex items-center justify-between gap-2 px-1">
                           <h2 className="text-base font-black text-slate-900 font-heading">
                             {tx("Active & live donations")}
@@ -425,24 +426,24 @@ export function DonorDonationList() {
                     </section>
                   )}
 
-                  {archiveDonations.length > 0 && (
-                    <section className="grid gap-3.5" aria-label={tx("Closed & archive history")}>
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                        <div>
-                          <h2 className="text-base font-black text-slate-900 font-heading">
-                            {tx("Closed & archive history")}
-                          </h2>
-                          <p className="text-xs text-slate-500">
-                            {tx("Completed distributions, cancelled batches, and expired food logs.")}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-black text-slate-800">
-                          {tx("{0} closed", archiveDonations.length)}
-                        </span>
-                      </div>
-                      <DonorDonationArchiveList donations={archiveDonations} />
+                  <ReviewQueue items={held.map(post => ({
+                    id: post.id, title: post.title, isDemo: post.isDemo, href: ROUTES.donor.donation(post.id),
+                  }))} />
+                  {drafts.length > 0 && (
+                    <section className="grid gap-3.5">
+                      <h2 className="text-base font-bold">{tx("Drafts")}</h2>
+                      {drafts.map(draft => <DonationManagementCard key={draft.id} donation={draft} />)}
                     </section>
                   )}
+                  {[
+                    { label: "Distribution completed", items: completed },
+                    { label: "Cancelled / Expired", items: archiveDonations },
+                  ].map(({ label, items }) => items.length > 0 && (
+                    <section key={label} className="grid gap-3.5" aria-label={tx(label)}>
+                      <h2 className="text-base font-bold">{tx(label)} ({items.length})</h2>
+                      <DonorDonationArchiveList donations={items} />
+                    </section>
+                  ))}
                 </div>
               );
             })()

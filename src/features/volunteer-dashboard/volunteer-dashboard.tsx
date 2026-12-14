@@ -1,4 +1,5 @@
 "use client";
+import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { useClock } from "@/lib/hooks/use-clock";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { getUiLocale } from "@/lib/i18n/locale";
@@ -219,7 +220,14 @@ export function VolunteerDashboard() {
           </div>
         )}
 
-        <RiderMissionFocus mission={activeMission} stale={progressStale} expired={isDeadlineElapsed} onDismiss={clearActiveMission} />
+        {activeMission && isDisputedHold ? (
+          <ReviewQueue items={[{
+            id: activeMission.id, title: activeMission.foodTitle, isDemo: activeMission.isDemo,
+            href: ROUTES.volunteer.mission(activeMission.id),
+          }]} />
+        ) : (
+          <RiderMissionFocus mission={activeMission} stale={progressStale} expired={isDeadlineElapsed} onDismiss={clearActiveMission} />
+        )}
 
         {/* Contribution totals from saved delivery records. */}
         <RiderDashboardOverview history={completedHistory} completed={profile.completedMissions} available={dispatches.length}/>
@@ -244,7 +252,7 @@ export function VolunteerDashboard() {
                   : "text-ink-700 hover:bg-[var(--role-soft)]",
               )}
             >
-              {tx(label)}
+              {tx(id === "active" && isDisputedHold ? "Under review" : label)}
               {id === "available" && (
                 <span className="ml-1.5 hidden rounded-full bg-amber-300 px-1.5 text-xs text-ink-950 lg:inline-block">
                   {dispatches.length.toLocaleString(getUiLocale())}
@@ -255,7 +263,7 @@ export function VolunteerDashboard() {
         </div>
 
         {/* Section 1: Active Mission Telemetry */}
-        {(activeTab === "all" || activeTab === "active") && (
+        {!isDisputedHold && (activeTab === "all" || activeTab === "active") && (
           <section id="active-mission-details" className="hidden space-y-4 lg:block">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -273,14 +281,6 @@ export function VolunteerDashboard() {
                     >
                       {tx("সম্পন্ন কার্ড লুকান")}
                     </button>
-                  ) : isDisputedHold ? (
-                    <ButtonLink
-                      href={ROUTES.volunteer.reportIssue(activeMission.id)}
-                      variant="outline"
-                      className="text-xs font-bold text-amber-800"
-                    >
-                      {tx("সমস্যা ও রিপোর্ট দেখুন")}
-                    </ButtonLink>
                   ) : activeMission.claimStatus === "ASSIGNED" ? (
                     <button
                       type="button"
@@ -386,21 +386,7 @@ export function VolunteerDashboard() {
                           <h3 className="text-sm font-black text-ink-900">
                             {tx("হ্যান্ডওভার ওটিপি যাচাইকরণ")}</h3>
                         </div>
-                        {isDisputedHold ? (
-                          <div className="mt-3 space-y-3 rounded-xl border border-amber-300/70 bg-amber-50/75 p-3.5 text-xs text-amber-950">
-                            <p className="font-bold">
-                              {tx("এই উদ্ধারকাজ সমস্যা যাচাইয়ের জন্য স্থগিত আছে। অ্যাডমিন সিদ্ধান্ত না দেওয়া পর্যন্ত কোড যাচাই বন্ধ থাকবে।")}
-                            </p>
-                            <ButtonLink
-                              href={ROUTES.volunteer.reportIssue(activeMission.id)}
-                              variant="outline"
-                              size="sm"
-                              className="w-full justify-center font-bold"
-                            >
-                              {tx("সমস্যা ও রিপোর্ট দেখুন")}
-                            </ButtonLink>
-                          </div>
-                        ) : isDeadlineElapsed ? (
+                        {isDeadlineElapsed ? (
                           <div className="mt-3 space-y-3 rounded-xl border border-rose-300/70 bg-rose-50/75 p-3.5 text-xs text-rose-950">
                             <p className="font-bold">
                               {tx("দাতার নির্ধারিত নিরাপদ সময়সীমা পার হয়েছে। অনুগ্রহ করে অ্যাডমিন পর্যালোচনার জন্য ইস্যু রিপোর্ট জমা দিন।")}
