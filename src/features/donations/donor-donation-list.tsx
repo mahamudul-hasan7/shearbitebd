@@ -126,7 +126,9 @@ export function DonorDonationList() {
     ].includes(item.status)
   ).length;
 
-  const completedCount = donations.filter((item) => item.status === DonationStatus.DISTRIBUTED).length;
+  const completedDonations = donations.filter((item) => item.status === DonationStatus.DISTRIBUTED);
+  const completedCount = completedDonations.length;
+  const completedMeals = completedDonations.reduce((sum, item) => sum + item.quantity.estimatedMeals, 0);
 
   function exportDonationsCsv() {
     downloadCsv(
@@ -253,9 +255,9 @@ export function DonorDonationList() {
                 </span>
               </div>
               <p className="mt-2 text-2xl font-black text-emerald-800 font-heading">
-                {completedCount > 0 ? tx("{0}টি", completedCount) : tx("১টি ব্যাচ")}
+                {tx("{0}টি", completedCount)}
               </p>
-              <p className="text-[11px] text-emerald-700 font-medium">{tx("৮৫০+ মানুষের পাতে পৌঁছেছে")}</p>
+              <p className="text-[11px] text-emerald-700 font-medium">{tx("{0} বেলার খাবার বিতরণ হয়েছে", completedMeals)}</p>
             </div>
 
             <div className="liquid-glass-tile rounded-2xl border-emerald-200/80 bg-emerald-100/40 p-4">
