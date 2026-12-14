@@ -46,7 +46,7 @@ test("presentation seed/reset is idempotent, labelled and cannot erase real work
     // A real donor record linked to a sample request prevents destructive reset.
     const mixedClaim = await db.claim.create({ data: { donationId: realPost.id, ngoProfileId: ngo.ngoProfile!.id, foodRequestId: request.id } });
     await assert.rejects(prepareShowcase(db, { reset: true, now }), /outside this demo/);
-    assert.equal(await db.donation.count(), 8); assert.equal(await db.claim.count(), 7);
+    assert.equal(await db.donation.count(), 8); assert.equal(await db.claim.count(), 6);
     await db.claim.delete({ where: { id: mixedClaim.id } });
     // Concurrent work is observed before reset can cascade-delete a sample root.
     const realNgo = await db.user.create({ data: { email: "ordinary-ngo@example.invalid", displayName: "Ordinary NGO", role: "NGO", ngoProfile: { create: { organizationName: "Ordinary NGO", registrationNumber: "ordinary", summary: "", mission: "", vision: "", publicEmail: "ordinary-ngo@example.invalid", publicPhone: "" } } }, include: { ngoProfile: true } });
@@ -83,10 +83,11 @@ test("presentation seed/reset is idempotent, labelled and cannot erase real work
     assert.equal((await prepareShowcase(db, { reset: true, now: later })).created, 7);
     assert.equal(await db.donation.count(), 8); assert.equal(await db.impactRecord.count(), 4, "Reset does not leave duplicate orphan impact records");
     assert.equal(await db.photoAsset.count(), 4, "Reset also replaces only the sample photo assets");
-    assert.equal(await db.claim.count(), 6); assert.equal(await db.foodRequest.count(), 3);
+    assert.equal(await db.claim.count(), 5); assert.equal(await db.foodRequest.count(), 3);
     const fresh = await db.donation.findUniqueOrThrow({ where: { id: first.id } });
     assert.ok(fresh.preparationTime < later && fresh.safePickupDeadline > later);
-    assert.equal(fresh.status, "ASSIGNED");
+    assert.equal(fresh.status, "AVAILABLE");
+    assert.equal(await db.claim.count({ where: { donationId: fresh.id } }), 0);
     assert.deepEqual(await db.donation.findUnique({ where: { id: realPost.id } }), realPost);
     assert.equal(JSON.stringify(await db.user.findUnique({ where: { id: real.id }, include: { donorProfile: true, addresses: true } })), realSnapshot);
   } finally {

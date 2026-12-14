@@ -50,17 +50,18 @@ try {
           await page.getByText("Ordinary browser test post", { exact: true }).first().waitFor();
           assert.equal(await page.locator('[data-demo="true"]').count(), 0, "Ordinary accounts and sample-photo posts are not labelled DEMO");
         } else {
-          await page.locator('[data-demo="true"]').first().waitFor();
+          if (role !== "rider") await page.locator('[data-demo="true"]').first().waitFor();
           if (role === "rider") {
-            await page.getByTestId("rider-mission-focus").locator('[data-demo="true"]').waitFor();
+            await page.getByTestId("rider-impact").waitFor();
             const missions = await (await context.request.get("/api/missions")).json();
-            assert.equal(missions.activeMission.isDemo, true);
+            assert.equal(missions.activeMission, null, "Fresh demo riders must choose their own mission");
             const jobs = await (await context.request.get("/api/dispatches")).json();
             assert.ok(jobs.dispatches.some(item => item.isDemo && item.foodType === "Community Khichuri Boxes"));
             assert.ok(missions.completedHistory.every(item => item.isDemo));
           } else {
             const posts = await (await context.request.get("/api/donations")).json();
             assert.equal(posts.donations.filter(post => post.isDemo).length, 7);
+            assert.ok(posts.donations.some(post => post.isDemo && post.title === "Campus Lunch Packs" && post.status === "AVAILABLE"));
           }
         }
         await menu.click();

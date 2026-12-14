@@ -26,6 +26,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DONATION_TABS, isClosedDonation, matchesDonationTab, type DonationTabKey } from "@/features/donations/donation-management";
 import { FoodCategory, FOOD_CATEGORY_LABELS, PriorityLevel } from "@/lib/constants/domain";
+import { newestPostFirst } from "@/features/donor-dashboard/active-donation";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ export function DonorDonationList() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<FoodCategory | "all">("all");
   const [priority, setPriority] = useState<PriorityLevel | "all">("all");
-  const [sort, setSort] = useState<DonationSort>("deadline");
+  const [sort, setSort] = useState<DonationSort>("newest");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,7 +101,7 @@ export function DonorDonationList() {
       })
       .sort((left, right) => {
         if (sort === "updated") return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
-        if (sort === "newest") return Date.parse(right.createdAt) - Date.parse(left.createdAt);
+        if (sort === "newest") return newestPostFirst(left, right);
         return Date.parse(left.safePickupDeadline) - Date.parse(right.safePickupDeadline);
       });
   }, [category, donations, priority, search, sort, tab]);
@@ -110,7 +111,7 @@ export function DonorDonationList() {
     setCategory("all");
     setPriority("all");
     setTab("all");
-    setSort("deadline");
+    setSort("newest");
   }
 
   const activeRescuesCount = donations.filter((item) =>
@@ -358,7 +359,7 @@ export function DonorDonationList() {
               <span className="text-slate-900 font-black">{tx("{0}টি", filtered.length)}</span>{" "}
               {tx("অনুদান (সর্বমোট")} {donations.length} {tx("টির মধ্যে)")}
             </p>
-            {(search || category !== "all" || priority !== "all" || tab !== "all" || sort !== "deadline") && (
+            {(search || category !== "all" || priority !== "all" || tab !== "all" || sort !== "newest") && (
               <button
                 type="button"
                 onClick={resetFilters}
