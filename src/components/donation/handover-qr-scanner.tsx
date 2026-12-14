@@ -5,7 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type { HandoverQrKind } from "@/lib/handover-qr";
-import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHandoverQr, readHandoverQrImage, type HandoverQrRead } from "./handover-qr-image";
+import {
+  canScanHandoverQr,
+  decodeCanvasRegion,
+  detectWithNativeDetector,
+  getNativeQrDetector,
+  handoverQrCameraTypes,
+  handoverQrImageTypes,
+  readHandoverQr,
+  readHandoverQrImage,
+  type HandoverQrRead,
+} from "./handover-qr-image";
 import styles from "./handover-qr-scanner.module.css";
 
 export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: {
@@ -40,17 +50,28 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
   }, []);
 
   useEffect(() => {
-    let cancelled = false, stream: MediaStream | undefined, timer: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false, stream: MediaStream | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    let frameCount = 0;
     async function start() {
       if (!cameraAvailable) {
         setCameraStatus("Camera needs HTTPS or localhost. Upload a QR image or use the six-digit code.");
         return;
       }
       try {
-        const decode = (await import("jsqr")).default;
+        const [decode, detector] = await Promise.all([
+          import("jsqr").then(mod => mod.default),
+          getNativeQrDetector(),
+        ]);
         if (cancelled) return;
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
         if (cancelled) { stream.getTracks().forEach(track => track.stop()); return; }
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack && typeof videoTrack.applyConstraints === "function") {
+          void videoTrack.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
+        }
         const element = video.current;
         if (!element) return;
         element.srcObject = stream;
@@ -59,16 +80,32 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
         setCameraStatus("Point the camera at the donor or NGO handover QR.");
         const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context) throw new Error("Canvas unavailable");
-        timer = setInterval(() => {
-          if (cancelled || accepted.current || document.visibilityState !== "visible" || element.readyState < 2) return;
-          const scale = Math.min(1, 960 / element.videoWidth);
-          canvas.width = Math.max(1, Math.round(element.videoWidth * scale));
-          canvas.height = Math.max(1, Math.round(element.videoHeight * scale));
-          context.drawImage(element, 0, 0, canvas.width, canvas.height);
-          const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-          const found = decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" });
-          if (found) accept(readHandoverQr(found.data, claimId, kind));
-        }, 350);
+
+        const scanFrame = async () => {
+          if (cancelled || accepted.current) return;
+          if (document.visibilityState === "visible" && element.readyState >= 2 && element.videoWidth > 0) {
+            const nativeRaw = await detectWithNativeDetector(detector, element);
+            if (nativeRaw) {
+              accept(readHandoverQr(nativeRaw, claimId, kind));
+            }
+            if (!accepted.current) {
+              const vw = element.videoWidth;
+              const vh = element.videoHeight;
+              frameCount++;
+              // Alternate full-frame scan (720px) and center ROI crop (65%) for fast detection of distant or off-scale QRs
+              const raw = frameCount % 2 === 1
+                ? decodeCanvasRegion(decode, canvas, context, element, 0, 0, vw, vh, 720, false)
+                : decodeCanvasRegion(decode, canvas, context, element, Math.round(vw * 0.175), Math.round(vh * 0.175), Math.round(vw * 0.65), Math.round(vh * 0.65), 720, true);
+              if (raw) {
+                accept(readHandoverQr(raw, claimId, kind));
+              }
+            }
+          }
+          if (!cancelled && !accepted.current) {
+            timer = setTimeout(() => void scanFrame(), 85);
+          }
+        };
+        timer = setTimeout(() => void scanFrame(), 60);
       } catch {
         stream?.getTracks().forEach(track => track.stop());
         if (!cancelled) {
@@ -78,7 +115,7 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
       }
     }
     void start();
-    return () => { cancelled = true; if (timer) clearInterval(timer); stream?.getTracks().forEach(track => track.stop()); };
+    return () => { cancelled = true; if (timer) clearTimeout(timer); stream?.getTracks().forEach(track => track.stop()); };
   }, [accept, cameraAvailable, claimId, kind]);
 
   async function readImage(event: ChangeEvent<HTMLInputElement>, allowCameraCapture = false) {
