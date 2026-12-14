@@ -1,3 +1,4 @@
+import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 import { NextResponse } from "next/server";
 import { apiError, object, requireAuth, textField, ApiError } from "@/lib/api";
 import { UserRole } from "@/lib/constants/roles";
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       claimId = claim.id;
     }
     const result = await createIncident(claimId, object(body.input), user);
+    if (result.created) emitRescueEvent("incident.updated", "");
     return NextResponse.json(result, { status: result.created ? 201 : 200 });
   } catch (error) { return apiError(error); }
 }
@@ -28,6 +30,9 @@ export async function PATCH(request: Request) {
   try {
     const { user } = await requireAuth(UserRole.ADMIN);
     const body = object(await request.json());
-    return NextResponse.json({ incident: await reviewIncident(textField(body.id, "incident id", 160), body, { userId: user.id, label: user.displayName }) });
+    const incident = await reviewIncident(textField(body.id, "incident id", 160), body, { userId: user.id, label: user.displayName });
+    // Send only a refresh signal. Each account reloads its own authorized records.
+    emitRescueEvent("incident.updated", "");
+    return NextResponse.json({ incident });
   } catch (error) { return apiError(error); }
 }

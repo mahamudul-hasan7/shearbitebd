@@ -54,6 +54,11 @@ export function useNgoClaims() {
   const [filter, setFilter] = useState<ClaimFilter>("ALL");
   const [search, setSearch] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  useEffect(() => {
+    const refresh = () => setRetryKey(value => value + 1);
+    window.addEventListener("sharebite:review-changed", refresh);
+    return () => window.removeEventListener("sharebite:review-changed", refresh);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

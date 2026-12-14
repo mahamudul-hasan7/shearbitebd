@@ -1,8 +1,11 @@
+import { ACTIVE_DONATIONS } from "../donor-dashboard/active-donation";
 import { DONATION_LIFECYCLE, DonationStatus } from "@/lib/constants/statuses";
 
 export type DonationTabKey =
   | "all"
   | "active"
+  | "review"
+  | "drafts"
   | "completed"
   | "archived"
   | "matched"
@@ -19,16 +22,10 @@ export const DONATION_TABS: ReadonlyArray<{
   {
     key: "active",
     label: "চলমান ও পিকআপ",
-    statuses: [
-      DonationStatus.DRAFT,
-      DonationStatus.PUBLISHED,
-      DonationStatus.AVAILABLE,
-      DonationStatus.RESERVED,
-      DonationStatus.ASSIGNED,
-      DonationStatus.PICKED_UP,
-      DonationStatus.DELIVERED,
-    ],
+    statuses: ACTIVE_DONATIONS,
   },
+  { key: "review", label: "Under review", statuses: [DonationStatus.DISPUTED] },
+  { key: "drafts", label: "Drafts", statuses: [DonationStatus.DRAFT] },
   {
     key: "completed",
     label: "বিতরণ সম্পন্ন",
@@ -36,11 +33,10 @@ export const DONATION_TABS: ReadonlyArray<{
   },
   {
     key: "archived",
-    label: "আর্কাইভ / অন্যান্য",
+    label: "Cancelled / Expired",
     statuses: [
       DonationStatus.CANCELLED,
       DonationStatus.EXPIRED,
-      DonationStatus.DISPUTED,
     ],
   },
 ];

@@ -9,7 +9,7 @@ export function VolunteerDutySwitch() {
   const tx = useUiText();
   const labelId = useId();
   const hintId = useId();
-  const { dutyStatus, dutyReady, dutySaving, dutyError, dutyHasActiveMission, canGoOnDuty, setDutyStatus, refreshDuty } = useVolunteerStore();
+  const { dutyStatus, dutyReady, dutySaving, dutyError, dutyHasActiveMission, activeMission, canGoOnDuty, setDutyStatus, refreshDuty } = useVolunteerStore();
   useEffect(() => {
     const refresh = () => { void refreshDuty(); };
     refresh();
@@ -46,7 +46,9 @@ export function VolunteerDutySwitch() {
       {dutyReady && !canGoOnDuty && <p className="mt-2 text-xs text-amber-800">{tx("Admin approval is required to use duty controls.")}</p>}
       {locked && (
         <p id={hintId} className="mt-2 rounded-lg border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5 text-xs text-amber-900">
-          {tx("Finish your active mission before turning duty off.")}
+          {tx(activeMission?.incidentPaused || activeMission?.claimStatus === "DISPUTED"
+            ? "Duty stays on while an admin reviews this mission."
+            : "Finish your active mission before turning duty off.")}
         </p>
       )}
       {dutyError && <div role="alert" className="mt-2 text-xs text-red-800">

@@ -49,6 +49,7 @@ import {
 } from "@/features/donations/donation-presentation";
 import { useDonationTracking } from "@/features/donations/use-donation-tracking";
 import { DonationStatus } from "@/lib/constants/statuses";
+import { incidentStatusLabel, isOpenReport } from "@/features/incidents/incident-status";
 import { IncidentPanel } from "@/features/incidents/incident-panel";
 import { ROUTES } from "@/lib/routes";
 import { donationService, type UpdateDonationInput } from "@/services/donation.service";
@@ -146,6 +147,8 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
     setTimeout(() => setCopiedId(false), 2500);
   }
 
+  // A newer resolved report must not conceal another report still blocking this rescue.
+  const report = data?.incidents.find(item => isOpenReport(item.status)) ?? data?.incidents[0];
   const canReport = Boolean(data?.claim && ["RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISPUTED", "DISTRIBUTED"].includes(data.claim.status));
 
   const isUrgent = donation?.priority === "URGENT" || donation?.priority === "HIGH";
@@ -227,11 +230,11 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
               description={donation.cancellationReason}
             />
           )}
-          {data.incidents[0] && (
+          {report && (
             <Alert
-              tone="danger"
-              title={tx("Incident report · {0}", data.incidents[0].status)}
-              description={data.incidents[0].description}
+              tone={isOpenReport(report.status) ? "warning" : "info"}
+              title={tx("Incident report · {0}", tx(incidentStatusLabel(report.status)))}
+              description={report.description}
             />
           )}
 
