@@ -283,6 +283,12 @@ export async function runPortalConsistencyChecks(helpers) {
     await page.goto("/donor/dashboard", { waitUntil: "networkidle" });
     const active = page.getByTestId("donor-active-donation");
     await active.waitFor();
+    assert.equal(await active.getAttribute("data-donation-id"), recommended.body.donation.id);
+    const nextPost = page.getByRole("button", { name: "Next active post", exact: true });
+    await nextPost.click();
+    assert.equal(await active.getAttribute("data-donation-id"), named.body.donation.id);
+    await nextPost.click();
+    assert.equal(await active.getAttribute("data-donation-id"), assigned.donation.id);
     assert.equal(await active.getAttribute("data-status"), "PICKED_UP");
     await active
       .getByText(

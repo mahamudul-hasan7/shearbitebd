@@ -72,8 +72,11 @@ export async function runRiderDutyMenuChecks({ base, dutyRider, dutyClaim, jsonR
       await saved.click();
       await page.waitForFunction(() => document.querySelector('[role="switch"]')?.getAttribute("aria-checked") === "true");
       await jsonResult("/api/dispatches", { cookie: rider.cookie, method: "POST", body: { claimId: food.claim.id } });
-      await saved.click();
-      await page.waitForFunction(() => document.querySelector('[role="switch"]')?.getAttribute("aria-checked") === "false");
+      await page.reload({ waitUntil: "networkidle" });
+      const busy = await open();
+      await page.getByText(t("Finish your active mission before turning duty off."), { exact: true }).waitFor();
+      assert.equal(await busy.isDisabled(), true);
+      assert.equal(await busy.getAttribute("aria-checked"), "true");
       assert.equal((await jsonResult("/api/missions", { cookie: rider.cookie })).activeMission.claimId, food.claim.id);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []);

@@ -9,7 +9,14 @@ export function VolunteerDutySwitch() {
   const tx = useUiText();
   const labelId = useId();
   const { dutyStatus, dutyReady, dutySaving, dutyError, dutyHasActiveMission, canGoOnDuty, setDutyStatus, refreshDuty } = useVolunteerStore();
-  useEffect(() => { void refreshDuty(); }, [refreshDuty]);
+  useEffect(() => {
+    const refresh = () => { void refreshDuty(); };
+    refresh();
+    window.addEventListener("sharebite:live-update", refresh);
+    const locked = on && dutyHasActiveMission;
+  const hintId = useId();
+  return () => window.removeEventListener("sharebite:live-update", refresh);
+  }, [refreshDuty]);
   const on = dutyReady && dutyStatus === "online";
   return (
     <section data-testid="volunteer-duty-switch" className="liquid-glass-tile rounded-xl p-3">
@@ -25,10 +32,11 @@ export function VolunteerDutySwitch() {
           role="switch"
           aria-labelledby={labelId}
           aria-checked={on}
+          aria-describedby={locked ? hintId : undefined}
           aria-busy={dutySaving || !dutyReady}
-          disabled={!dutyReady || dutySaving || !canGoOnDuty}
+          disabled={!dutyReady || dutySaving || !canGoOnDuty || locked}
           onClick={() => void setDutyStatus(on ? "offline" : "online")}
-          className="grid h-11 w-14 shrink-0 place-items-center rounded-xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-50"
+          className="grid h-11 w-14 shrink-0 place-items-center rounded-xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span aria-hidden="true" className={cn("relative block h-7 w-12 rounded-full motion-safe:transition-colors", on ? "bg-emerald-600" : "bg-slate-400")}>
             <span className={cn("absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm motion-safe:transition-transform", on && "translate-x-5")} />
@@ -36,9 +44,9 @@ export function VolunteerDutySwitch() {
         </button>
       </div>
       {dutyReady && !canGoOnDuty && <p className="mt-2 text-xs text-amber-800">{tx("Admin approval is required to use duty controls.")}</p>}
-      {dutyReady && dutyHasActiveMission && (
-        <p className="mt-2 rounded-lg border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5 text-xs text-amber-900">
-          {tx("Active mission must still be completed; turning Duty OFF pauses new offers only.")}
+      {locked && (
+        <p id={hintId} className="mt-2 rounded-lg border border-amber-200/80 bg-amber-50/75 px-2.5 py-1.5 text-xs text-amber-900">
+          {tx("Finish your active mission before turning duty off.")}
         </p>
       )}
       {dutyError && <div role="alert" className="mt-2 text-xs text-red-800">

@@ -1,19 +1,29 @@
 import { DonationStatus } from "../../lib/constants/statuses";
 import type { DonationView } from "../../types/domain";
 
-const priority: Partial<Record<DonationStatus, number>> = {
-  DISPUTED: 0, PICKED_UP: 1, ASSIGNED: 2, RESERVED: 3, DELIVERED: 4, AVAILABLE: 5, PUBLISHED: 5,
-};
+type Post = Pick<DonationView, "publishedAt" | "createdAt">;
+type Rescue = Post & Pick<DonationView, "status">;
 
-/** Return all active rescues ordered so urgent handovers appear before newer unclaimed posts. */
-export function selectActiveDonations<T extends Pick<DonationView, "status" | "safePickupDeadline">>(donations: T[]): T[] {
-  const deadline = (item: T) => Number.isFinite(Date.parse(item.safePickupDeadline)) ? Date.parse(item.safePickupDeadline) : Infinity;
-  return donations.filter((item) => priority[item.status] !== undefined).sort((a, b) =>
-    priority[a.status]! - priority[b.status]! || deadline(a) - deadline(b)
-  );
+const activeStatuses = new Set<DonationStatus>([
+  DonationStatus.DISPUTED, DonationStatus.PICKED_UP, DonationStatus.ASSIGNED,
+  DonationStatus.RESERVED, DonationStatus.DELIVERED, DonationStatus.AVAILABLE,
+  DonationStatus.PUBLISHED,
+]);
+
+function postedAt(post: Post) {
+  const published = Date.parse(post.publishedAt ?? "");
+  return Number.isFinite(published) ? published : Date.parse(post.createdAt);
 }
 
-/** Choose the handover needing attention before a newer unclaimed food post. */
-export function selectActiveDonation<T extends Pick<DonationView, "status" | "safePickupDeadline">>(donations: T[]): T | undefined {
+// Draft creation, pickup progress and edits must not move an older post to the front.
+export function newestPostFirst(a: Post, b: Post) {
+  return postedAt(b) - postedAt(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt);
+}
+
+export function selectActiveDonations<T extends Rescue>(donations: T[]): T[] {
+  return donations.filter(item => activeStatuses.has(item.status)).sort(newestPostFirst);
+}
+
+export function selectActiveDonation<T extends Rescue>(donations: T[]): T | undefined {
   return selectActiveDonations(donations)[0];
 }

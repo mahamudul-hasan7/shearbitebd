@@ -14,7 +14,8 @@ the implemented route handlers.
   not reset the start time or increment its version.
 - POST /api/dispatches requires duty ON. Assignment and duty updates lock the
   same user row, so concurrent requests respect the committed duty state.
-  Turning OFF does not cancel an assigned mission or prevent its OTP handovers.
+  OFF returns HTTP 409 during assignment, pickup and any incident hold on those stages.
+  Delivery or release unlocks the switch. A rejected request leaves the start time and version unchanged.
 - The rider pages use one inline ON/OFF switch. State is applied after saving,
   persists across reloads, and refreshes on tab focus and cross-tab changes.
 
