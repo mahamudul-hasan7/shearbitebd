@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitch } from "@/components/ui/language-switch";
 import { ReviewTrainMarquee } from "./review-train-marquee";
 import layout from "./home-layout.module.css";
-import { HeroPhotoCredits, HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
+import { HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
 import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -211,7 +211,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
     <footer className={styles.footer}>
       <div className={styles.footerJoin}><h2>{tx("A small step starts here.")}</h2><Link href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
       <div className={styles.footerBrand}><BrandLogo variant="classic" className={styles.brand} /><p>{tx("Less food waste. More shared meals.")}</p></div>
-      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("Rescue steps")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link><HeroPhotoCredits /></nav>
+      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("Rescue steps")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link></nav>
       <small>© 2026 ShareBite BD</small>
     </footer>
 
