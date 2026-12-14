@@ -1,4 +1,4 @@
-import { refreshDemoWindows, showcaseInclude } from "./showcase-refresh";
+import { refreshDemoWindows, retireSeedAssignment, showcaseInclude } from "./showcase-refresh";
 import { readFile } from "node:fs/promises";
 import { normalizePhoto } from "../src/lib/db/photos";
 import { activeVolunteerMission } from "../src/lib/db/rescue-access";
@@ -29,10 +29,15 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
     // Never overwrite an ID collision or remove records belonging to another user.
     if (existing.some(d => d.donorProfileId !== donor.donorProfile!.id) || requests.some(r => r.ngoProfileId !== ngo.ngoProfile!.id))
       throw new Error("Showcase ID collision: existing non-demo records were preserved.");
-    const otherRiderMission = await tx.claim.findFirst({ where: { volunteerProfileId: rider.volunteerProfile.id, donationId: reset ? { notIn: donationIds } : { not: "don_showcase_active_1" }, ...activeVolunteerMission }, select: { id: true } });
-    if (otherRiderMission && (reset || (!refreshExpired && !existing.some(d => d.id === "don_showcase_active_1"))))
-      throw new Error("Finish the rider's other active mission before restoring the showcase. Existing work was preserved.");
-    if (reset) {
+    if (!reset) {
+      await retireSeedAssignment(tx, existing, ngo.ngoProfile.id, rider.volunteerProfile.id, now);
+    } else {
+      const otherRiderMission = await tx.claim.findFirst({
+        where: { volunteerProfileId: rider.volunteerProfile.id, donationId: { notIn: donationIds }, ...activeVolunteerMission },
+        select: { id: true },
+      });
+      if (otherRiderMission)
+        throw new Error("Finish the rider's other active mission before restoring the showcase. Existing work was preserved.");
       const allowedUsers = users.map(u => u.id);
       const mixed = existing.some(d => d.preferredNgoProfileId && d.preferredNgoProfileId !== ngo.ngoProfile!.id || d.photos.some(p => !allowedUsers.includes(p.ownerId)) || d.claims.some(c =>
         c.ngoProfileId !== ngo.ngoProfile!.id || (c.volunteerProfileId && c.volunteerProfileId !== rider.volunteerProfile!.id) ||
@@ -48,7 +53,7 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
       const address = await tx.address.findUnique({ where: { id } });
       if (address && address.ownerId !== ownerId) throw new Error("Showcase address collision: existing address was preserved.");
     }
-    const refreshed = refreshExpired && !reset ? await refreshDemoWindows(tx, existing, requests, { ngo: ngo.ngoProfile.id, rider: rider.volunteerProfile.id }, now) : 0;
+    const refreshed = refreshExpired && !reset ? await refreshDemoWindows(tx, existing, requests, ngo.ngoProfile.id, now) : 0;
     const donorAddress = await tx.address.upsert({ where: { id: `showcase-donor-${donor.id}` }, update: {}, create: {
       id: `showcase-donor-${donor.id}`, ownerId: donor.id, label: "DEMO pickup", area: "Badda, Dhaka", addressLine: "Demo campus kitchen, Badda, Dhaka", latitude: 23.7979, longitude: 90.4496,
     } });
@@ -61,13 +66,12 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
       { id: donationIds[2], title: "Bakery & Sandwich Boxes", meals: 45, days: 2, status: "DISTRIBUTED" },
       { id: donationIds[3], title: "Community Polao Surplus", meals: 95, days: 1, status: "DISTRIBUTED" },
       { id: donationIds[4], title: "Fresh Banquet Meal Trays", meals: 55, days: 0, status: "AVAILABLE" },
-      { id: donationIds[5], title: "Campus Lunch Packs", meals: 65, days: 0, status: "ASSIGNED" },
+      { id: donationIds[5], title: "Campus Lunch Packs", meals: 65, days: 0, status: "AVAILABLE" },
       { id: donationIds[6], title: "Community Khichuri Boxes", meals: 35, days: 0, status: "RESERVED" },
     ] as const;
     let created = 0;
     for (const plan of plans) {
       if (!reset && existing.some(d => d.id === plan.id)) continue;
-      if (!reset && refreshExpired && plan.status === "ASSIGNED" && otherRiderMission) continue;
       const start = new Date(now.getTime() - plan.days * 86_400_000 - 30 * 60_000);
       const deadline = new Date(start.getTime() + 4 * 3_600_000);
       const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
@@ -84,10 +88,10 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
       created++;
       if (plan.status === "AVAILABLE") continue;
       const complete = plan.status === "DISTRIBUTED";
-      const claimId = plan.status === "ASSIGNED" ? "clm_showcase_active_1" : `clm_${plan.id}`;
+      const claimId = `clm_${plan.id}`;
       await tx.claim.create({ data: {
         id: claimId, donationId: plan.id, ngoProfileId: ngo.ngoProfile.id, volunteerProfileId: plan.status === "RESERVED" ? null : rider.volunteerProfile.id,
-        status: plan.status, routeStage: complete ? "completed" : plan.status === "RESERVED" ? "assigned" : "en_route_pickup", reservedAt: at(0), assignedAt: plan.status === "RESERVED" ? null : at(5),
+        status: plan.status, routeStage: complete ? "completed" : "assigned", reservedAt: at(0), assignedAt: plan.status === "RESERVED" ? null : at(5),
         pickedUpAt: complete ? at(15) : null, deliveredAt: complete ? at(30) : null, distributedAt: complete ? at(40) : null,
         createdAt: at(0), updatedAt: complete ? at(40) : at(5),
         deliveryAddressSnapshot: { id: ngoAddress.id, label: ngoAddress.label, area: ngoAddress.area, addressLine: ngoAddress.addressLine, coordinates: { latitude: 23.7805, longitude: 90.4262 } },

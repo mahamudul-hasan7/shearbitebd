@@ -1,6 +1,7 @@
 "use client";
 
 import { getUiLocale } from "@/lib/i18n/locale";
+import { MockApiError } from "@/services/shared";
 import { apiRequest } from "@/services/http";
 import { handoverService } from "@/services/handover.service";
 
@@ -156,6 +157,7 @@ class VolunteerStore {
   setDutyStatus = async (status: DutyStatus) => {
     const userId = this.currentUser();
     if (!this.state.dutyReady || !this.state.canGoOnDuty || this.state.dutySaving || this.state.dutyStatus === status) return;
+    if (status === "offline" && this.state.dutyHasActiveMission) return;
     this.state = { ...this.state, dutySaving: true, dutyError: null };
     this.notify();
     try {
@@ -169,6 +171,11 @@ class VolunteerStore {
       }
     } catch (error) {
       if (!this.isCurrentUser(userId)) return;
+      // Another tab may have accepted a mission since the menu opened.
+      if (error instanceof MockApiError && error.status === 409) {
+        await this.refreshDuty();
+        return;
+      }
       this.state = { ...this.state, dutyError: error instanceof Error ? error.message : "Duty status could not be saved. Try again." };
     } finally {
       if (this.isCurrentUser(userId)) {

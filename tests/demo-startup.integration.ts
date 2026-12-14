@@ -30,7 +30,27 @@ test("normal startup populates Quick demo accounts without resetting progress or
     const dispatch = await db.claim.findUniqueOrThrow({ where: { id: "clm_don_showcase_dispatch_1" } });
     assert.equal(dispatch.status, "RESERVED");
     assert.equal(dispatch.volunteerProfileId, null);
+    const campusId = "don_showcase_active_1";
+    const seedId = "clm_showcase_active_1";
+    const campus = await db.donation.findUniqueOrThrow({ where: { id: campusId } });
+    const rider = await db.user.findUniqueOrThrow({ where: { email: DEMO_EMAILS[2] }, include: { volunteerProfile: true } });
+    assert.equal(campus.status, "AVAILABLE");
+    assert.equal(await db.claim.count({ where: { status: "ASSIGNED" } }), 0);
+
+    // Recreate the previous starter assignment to check the non-reset upgrade path.
+    async function seedOldAssignment() {
+      const reservedAt = campus.createdAt;
+      await db.donation.update({ where: { id: campusId }, data: { status: "ASSIGNED" } });
+      await db.claim.create({ data: {
+        id: seedId, donationId: campusId, ngoProfileId: dispatch.ngoProfileId,
+        volunteerProfileId: rider.volunteerProfile!.id, status: "ASSIGNED",
+        routeStage: "en_route_pickup", reservedAt, assignedAt: new Date(reservedAt.getTime() + 300_000),
+      } });
+    }
+    await seedOldAssignment();
     assert.match(launch(), /0 posts created/);
+    assert.equal(await db.claim.findUnique({ where: { id: seedId } }), null);
+    assert.equal((await db.donation.findUniqueOrThrow({ where: { id: campusId } })).status, "AVAILABLE");
     assert.equal(await db.donation.count(), 7);
     assert.deepEqual(await db.user.findUnique({ where: { id: ordinary.id }, include: { donorProfile: true } }), ordinary);
 
@@ -45,6 +65,7 @@ test("normal startup populates Quick demo accounts without resetting progress or
 
     // Issued handover codes, route progress, and cancelled examples are preserved.
     const donor = await db.user.findUniqueOrThrow({ where: { email: DEMO_EMAILS[0] } });
+    await seedOldAssignment();
     await db.handoverChallenge.create({ data: { claimId: "clm_showcase_active_1", kind: "PICKUP", issuedByUserId: donor.id, codeHash: "test-only", expiresAt: past } });
     await db.donation.updateMany({ where: { id: { in: ["don_showcase_active_1", "don_showcase_dispatch_1"] } }, data: { safePickupDeadline: past, windowEnd: past } });
     await db.claim.update({ where: { id: dispatch.id }, data: { routeStage: "en_route_pickup" } });
@@ -54,18 +75,17 @@ test("normal startup populates Quick demo accounts without resetting progress or
     assert.equal((await db.donation.findUniqueOrThrow({ where: { id: "don_showcase_active_1" } })).safePickupDeadline.getTime(), past.getTime());
     assert.equal((await db.claim.findUniqueOrThrow({ where: { id: dispatch.id } })).routeStage, "en_route_pickup");
 
-    // An assigned dispatch must not cause an expired earlier mission to reopen.
-    const rider = await db.user.findUniqueOrThrow({ where: { email: DEMO_EMAILS[2] }, include: { volunteerProfile: true } });
-    await db.handoverChallenge.deleteMany();
-    await db.claim.update({ where: { id: "clm_showcase_active_1" }, data: { status: "EXPIRED" } });
-    await db.donation.update({ where: { id: "don_showcase_active_1" }, data: { status: "EXPIRED" } });
+    // A user-accepted dispatch must survive launches and missing sample recovery.
+    await db.donation.delete({ where: { id: campusId } });
     await db.claim.update({ where: { id: dispatch.id }, data: { volunteerProfileId: rider.volunteerProfile!.id, status: "ASSIGNED" } });
-    assert.equal((await prepareShowcase(db, { refreshExpired: true })).refreshed, 0);
-    assert.equal((await db.claim.findUniqueOrThrow({ where: { id: "clm_showcase_active_1" } })).status, "EXPIRED");
-    // Missing default sample also stays absent while the rider has another job.
-    await db.donation.delete({ where: { id: "don_showcase_active_1" } });
-    assert.equal((await prepareShowcase(db, { refreshExpired: true })).created, 0);
-    assert.equal(await db.donation.count(), 6);
+    await db.donation.update({ where: { id: dispatch.donationId }, data: { status: "ASSIGNED" } });
+    assert.equal((await prepareShowcase(db, { refreshExpired: true })).created, 1);
+    assert.equal((await db.donation.findUniqueOrThrow({ where: { id: campusId } })).status, "AVAILABLE");
+    assert.equal((await db.claim.findUniqueOrThrow({ where: { id: dispatch.id } })).volunteerProfileId, rider.volunteerProfile!.id);
+    await prepareShowcase(db, { reset: true });
+    assert.equal(await db.claim.count({ where: { status: "ASSIGNED" } }), 0);
+    assert.equal(await db.donation.count({ where: { status: "AVAILABLE" } }), 2);
+    await db.donation.delete({ where: { id: campusId } });
 
     // Admin restrictions remain authoritative; optional samples do not block startup.
     await db.user.update({ where: { id: rider.id }, data: { isActive: false } });
