@@ -1,4 +1,5 @@
 "use client";
+import { ReviewQueue } from "@/components/dashboard/review-queue";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -166,6 +167,9 @@ export function NGODashboard() {
               data-testid="ngo-dashboard-error"
             />
           )}
+          <ReviewQueue items={data.heldClaims.map(({ claim, donation }) => ({
+            id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
+          }))} />
           {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} />}
           <section
             aria-labelledby="ngo-stats-title"
@@ -229,7 +233,7 @@ export function NGODashboard() {
             )}
           </section>
 
-          {data.activeClaims.length === 0 && <ActiveClaimOverview items={data.activeClaims} />}
+          {data.activeClaims.length === 0 && !data.heldClaims.length && <ActiveClaimOverview items={data.activeClaims} />}
 
           <div className={styles.lowerGrid}>
             <section aria-labelledby="recommended-heading">

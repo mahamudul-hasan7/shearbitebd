@@ -27,9 +27,9 @@ test("nearby counts use measured locations and report missing donor pins separat
   const result=nearbyOverview(profile(origin),source);assert.equal(result.availableNearby,1);assert.equal(result.unmappedDonations,1);assert.equal(source[0].pickup.distanceKm,undefined);
 });
 test("invalid saved coordinates cannot produce a nearby zero",()=>{assert.equal(nearbyOverview(profile({latitude:NaN,longitude:90}),[]).availableNearby,null);});
-test("reported issues and delivered work appear before pending pickup without mutating the feed",()=>{
+test("reported issues are separate and delivered work stays ahead of pickup without mutating the feed",()=>{
   const source=[ClaimStatus.RESERVED,ClaimStatus.ASSIGNED,ClaimStatus.PICKED_UP,ClaimStatus.DELIVERED,ClaimStatus.DISPUTED].map((status,index)=>({claim:{id:String(index),status},donation:{safePickupDeadline:"2030-01-01T00:00:00Z"}})) as NGOActiveClaim[];
-  assert.deepEqual(orderActiveClaims(source).map(item=>item.claim.status),[ClaimStatus.DISPUTED,ClaimStatus.DELIVERED,ClaimStatus.PICKED_UP,ClaimStatus.ASSIGNED,ClaimStatus.RESERVED]);assert.equal(source[0].claim.status,ClaimStatus.RESERVED);
+  assert.deepEqual(orderActiveClaims(source).map(item=>item.claim.status),[ClaimStatus.DELIVERED,ClaimStatus.PICKED_UP,ClaimStatus.ASSIGNED,ClaimStatus.RESERVED]);assert.equal(source[0].claim.status,ClaimStatus.RESERVED);
 });
 test("delivered and paused jobs have stage-appropriate next actions",()=>{
   assert.match(claimNextStep(ClaimStatus.DELIVERED).label,/receipt and distribution/);assert.match(claimNextStep(ClaimStatus.DISPUTED).description,/paused/);assert.match(claimNextStep(ClaimStatus.RESERVED).description,/rider/);

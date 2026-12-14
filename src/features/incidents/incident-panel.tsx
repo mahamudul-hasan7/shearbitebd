@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoUpload } from "@/components/ui/photo-upload";
 import { PhotoGallery } from "@/components/ui/photo-gallery";
+import { incidentStatusLabel } from "./incident-status";
 import { IncidentType, PriorityLevel } from "@/lib/constants/domain";
 import { incidentService } from "@/services/incident.service";
 import { toServiceError } from "@/services/shared";
@@ -19,7 +20,6 @@ export const INCIDENT_LABELS: Record<IncidentType, string> = {
   DAMAGED_FOOD: "Damaged food or packaging", WRONG_QUANTITY: "Wrong quantity", LATE_DELIVERY: "Pickup / delivery delay",
   WRONG_ITEM: "Wrong item", SAFETY_CONCERN: "Food safety concern", OTHER: "Other rescue issue",
 };
-const STATUS_LABELS: Record<string, string> = { SUBMITTED: "Submitted — awaiting review", UNDER_REVIEW: "Under review", RESOLVED: "Resolved", CLOSED: "Closed" };
 
 export function IncidentPanel({ claimId, showForm = false, canReport = true, onSubmitted }: {
   claimId: string; showForm?: boolean; canReport?: boolean; onSubmitted?: () => void;
@@ -67,7 +67,7 @@ export function IncidentPanel({ claimId, showForm = false, canReport = true, onS
     {loading && <p>{tx("Loading reports…")}</p>}
     {!loading && !reports.length && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm">{tx("এই rescue-এ এখন কোনো incident report নেই।")}</p>}
     {reports.map((report) => <Card key={report.id}>
-      <CardHeader title={tx(INCIDENT_LABELS[report.type])} description={tx(STATUS_LABELS[report.status] || report.status)} />
+      <CardHeader title={tx(INCIDENT_LABELS[report.type])} description={tx(incidentStatusLabel(report.status))} />
       <CardContent className="grid min-w-0 gap-4">
         <p className="break-all text-xs text-muted-600">{tx("Report")}{" "}{report.id} · {report.reporterName || tx("Rescue participant")} ({tx(report.reporterRole || "participant")}) · {tx(report.severity)}</p>
         <p className="text-xs text-muted-600">{new Date(report.createdAt).toLocaleString(getUiLocale())}</p>
@@ -75,7 +75,7 @@ export function IncidentPanel({ claimId, showForm = false, canReport = true, onS
         {report.blocksRescue === false && <p className="text-xs text-amber-800">{tx("Post-distribution report: আগের delivery/distribution record মুছে ফেলা হয়নি।")}</p>}
         <PhotoGallery urls={report.evidenceUrls} label={tx("Incident evidence")} />
         {report.reviews?.map((review) => <div key={review.id} className="grid gap-1 rounded-xl border border-slate-200 p-3 text-sm">
-          <p className="font-semibold">{review.actorLabel} · {tx(STATUS_LABELS[review.status] || review.status)}{review.decision ? " / " + tx(review.decision) : ""}</p>
+          <p className="font-semibold">{review.actorLabel} · {tx(incidentStatusLabel(review.status))}{review.decision ? " / " + tx(review.decision) : ""}</p>
           <p className="whitespace-pre-wrap break-words">{review.note}</p>
           <p className="text-xs text-muted-600">{new Date(review.createdAt).toLocaleString(getUiLocale())}</p>
         </div>)}

@@ -10,6 +10,7 @@ export interface RescueRealtimeEvent {
     | "mission.released"
     | "handover.verified"
     | "distribution.completed"
+    | "incident.updated"
     | "rescue.closed"
     | "support.created"
     | "auth.recovery"

@@ -42,7 +42,7 @@ export const labels: Record<string, string> = {
   DISPUTED: "On hold",
   CANCELLED: "Cancelled",
   EXPIRED: "Expired",
-  SUBMITTED: "Submitted",
+  SUBMITTED: "Submitted — awaiting review",
   UNDER_REVIEW: "Under review",
   RESOLVED: "Resolved",
   CLOSED: "Closed",
