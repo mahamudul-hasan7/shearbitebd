@@ -1,7 +1,7 @@
 "use client";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
-import { canScanHandoverQr, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
+import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -11,7 +11,7 @@ import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ImageUp, LocateFixed, Navigation, Phone, QrCode, Radio } from "lucide-react";
+import { Camera, ChevronDown, ImageUp, LocateFixed, Navigation, Phone, QrCode, Radio } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -72,6 +72,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const [gpsError, setGpsError] = useState<string>();
   const gpsWrites = useRef<Promise<void>>(Promise.resolve());
   const qrImageInput = useRef<HTMLInputElement>(null);
+  const qrCameraInput = useRef<HTMLInputElement>(null);
   const qrImageRead = useRef<AbortController | null>(null);
   const otpId = useId();
   const confirmId = useId();
@@ -257,7 +258,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
   const deliveryLabel = [mission?.ngoAddress, mission?.ngoArea].filter(Boolean).join(", ");
-  async function chooseQrImage(event: ChangeEvent<HTMLInputElement>) {
+  async function chooseQrImage(event: ChangeEvent<HTMLInputElement>, allowCameraCapture = false) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file || !mission?.claimId || !handoverKind || !active || busy || lock.current || stale || qrImageRead.current) return;
@@ -267,7 +268,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     setQrImage({ key: pinKey, reading: true });
     setQrValue(undefined);
     setNotice(undefined);
-    const result = await readHandoverQrImage(file, mission.claimId, handoverKind);
+    const result = await readHandoverQrImage(file, mission.claimId, handoverKind, { allowCameraCapture });
     if (controller.signal.aborted) return;
     qrImageRead.current = null;
     if ("error" in result) setQrImage({ key: pinKey, reading: false, error: result.error });
@@ -542,6 +543,31 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                               data-testid="mission-qr-image"
                               onChange={event => void chooseQrImage(event)}
                             />
+                            {!cameraAvailable && (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="col-span-2 h-auto min-h-11 border-emerald-300/90 bg-emerald-50/75 px-3 py-2 text-center font-bold leading-snug text-emerald-900 hover:bg-emerald-100/80"
+                                  disabled={busy || stale || readingQrImage}
+                                  leftIcon={<Camera className="size-4" aria-hidden="true" />}
+                                  data-testid="mission-qr-camera-btn"
+                                  onClick={() => qrCameraInput.current?.click()}
+                                >
+                                  {tx("Open phone camera")}
+                                </Button>
+                                <input
+                                  ref={qrCameraInput}
+                                  type="file"
+                                  hidden
+                                  tabIndex={-1}
+                                  accept={handoverQrCameraTypes}
+                                  capture="environment"
+                                  data-testid="mission-qr-camera"
+                                  onChange={event => void chooseQrImage(event, true)}
+                                />
+                              </>
+                            )}
                           </div>
                           {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
                           {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}

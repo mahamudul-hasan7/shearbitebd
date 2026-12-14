@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type { HandoverQrKind } from "@/lib/handover-qr";
-import { canScanHandoverQr, handoverQrImageTypes, readHandoverQr, readHandoverQrImage, type HandoverQrRead } from "./handover-qr-image";
+import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHandoverQr, readHandoverQrImage, type HandoverQrRead } from "./handover-qr-image";
 import styles from "./handover-qr-scanner.module.css";
 
 export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: {
@@ -81,13 +81,13 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
     return () => { cancelled = true; if (timer) clearInterval(timer); stream?.getTracks().forEach(track => track.stop()); };
   }, [accept, cameraAvailable, claimId, kind]);
 
-  async function readImage(event: ChangeEvent<HTMLInputElement>) {
+  async function readImage(event: ChangeEvent<HTMLInputElement>, allowCameraCapture = false) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setError("");
     setReading(true);
-    const result = await readHandoverQrImage(file, claimId, kind);
+    const result = await readHandoverQrImage(file, claimId, kind, { allowCameraCapture });
     if (!mounted.current) return;
     setReading(false);
     accept(result);
@@ -102,6 +102,20 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
       <p>{tx(kind === "PICKUP" ? "Scan the donor QR for this pickup." : "Scan the NGO QR for this delivery.")}</p>
       {cameraAvailable && !cameraFailed && <div className={styles.camera}><video ref={video} autoPlay playsInline muted aria-label={tx("Live QR camera")} /></div>}
       <p role="status">{tx(cameraStatus)}</p>
+      {(!cameraAvailable || cameraFailed) && (
+        <label className={styles.cameraCapture}>
+          <Camera size={18} aria-hidden="true" />
+          <span>{tx(reading ? "Reading QR image…" : "Open phone camera")}</span>
+          <input
+            type="file"
+            accept={handoverQrCameraTypes}
+            capture="environment"
+            aria-label={tx("Open phone camera")}
+            disabled={reading}
+            onChange={event => void readImage(event, true)}
+          />
+        </label>
+      )}
       <label className={styles.upload}><ImageUp size={18} aria-hidden="true" />{tx(reading ? "Reading QR image…" : "Choose QR image")}
         <input type="file" accept={handoverQrImageTypes} aria-label={tx("Choose QR image")} disabled={reading} onChange={event => void readImage(event)} />
       </label>

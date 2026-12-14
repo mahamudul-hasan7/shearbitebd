@@ -25,6 +25,8 @@
   ["Ask the owner for a new QR or use the six-digit code.", "দাতা বা NGO-কে নতুন QR তৈরি করতে বলুন, অথবা ছয় অঙ্কের কোড ব্যবহার করুন।"],
   ["Starting camera…", "ক্যামেরা চালু হচ্ছে…"],
   ["Camera needs HTTPS or localhost. Upload a QR image or use the six-digit code.", "ক্যামেরার জন্য HTTPS বা localhost প্রয়োজন। QR ছবি বেছে নিন অথবা ছয় অঙ্কের কোড ব্যবহার করুন।"],
+  ["Open phone camera", "ফোনের ক্যামেরা দিয়ে QR তুলুন"],
+  ["Take a clear photo of the QR code under 15 MB.", "১৫ MB-এর কম স্পষ্ট QR কোডের ছবি তুলুন।"],
   ["Point the camera at the donor or NGO handover QR.", "দাতা বা NGO-এর হস্তান্তর QR-এর দিকে ক্যামেরা ধরুন।"],
   ["Camera unavailable. Allow camera access, upload a QR image or use the six-digit code.", "ক্যামেরা চালু হয়নি। ক্যামেরার অনুমতি দিন, QR ছবি বেছে নিন অথবা ছয় অঙ্কের কোড ব্যবহার করুন।"],
   ["Choose a PNG, JPG or WebP QR image under 5 MB.", "৫ MB-এর কম PNG, JPG বা WebP ফরম্যাটের QR ছবি বেছে নিন।"],
