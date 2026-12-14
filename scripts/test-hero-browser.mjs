@@ -125,8 +125,7 @@ try {
       await gallery.screenshot({ path: `.local-postgres/hero-story/gallery-${width}.png` });
     }
 
-    const creditLink = page.locator("footer").getByRole("link", { name: uiLabel("AI image credits", language), exact: true });
-    assert.equal(await creditLink.getAttribute("href"), "/images/hero/CREDITS.md");
+    assert.equal(await page.locator("footer").getByRole("link", { name: uiLabel("AI image credits", language), exact: true }).count(), 0);
     const creditsResponse = await page.request.get("/images/hero/CREDITS.md");
     assert.equal(creditsResponse.status(), 200);
     const credits = await creditsResponse.text();
