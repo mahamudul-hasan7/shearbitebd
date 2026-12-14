@@ -116,7 +116,7 @@ export function ActionSuccessModal() {
             className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 py-3 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-emerald-600/20 active:scale-98 transition-all font-heading cursor-pointer flex items-center justify-center gap-2"
           >
             <Check className="size-4 stroke-[3]" />
-            <span>{data.actionLabel || "ঠিক আছে, সম্পন্ন"}</span>
+            <span>{data.actionLabel || tx("ঠিক আছে, সম্পন্ন")}</span>
           </button>
         </div>
       </div>
