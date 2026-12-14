@@ -88,12 +88,17 @@ export function DesktopHero({
       className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
     >
       {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
-      <HeroStoryMedia className={cn("z-0 select-none", layout.backdrop)} imageClassName="object-[center_58%]" backdropTestId="hero-backdrop">
+      <HeroStoryMedia
+        className={cn("z-0 select-none", layout.backdrop)}
+        imageClassName="object-[center_58%]"
+        backdropTestId="hero-backdrop"
+        desktopRightFramed
+      >
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, #f2faf6 0%, #f2faf6f5 38%, rgba(242, 250, 246, 0.72) 48%, rgba(242, 250, 246, 0.08) 58%, transparent 66%)",
+              "linear-gradient(90deg, #f2faf6 0%, #f2faf6 38%, rgba(242, 250, 246, 0.92) 43%, rgba(242, 250, 246, 0.35) 49%, rgba(242, 250, 246, 0) 56%)",
           }}
         />
         <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_88%,#f1faf6_100%)] min-[1601px]:block" />

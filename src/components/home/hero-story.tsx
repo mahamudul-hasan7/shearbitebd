@@ -10,16 +10,24 @@ import layout from "./home-layout.module.css";
 const rescuePhotos = photographs.slice(1);
 const slideDuration = 6500;
 const loadTimeout = 12000;
+const DESKTOP_SLIDE_POSITIONS: Record<number, string> = {
+  1: "center",
+  2: "64% 45%",
+  3: "48% 35%",
+  4: "78% 42%",
+};
 
 export function HeroStoryMedia({
   className,
   imageClassName,
   backdropTestId,
+  desktopRightFramed = false,
   children,
 }: {
   className?: string;
   imageClassName?: string;
   backdropTestId?: string;
+  desktopRightFramed?: boolean;
   children?: ReactNode;
 }) {
   const tx = useUiText();
@@ -77,8 +85,21 @@ export function HeroStoryMedia({
               loading={index === 0 ? undefined : "eager"}
               sizes="(max-width: 639px) 640px, (min-width: 1600px) 1600px, 100vw"
               draggable={false}
-              className={cn("object-cover", imageClassName, index === pending && "opacity-0", index === active && previous !== null && layout.heroPhotoFade)}
-              style={index === 0 ? undefined : { objectPosition: photo.position }}
+              className={cn(
+                "object-cover",
+                desktopRightFramed && index > 0 && (index === 2 ? "box-border lg:pl-[35%]" : "box-border lg:pl-[40%]"),
+                imageClassName,
+                index === pending && "opacity-0",
+                index === active && previous !== null && layout.heroPhotoFade,
+              )}
+              style={
+                index === 0
+                  ? undefined
+                  : {
+                      objectPosition:
+                        (desktopRightFramed ? DESKTOP_SLIDE_POSITIONS[index] : undefined) ?? photo.position,
+                    }
+              }
               onLoad={index === pending ? () => {
                 setSlide(current => current.pending === index
                   ? { active: index, previous: current.active, pending: null }
