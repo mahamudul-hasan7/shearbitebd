@@ -1,6 +1,7 @@
 import { parseHandoverQr, type HandoverQrKind } from "@/lib/handover-qr";
 
 export const handoverQrImageTypes = "image/png,image/jpeg,image/webp";
+export const handoverQrCameraTypes = "image/*";
 
 export type HandoverQrRead = { payload: string } | { error: string };
 
@@ -18,9 +19,22 @@ export function readHandoverQr(raw: string, claimId: string, kind: HandoverQrKin
   return { payload: raw.trim() };
 }
 
-export async function readHandoverQrImage(file: File, claimId: string, kind: HandoverQrKind): Promise<HandoverQrRead> {
-  if (!handoverQrImageTypes.split(",").includes(file.type) || file.size > 5 * 1024 * 1024) {
-    return { error: "Choose a PNG, JPG or WebP QR image under 5 MB." };
+export async function readHandoverQrImage(
+  file: File,
+  claimId: string,
+  kind: HandoverQrKind,
+  options: { allowCameraCapture?: boolean } = {},
+): Promise<HandoverQrRead> {
+  const validMime = options.allowCameraCapture
+    ? file.type === "" || file.type.startsWith("image/")
+    : handoverQrImageTypes.split(",").includes(file.type);
+  const maxBytes = (options.allowCameraCapture ? 15 : 5) * 1024 * 1024;
+  if (!validMime || file.size > maxBytes) {
+    return {
+      error: options.allowCameraCapture
+        ? "Take a clear photo of the QR code under 15 MB."
+        : "Choose a PNG, JPG or WebP QR image under 5 MB.",
+    };
   }
 
   const url = URL.createObjectURL(file);
