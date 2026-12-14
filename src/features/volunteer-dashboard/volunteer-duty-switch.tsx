@@ -8,16 +8,16 @@ import { cn } from "@/lib/utils";
 export function VolunteerDutySwitch() {
   const tx = useUiText();
   const labelId = useId();
+  const hintId = useId();
   const { dutyStatus, dutyReady, dutySaving, dutyError, dutyHasActiveMission, canGoOnDuty, setDutyStatus, refreshDuty } = useVolunteerStore();
   useEffect(() => {
     const refresh = () => { void refreshDuty(); };
     refresh();
     window.addEventListener("sharebite:live-update", refresh);
-    const locked = on && dutyHasActiveMission;
-  const hintId = useId();
-  return () => window.removeEventListener("sharebite:live-update", refresh);
+    return () => window.removeEventListener("sharebite:live-update", refresh);
   }, [refreshDuty]);
   const on = dutyReady && dutyStatus === "online";
+  const locked = on && dutyHasActiveMission;
   return (
     <section data-testid="volunteer-duty-switch" className="liquid-glass-tile rounded-xl p-3">
       <div className="flex items-center justify-between gap-3">
