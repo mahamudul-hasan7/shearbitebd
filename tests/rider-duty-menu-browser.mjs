@@ -49,7 +49,8 @@ export async function runRiderDutyMenuChecks({ base, dutyRider, dutyClaim, jsonR
         await page.getByTestId("volunteer-duty-switch").getByRole("alert").waitFor();
         assert.equal(await toggle.getAttribute("aria-checked"), "false");
         await page.unroute("**/api/volunteer/duty");
-        await page.getByRole("button", { name: t("Retry"), exact: true }).click();
+        await page.getByTestId("volunteer-duty-switch").getByRole("button", { name: t("Retry"), exact: true }).click();
+        await page.getByTestId("dispatch-duty").getByRole("alert").waitFor({ state: "hidden" });
         await page.getByTestId("volunteer-duty-switch").getByRole("alert").waitFor({ state: "hidden" });
       }
       await page.screenshot({ path: `.local-postgres/duty-menu/off-${width}-${language}.png` });

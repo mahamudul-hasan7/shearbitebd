@@ -321,9 +321,9 @@ class VolunteerStore {
     this.notify();
   };
 
-  releaseMission = async () => {
+  releaseMission = async (missionId: string) => {
     const mission = this.state.activeMission;
-    if (!mission?.claimId) throw new Error("No assigned mission to release.");
+    if (!mission?.claimId || mission.id !== missionId) throw new Error("No assigned mission to release.");
     if (mission.incidentPaused || mission.claimStatus !== "ASSIGNED") {
       throw new Error("Only pre-pickup missions can be released back to dispatch.");
     }

@@ -1,4 +1,6 @@
 [
+  ["Loading your food post…", "আপনার খাবারের পোস্ট লোড হচ্ছে…"],
+  ["Could not load your pickup profile.", "পিকআপের তথ্য লোড করা যায়নি।"],
   ["{0} of {1} declarations confirmed", "{1}টি ঘোষণার মধ্যে {0}টি নিশ্চিত করেছেন"],
   ["Food details and declarations are ready to publish.", "খাবারের তথ্য ও সব ঘোষণা দেওয়া হয়েছে। এখন পোস্ট করতে পারবেন।"],
   ["Fill in the details and confirm all seven declarations before publishing.", "পোস্ট করার আগে খাবারের তথ্য দিন আর ৭টি ঘোষণা পড়ে টিক দিন।"],

@@ -1,4 +1,14 @@
 [
+  ["Release this mission?", "মিশনটি ছেড়ে দেবেন?"],
+  ["Another rider will be able to accept this mission. You will no longer be assigned to it.", "আপনার দায়িত্ব শেষ হবে। অন্য রাইডার তালিকা থেকে এই মিশনটি নিতে পারবেন।"],
+  ["Keep mission", "মিশন রাখুন"],
+  ["Confirm release", "হ্যাঁ, ছেড়ে দিন"],
+  ["Pickup stop", "খাবার সংগ্রহ"],
+  ["Delivery stop", "খাবার পৌঁছানোর ঠিকানা"],
+  ["Pick up by", "সংগ্রহের শেষ সময়"],
+  ["Safety deadline", "নিরাপদ সময়সীমা"],
+  ["Find address on map", "ম্যাপে ঠিকানা খুঁজুন"],
+  ["Find on map", "ম্যাপে খুঁজুন"],
   ["Quick Switch", "রোল বদলান"],
   ["Connecting…", "সংযোগ হচ্ছে…"],
   [

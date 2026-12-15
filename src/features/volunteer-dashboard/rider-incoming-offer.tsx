@@ -2,7 +2,7 @@
 import { LiveIcon } from "@/components/motion/live-icon";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, Bike, Check, Clock3, MapPin, PackageOpen, RefreshCw, X } from "lucide-react";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import { getClientSession } from "@/features/auth/client-session";
@@ -27,7 +27,10 @@ export function RiderIncomingOffer() {
   const { session } = useMockAuth();
   const { dutyReady, dutyStatus, dutySaving, canGoOnDuty, dutyHasActiveMission, activeMission, fetchDispatches } = useVolunteerStore();
   const owner = session?.role === "VOLUNTEER" ? session.id : undefined;
-  const eligible = Boolean(owner && dutyReady && dutyStatus === "online" && canGoOnDuty && !dutySaving && !dutyHasActiveMission && (!activeMission || activeMission.currentStage === "completed"));
+  const pathname = usePathname();
+  // Let riders choose from the list and finish reviewing handovers without an overlay.
+  const viewingWork = pathname === ROUTES.volunteer.dispatches || pathname.startsWith(ROUTES.volunteer.mission(""));
+  const eligible = Boolean(!viewingWork && owner && dutyReady && dutyStatus === "online" && canGoOnDuty && !dutySaving && !dutyHasActiveMission && (!activeMission || activeMission.currentStage === "completed"));
   const [offer, setOffer] = useState<Offer>();
   const [offerScope, setOfferScope] = useState({ owner, eligible });
   // Discard the old offer in the same render when duty or identity changes.

@@ -291,10 +291,9 @@ export async function startRescueThroughUi(h) {
       true,
     );
     await snapshot(v, "dispatch-duty-off");
-    await v.getByRole("button", { name: "Open account menu", exact: true }).click();
-    await v.getByRole("switch").click();
-    await v.getByRole("switch", { checked: true }).waitFor();
-    await v.keyboard.press("Escape");
+    const duty = v.getByTestId("dispatch-duty");
+    await duty.getByRole("switch", { checked: false }).click();
+    await duty.getByRole("switch", { checked: true }).waitFor();
     await v.route(
       "**/api/dispatches",
       async (route) => {
@@ -328,7 +327,21 @@ export async function startRescueThroughUi(h) {
         })
       ).id,
     );
-    await d.goto("/donor/donations/new", { waitUntil: "networkidle" });
+    // A late or failed profile response must not overwrite a draft or allow premature edits.
+    let resume;
+    const gate = new Promise(resolve => { resume = resolve; });
+    await d.route("**/api/profile", async route => {
+      await gate;
+      await route.fulfill({ status: 503, json: { error: "Profile temporarily unavailable" } });
+    }, { times: 1 });
+    await d.goto("/donor/donations/new", { waitUntil: "domcontentloaded" });
+    try {
+      await d.getByTestId("donation-draft-loading").waitFor();
+      assert.equal(await titleField.count(), 0);
+      assert.equal(await d.getByTestId("donation-next").count(), 0);
+    } finally { resume(); }
+    const profileError = d.getByRole("alert").filter({ hasText: "Could not load your pickup profile." });
+    await profileError.getByRole("button", { name: "Try again", exact: true }).click();
     assert.equal(await titleField.inputValue(), "Unfinished regular post");
     await v.goto("/volunteer/dashboard", { waitUntil: "domcontentloaded" });
     await v.getByTestId("rider-impact").waitFor();

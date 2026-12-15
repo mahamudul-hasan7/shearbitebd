@@ -5,26 +5,28 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useVolunteerStore } from "./volunteer-store";
 import { cn } from "@/lib/utils";
 
-export function VolunteerDutySwitch() {
+export function VolunteerDutySwitch({ inline = false }: { inline?: boolean }) {
   const tx = useUiText();
   const labelId = useId();
   const hintId = useId();
   const { dutyStatus, dutyReady, dutySaving, dutyError, dutyHasActiveMission, activeMission, canGoOnDuty, setDutyStatus, refreshDuty } = useVolunteerStore();
   useEffect(() => {
+    if (inline) return; // The dispatch list already syncs duty with each refresh.
     const refresh = () => { void refreshDuty(); };
     refresh();
     window.addEventListener("sharebite:live-update", refresh);
     return () => window.removeEventListener("sharebite:live-update", refresh);
-  }, [refreshDuty]);
+  }, [refreshDuty, inline]);
   const on = dutyReady && dutyStatus === "online";
   const locked = on && dutyHasActiveMission;
   return (
-    <section data-testid="volunteer-duty-switch" className="liquid-glass-tile rounded-xl p-3">
+    <section data-testid={inline ? "dispatch-duty" : "volunteer-duty-switch"}
+      className={inline ? "border-b border-slate-200/80 pb-2" : "liquid-glass-tile rounded-xl p-3"}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p id={labelId} className="text-sm font-semibold text-slate-900">{tx("Duty ON/OFF")}</p>
+          <p id={labelId} className="text-sm font-semibold text-slate-900">{tx(inline ? "Duty status" : "Duty ON/OFF")}</p>
           <p role="status" className={cn("mt-1 text-xs", on ? "text-emerald-800" : "text-slate-600")}>
-            {tx(dutySaving ? "Saving duty status…" : !dutyReady ? "Checking duty status…" : on ? "Duty ON" : "Duty OFF")}
+            {tx(dutySaving ? "Saving duty status…" : !dutyReady ? "Checking duty status…" : on ? "Duty ON" : inline && canGoOnDuty ? "Turn duty ON before accepting a new mission." : "Duty OFF")}
           </p>
         </div>
         <button

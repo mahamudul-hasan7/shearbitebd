@@ -11,6 +11,7 @@ import { FoodDetailsStep } from "@/components/donation/food-details-step";
 import { PickupInformationStep } from "@/components/donation/pickup-information-step";
 import { SafetyReviewStep } from "@/components/donation/safety-review-step";
 import { PortalShell } from "@/components/layout/portal-shell";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
@@ -62,17 +63,23 @@ function allergensFromDraft(value: string) {
 }
 
 export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean }) {
+  const { session } = useMockAuth();
+  const draftStorageKey = `${DONATION_DRAFT_STORAGE_KEY}.${session?.id}${campusDemo ? ".campus-lunch" : ""}`;
+  return <DonationEditor key={draftStorageKey} draftStorageKey={draftStorageKey} campusDemo={campusDemo} />;
+}
+
+function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: string; campusDemo: boolean }) {
   const tx = useUiText();
   const { session } = useMockAuth();
   const userId = session?.id;
-  const draftStorageKey = `${DONATION_DRAFT_STORAGE_KEY}.${userId}${campusDemo ? ".campus-lunch" : ""}`;
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [profileReady, setProfileReady] = useState(false);
   const [currentStep, setCurrentStep] = useState<DonationWizardStep>(1);
   const [draft, setDraft] = useState<DonationDraft>(() => createInitialDonationDraft());
   const [errors, setErrors] = useState<DonationDraftErrors>({});
   const [savedAt, setSavedAt] = useState<string>();
-  const [loadedDraftKey, setLoadedDraftKey] = useState<string>();
+  const [loadIssue, setLoadIssue] = useState<"address" | "profile">();
+  const [attempt, setAttempt] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -83,10 +90,17 @@ export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean })
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
+    if (!userId) return;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setLoadIssue("profile");
+    }, 15000);
     async function load() {
       try {
         const profile = await profileService.getOwnProfile(userId || "", {}, { signal: controller.signal });
+        window.clearTimeout(timeout);
+        if (controller.signal.aborted) return;
         const preferredNgoProfileId = new URLSearchParams(window.location.search).get("ngo")?.trim() ?? "";
         let restored = campusDemo ? createCampusLunchDraft() : createInitialDonationDraft();
         try {
@@ -94,35 +108,45 @@ export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean })
           if (raw) restored = restoreDonationDraft(JSON.parse(raw));
         } catch { try { window.sessionStorage.removeItem(draftStorageKey); } catch { /* Storage is optional. */ } }
         const address = profile.addresses.find((a) => a.id === restored.addressId) || profile.addresses.find((a) => a.isPrimary) || profile.addresses[0];
-        if (!address) throw new Error("Add a pickup address to your profile first.");
-        if (controller.signal.aborted) return;
+        if (!address) {
+          setLoadIssue("address");
+          return;
+        }
         setAddresses(profile.addresses);
         setDonorVerificationStatus(profile.donorProfile?.verificationStatus || "PENDING");
         setDraft({ ...restored, addressId: address.id, pickupAddress: address.addressLine, approximateArea: address.area,
           contactPerson: restored.contactPerson || profile.user.displayName, phone: restored.phone || profile.user.phone || "",
           email: profile.user.email, preferredNgoProfileId: preferredNgoProfileId || restored.preferredNgoProfileId });
         setProfileReady(true);
-        setLoadedDraftKey(draftStorageKey);
         if (Date.parse(restored.safePickupDeadline) <= Date.now()) {
           setCurrentStep(2);
           setErrors({ safePickupDeadline: "Safe pickup deadline must be in the future.", form: "This saved food draft has expired. Check the food condition and enter accurate times before posting." });
         }
-        if (preferredNgoProfileId) setPreferredNgo(await ngoService.getById(preferredNgoProfileId, { signal: controller.signal }));
-      } catch (error) {
-        if (!controller.signal.aborted) setErrors({ form: error instanceof Error ? error.message : "Pickup profile could not be loaded." });
+        if (preferredNgoProfileId) {
+          try {
+            const ngo = await ngoService.getById(preferredNgoProfileId, { signal: controller.signal });
+            if (!controller.signal.aborted) setPreferredNgo(ngo);
+          } catch (error) {
+            if (!controller.signal.aborted && error instanceof Error) setErrors((prev) => ({ ...prev, form: error.message }));
+          }
+        }
+      } catch {
+        if (!controller.signal.aborted) setLoadIssue("profile");
+      } finally {
+        window.clearTimeout(timeout);
       }
     }
     void load();
-    return () => controller.abort();
-  }, [campusDemo, draftStorageKey, userId]);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [campusDemo, draftStorageKey, userId, attempt]);
 
   useEffect(() => {
     // Persist only the loaded account's draft; a submitted form must stay cleared.
-    if (loadedDraftKey !== draftStorageKey || result) return;
+    if (!profileReady || result) return;
     try { window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft)); } catch {
       // The explicit Save draft action reports unavailable browser storage.
     }
-  }, [draft, draftStorageKey, loadedDraftKey, result]);
+  }, [draft, draftStorageKey, profileReady, result]);
 
   function update(field: DonationDraftField, value: string | boolean | string[]) {
     const address = field === "addressId" ? addresses.find((item) => item.id === value) : undefined;
@@ -298,6 +322,17 @@ export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean })
       backHref={ROUTES.donor.dashboard}
       backLabel={tx("ড্যাশবোর্ডে ফিরুন")}
     >
+      {!profileReady ? (
+        loadIssue === "address" ? (
+          <Alert tone="warning" title="Add a pickup address to your profile first."
+            action={<ButtonLink href={ROUTES.donor.addresses} size="sm">{tx("Manage addresses & pins")}</ButtonLink>} />
+        ) : loadIssue === "profile" ? (
+          <Alert tone="danger" title="Could not load your pickup profile."
+            action={<Button type="button" size="sm" onClick={() => { setLoadIssue(undefined); setAttempt((n) => n + 1); }}>{tx("Try again")}</Button>} />
+        ) : (
+          <div data-testid="donation-draft-loading"><LoadingSpinner label="Loading your food post…" /></div>
+        )
+      ) : <>
       <Stepper
         steps={wizardSteps}
         current={currentStep}
@@ -459,6 +494,7 @@ export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean })
           </aside>
         </div>
       )}
+      </>}
     </PortalShell>
   );
 }
