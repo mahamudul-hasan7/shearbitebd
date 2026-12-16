@@ -235,7 +235,7 @@ export function AppHeader({
             {searchOpen && (
               <nav
                 aria-label={tx("Page search results")}
-                className="absolute left-0 top-12 z-50 grid max-h-80 w-72 gap-1 overflow-y-auto rounded-2xl border border-white/85 bg-white/92 p-2 shadow-2xl backdrop-blur-2xl backdrop-saturate-180"
+                className="absolute left-0 top-12 z-50 grid max-h-80 w-72 gap-1 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl"
               >
                 <p className="px-3 py-2 text-xs text-muted-600">
                   {isBn
@@ -320,7 +320,7 @@ export function AppHeader({
             <aside
               className={cn(
                 theme.mobileDrawerPanel,
-                "liquid-glass-card relative flex h-full w-[min(86vw,22rem)] flex-col rounded-r-3xl border-r border-white/85 p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
+                "relative flex h-full w-[min(86vw,22rem)] flex-col rounded-r-3xl border-r border-slate-200/90 bg-white p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
               )}
             >
               <div className="mb-4 flex shrink-0 items-center justify-between border-b border-white/60 pb-3">
