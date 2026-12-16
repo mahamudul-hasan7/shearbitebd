@@ -122,6 +122,15 @@
   .compactItem { padding:12px 14px; }
   .panel { right:12px; }
 }
+@media(max-width:659px) {
+  /* Keep the inbox action clear of the floating role switch while scrolling. */
+  .feedList .itemMeta { margin-inline-end:32px; padding-right:0; }
+  .feedList .readButton, .feedList .readLabel {
+    position:static;
+    margin-inline-start:auto;
+    translate:none;
+  }
+}
 @media(max-width:374px) { .trigger { width:40px; } }
 @media(max-width:1023px) { .toast { top:76px; bottom:auto; right:14px; } }
 @media(prefers-reduced-motion:reduce) { .page *,.dialog *,.toast,.toast *,.trigger { animation:none!important; transition:none!important; } }

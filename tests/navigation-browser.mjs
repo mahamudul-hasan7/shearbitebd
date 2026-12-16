@@ -279,7 +279,10 @@ export async function runNavigationBrowserChecks({
 
             const dock = await nav().boundingBox();
             const quick = await page.getByTestId("demo-role-toggle").boundingBox();
-            assert.ok(quick.x >= dock.x + dock.width && quick.y >= dock.y);
+            assert.equal(dock.x, 12);
+            assert.equal(dock.x + dock.width, 320 - 12);
+            assert.equal(quick.x + quick.width, dock.x + dock.width);
+            assert.ok(quick.y + quick.height <= dock.y - 8);
             const primary = nav().locator("[data-primary-action]");
             const target = await primary.boundingBox();
             assert.ok(target.width >= 44 && target.height >= 44);

@@ -352,6 +352,12 @@
     gap: 13px;
   }
 }
+@media (max-width: 659px) and (max-height: 600px) {
+  /* Leave room for Quick Switch next to the pickup action on short phones. */
+  .activeCard > a {
+    margin-inline-end: 28px;
+  }
+}
 @media (max-width: 359px) {
   .activeCard h3 {
     font-size: 16px;

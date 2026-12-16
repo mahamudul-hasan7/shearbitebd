@@ -35,6 +35,10 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
         await previouslyRead.waitFor();
         assert.equal(await inbox.locator("article").count(),allCount);
         if(width<640) {
+          const quick = await page.getByTestId("demo-role-toggle").boundingBox();
+          const readButton = inbox.getByRole("button", {name:uiLabel("Mark read", language), exact:true}).first();
+          const readBox = await readButton.boundingBox();
+          assert.ok(readBox.x + readBox.width < quick.x, "Scrolling a notification past Quick Switch must leave Mark read tappable");
           const toolbar=await inbox.getByRole("region",{name:uiLabel("Notification filters",language)}).locator(':scope > div').first().boundingBox();
           assert.ok(toolbar.height<190,"The inbox controls must stay compact on a phone");
           assert.equal(await page.getByTestId("volunteer-duty-panel").count(),0,"The notifications page should focus on the inbox");

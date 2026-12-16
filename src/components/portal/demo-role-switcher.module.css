@@ -1,6 +1,6 @@
 .switcher {
-  /* Center the 44px switch beside the 76px mobile dock. */
-  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 16px);
+  /* Float 10px above the 76px dock on phones. */
+  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 86px);
   position: fixed;
   z-index: 40;
   right: max(12px, env(safe-area-inset-right));
@@ -75,7 +75,8 @@
   }
 }
 
-@media (min-width: 640px) and (max-width: 1023.98px) {
+/* The capped 520px dock leaves a separate corner on wide screens. */
+@media (min-width: 660px) and (max-width: 1023.98px) {
   .switcher {
     --offset: calc(max(14px, env(safe-area-inset-bottom)) + 16px);
   }
