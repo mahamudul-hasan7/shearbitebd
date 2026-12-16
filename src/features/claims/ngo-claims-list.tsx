@@ -13,10 +13,13 @@ import {
   RefreshCw,
   Truck,
 } from "lucide-react";
+import {
+  DashboardMetric,
+  DashboardMetrics,
+} from "@/components/dashboard/dashboard-ui";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StatCard } from "@/components/ui/stat-card";
 import { ClaimCard } from "@/features/claims/claim-card";
 import { ClaimFilters } from "@/features/claims/claim-filters";
 import { NgoClaimArchiveList } from "@/features/claims/ngo-claim-archive";
@@ -93,6 +96,7 @@ export function NGOClaimsList() {
       profileDescription={isBn ? tx("অনুমোদিত ও ভেরিফায়েড এনজিও") : tx("Verified NGO")}
       avatarInitials="HF"
       notificationHref={ROUTES.ngo.notifications}
+      actionsClassName="hidden lg:block"
       actions={
         <ButtonLink
           href={ROUTES.ngo.discover}
@@ -105,35 +109,35 @@ export function NGOClaimsList() {
     >
       <div className="grid gap-6">
         {/* 4 Enterprise Logistics KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
+        <DashboardMetrics columns={4}>
+          <DashboardMetric
             icon={Box}
             label={isBn ? tx("মোট উদ্ধার ক্লেইম") : tx("Total claims")}
             value={String(stats.total)}
             helper={isBn ? tx("সকল সক্রিয় ও সম্পন্ন লট") : tx("All visible rescue claims")}
           />
-          <StatCard
+          <DashboardMetric
             icon={Clock3}
             label={isBn ? tx("অপেক্ষমাণ লট") : tx("Reserved")}
             value={String(stats.reserved)}
             helper={isBn ? tx("ভলান্টিয়ার বরাদ্দের অপেক্ষায়") : tx("Awaiting volunteer")}
             tone="accent"
           />
-          <StatCard
+          <DashboardMetric
             icon={Truck}
             label={isBn ? tx("চলমান পিকআপ ও ট্রানজিট") : tx("In progress")}
             value={String(stats.inProgress)}
             helper={isBn ? tx("সংগ্রহ বা শেল্টারের পথে") : tx("Pickup or delivery")}
             tone="info"
           />
-          <StatCard
+          <DashboardMetric
             icon={PackageCheck}
             label={isBn ? tx("সফল বিতরণ সম্পন্ন") : tx("Completed")}
             value={String(stats.completed)}
             helper={isBn ? tx("ইমপ্যাক্ট রেকর্ডে অন্তর্ভুক্ত") : tx("Distribution recorded")}
             tone="success"
           />
-        </div>
+        </DashboardMetrics>
 
         {/* Search & Filters */}
         {state.data && (

@@ -26,6 +26,10 @@ import {
   Utensils,
   X,
 } from "lucide-react";
+import {
+  DashboardMetric,
+  DashboardMetrics,
+} from "@/components/dashboard/dashboard-ui";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { QrMatrix } from "@/components/donation/qr-matrix";
 import { Avatar } from "@/components/ui/avatar";
@@ -400,49 +404,26 @@ export function VolunteerIdCardView() {
               </div>
 
               {/* 3 Executive Delivery Impact KPI Tiles */}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="liquid-glass-tile flex items-center justify-between rounded-2xl border-emerald-200/80 bg-emerald-100/45 p-4">
-                  <div>
-                    <p className="text-xs font-semibold text-emerald-900">
-                      {tx("Completed handovers")}
-                    </p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums text-ink-900">
-                      {completedHandovers.toLocaleString(locale)}
-                    </p>
-                  </div>
-                  <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-950 text-white shadow-sm ring-1 ring-white/40">
-                    <PackageCheck className="size-5" />
-                  </span>
-                </div>
-
-                <div className="liquid-glass-tile flex items-center justify-between rounded-2xl border-emerald-200/80 bg-emerald-100/45 p-4">
-                  <div>
-                    <p className="text-xs font-semibold text-emerald-900">
-                      {tx("Meals rescued")}
-                    </p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums text-ink-900">
-                      {(storeProfile.totalRescuedMeals ?? 0).toLocaleString(locale)}
-                    </p>
-                  </div>
-                  <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-sm ring-1 ring-white/40">
-                    <Utensils className="size-5" />
-                  </span>
-                </div>
-
-                <div className="liquid-glass-tile flex items-center justify-between rounded-2xl border-sky-200/80 bg-sky-100/45 p-4">
-                  <div>
-                    <p className="text-xs font-semibold text-sky-900">
-                      {tx("Active service zones")}
-                    </p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums text-ink-900">
-                      {Math.max(1, rider?.serviceAreas?.length ?? 0).toLocaleString(locale)}
-                    </p>
-                  </div>
-                  <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-sm ring-1 ring-white/40">
-                    <Navigation className="size-5" />
-                  </span>
-                </div>
-              </div>
+              <DashboardMetrics columns={3}>
+                <DashboardMetric
+                  icon={PackageCheck}
+                  label={tx("Completed handovers")}
+                  value={completedHandovers.toLocaleString(locale)}
+                  tone="brand"
+                />
+                <DashboardMetric
+                  icon={Utensils}
+                  label={tx("Meals rescued")}
+                  value={(storeProfile.totalRescuedMeals ?? 0).toLocaleString(locale)}
+                  tone="success"
+                />
+                <DashboardMetric
+                  icon={Navigation}
+                  label={tx("Active service zones")}
+                  value={Math.max(1, rider?.serviceAreas?.length ?? 0).toLocaleString(locale)}
+                  tone="info"
+                />
+              </DashboardMetrics>
             </CardContent>
           </Card>
 

@@ -220,13 +220,13 @@ export function DonorDashboard() {
           })()}
 
           {!data.activeDonation && !held.length && latestDistribution && (
-            <DashboardWorkCard data-testid="donor-latest-distribution" className="flex flex-wrap items-center gap-3">
+            <DashboardWorkCard data-testid="donor-latest-distribution" className={ui.workCardCompact}>
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--role-soft)] text-[var(--role-ink)]">
                 <ClipboardCheck size={21} aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1 basis-40 break-words">
+              <div className="min-w-0 flex-1 break-words">
                 <p className="text-xs font-semibold text-[var(--role-ink)]">{tx("Latest completed distribution")}</p>
-                <h2 className="font-heading text-base font-semibold">{latestDistribution.title}<DemoBadge show={latestDistribution.isDemo} /></h2>
+                <h2 className="font-heading text-base font-semibold leading-snug">{latestDistribution.title}<DemoBadge show={latestDistribution.isDemo} /></h2>
               </div>
               <Link href={ROUTES.donor.donationTracking(latestDistribution.id)} className={ui.workAction}>
                 {tx("View distribution report")}
@@ -235,185 +235,185 @@ export function DonorDashboard() {
             </DashboardWorkCard>
           )}
 
-          <div className={hasDonations ? styles.postsAndImpact : "grid gap-6"}>
-            {hasDonations ? (
+          {hasDonations ? (
+            <>
               <section
-                className={styles.listSection}
-                aria-labelledby="donor-posts-heading"
+                className={styles.section}
+                aria-label={tx("Your contribution")}
+                data-testid="donor-contribution"
               >
-                <DashboardSectionHeading
-                  id="donor-posts-heading"
-                  title="Your donations"
-                  href={ROUTES.donor.donations}
-                />
-                <div
-                  className={styles.filters}
-                  role="group"
-                  aria-label={tx("Donation list filters")}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === "recent"}
-                    onClick={() => setActiveTab("recent")}
-                  >
-                    {tx("Recent posts")}
-                    <span>{number(data.donations.length)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeTab === "distributed"}
-                    onClick={() => setActiveTab("distributed")}
-                  >
-                    {tx("Distributed")}
-                    <span>{number(completed.length)}</span>
-                  </button>
-                </div>
-                {listings.length ? (
-                  <ul className={styles.list}>
-                    {listings.map((donation) => {
-                      const currentClaim =
-                        donation.status === DonationStatus.AVAILABLE &&
-                        donation.latestClaim?.status === "CANCELLED"
-                          ? undefined
-                          : donation.latestClaim;
-                      const claimIsNewer =
-                        currentClaim &&
-                        (!donation.updatedAt ||
-                          Date.parse(currentClaim.updatedAt) >=
-                            Date.parse(donation.updatedAt));
-                      const progress = buildRescueProgress({
-                        scope: "donation",
-                        status: claimIsNewer
-                          ? currentClaim.status
-                          : donation.status,
-                        routeStage: currentClaim?.routeStage,
-                        publishedAt: donation.publishedAt,
-                        reservedAt: currentClaim?.reservedAt,
-                        assignedAt: currentClaim?.assignedAt,
-                        pickedUpAt: currentClaim?.pickedUpAt,
-                        deliveredAt: currentClaim?.deliveredAt,
-                        distributedAt: currentClaim?.distributedAt,
-                        updatedAt: claimIsNewer
-                          ? currentClaim.updatedAt
-                          : donation.updatedAt,
-                        cancellationReason: donation.cancellationReason,
-                      });
-                      const isStopped = progress.state !== "complete" && progress.state !== "active" && progress.state !== "draft";
-
-                      return (
-                        <li key={donation.id}>
-                          <Link
-                            href={ROUTES.donor.donation(donation.id)}
-                            className={styles.listRow}
-                          >
-                            <span className={styles.listPhoto}>
-                              <DonationPhoto
-                                donation={donation}
-                                fill
-                                sizes="56px"
-                                className="object-cover"
-                              />
-                            </span>
-                            <span className={styles.listCopy}>
-                              <strong>{donation.title}<DemoBadge show={donation.isDemo} /></strong>
-                              <span>
-                                {formatDonationQuantity(donation)} ·{" "}
-                                {donation.pickup.approximateArea}
-                              </span>
-                              <span className="flex flex-wrap items-center gap-2 pt-0.5">
-                                <StatusBadge status={donation.status} />
-                                <span
-                                  className="inline-grid w-20 grid-cols-6 gap-0.5"
-                                  aria-hidden="true"
-                                >
-                                  {progress.steps.map((step) => {
-                                    const stoppedHere = isStopped && step.current;
-                                    return (
-                                      <span
-                                        key={step.id}
-                                        className={`h-1 rounded-full ${
-                                          stoppedHere
-                                            ? progress.state === "cancelled"
-                                              ? "bg-rose-600"
-                                              : "bg-amber-500"
-                                            : step.done
-                                              ? "bg-emerald-500"
-                                              : step.current
-                                                ? "bg-emerald-400"
-                                                : "bg-slate-200"
-                                        }`}
-                                      />
-                                    );
-                                  })}
-                                </span>
-                                <span className="text-[11px] font-bold text-slate-600 tabular-nums">
-                                  {tx(
-                                    "Step {0}/{1}",
-                                    progress.completedSteps,
-                                    progress.steps.length,
-                                  )}
-                                </span>
-                              </span>
-                            </span>
-                            <ArrowRight
-                              className={styles.rowArrow}
-                              size={17}
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <div className={styles.empty}>
-                    <HandHeart size={28} aria-hidden="true" />
-                    <p>
-                      {tx(
-                        activeTab === "recent"
-                          ? "Your first food post starts here."
-                          : "Your completed distributions will appear here.",
-                      )}
-                    </p>
-                    <span>
-                      {tx(
-                        activeTab === "recent"
-                          ? "Use Post extra food above when you are ready."
-                          : "Meals count after the NGO records distribution.",
-                      )}
-                    </span>
-                  </div>
-                )}
+                <DashboardSectionHeading title="Your contribution" />
+                <DonorImpactGrid stats={data.stats} />
               </section>
-            ) : (
-              <DonorFirstDonation setup={data.setup} />
-            )}
-            <div className={styles.contributionColumn}>
-              {hasDonations && (
+
+              <div className={styles.postsAndImpact}>
                 <section
-                  className={styles.section}
-                  aria-label={tx("Your contribution")}
-                  data-testid="donor-contribution"
+                  className={styles.listSection}
+                  aria-labelledby="donor-posts-heading"
                 >
-                  <DashboardSectionHeading title="Your contribution" />
-                  <DonorImpactGrid stats={data.stats} />
+                  <DashboardSectionHeading
+                    id="donor-posts-heading"
+                    title="Your donations"
+                    href={ROUTES.donor.donations}
+                  />
+                  <div
+                    className={styles.filters}
+                    role="group"
+                    aria-label={tx("Donation list filters")}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={activeTab === "recent"}
+                      onClick={() => setActiveTab("recent")}
+                    >
+                      {tx("Recent posts")}
+                      <span>{number(data.donations.length)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={activeTab === "distributed"}
+                      onClick={() => setActiveTab("distributed")}
+                    >
+                      {tx("Distributed")}
+                      <span>{number(completed.length)}</span>
+                    </button>
+                  </div>
+                  {listings.length ? (
+                    <ul className={styles.list}>
+                      {listings.map((donation) => {
+                        const currentClaim =
+                          donation.status === DonationStatus.AVAILABLE &&
+                          donation.latestClaim?.status === "CANCELLED"
+                            ? undefined
+                            : donation.latestClaim;
+                        const claimIsNewer =
+                          currentClaim &&
+                          (!donation.updatedAt ||
+                            Date.parse(currentClaim.updatedAt) >=
+                              Date.parse(donation.updatedAt));
+                        const progress = buildRescueProgress({
+                          scope: "donation",
+                          status: claimIsNewer
+                            ? currentClaim.status
+                            : donation.status,
+                          routeStage: currentClaim?.routeStage,
+                          publishedAt: donation.publishedAt,
+                          reservedAt: currentClaim?.reservedAt,
+                          assignedAt: currentClaim?.assignedAt,
+                          pickedUpAt: currentClaim?.pickedUpAt,
+                          deliveredAt: currentClaim?.deliveredAt,
+                          distributedAt: currentClaim?.distributedAt,
+                          updatedAt: claimIsNewer
+                            ? currentClaim.updatedAt
+                            : donation.updatedAt,
+                          cancellationReason: donation.cancellationReason,
+                        });
+                        const isStopped = progress.state !== "complete" && progress.state !== "active" && progress.state !== "draft";
+
+                        return (
+                          <li key={donation.id}>
+                            <Link
+                              href={ROUTES.donor.donation(donation.id)}
+                              className={styles.listRow}
+                            >
+                              <span className={styles.listPhoto}>
+                                <DonationPhoto
+                                  donation={donation}
+                                  fill
+                                  sizes="56px"
+                                  className="object-cover"
+                                />
+                              </span>
+                              <span className={styles.listCopy}>
+                                <strong>{donation.title}<DemoBadge show={donation.isDemo} /></strong>
+                                <span>
+                                  {formatDonationQuantity(donation)} ·{" "}
+                                  {donation.pickup.approximateArea}
+                                </span>
+                                <span className="flex flex-wrap items-center gap-2 pt-0.5">
+                                  <StatusBadge status={donation.status} />
+                                  <span
+                                    className="inline-grid w-20 grid-cols-6 gap-0.5"
+                                    aria-hidden="true"
+                                  >
+                                    {progress.steps.map((step) => {
+                                      const stoppedHere = isStopped && step.current;
+                                      return (
+                                        <span
+                                          key={step.id}
+                                          className={`h-1 rounded-full ${
+                                            stoppedHere
+                                              ? progress.state === "cancelled"
+                                                ? "bg-rose-600"
+                                                : "bg-amber-500"
+                                              : step.done
+                                                ? "bg-emerald-500"
+                                                : step.current
+                                                  ? "bg-emerald-400"
+                                                  : "bg-slate-200"
+                                          }`}
+                                        />
+                                      );
+                                    })}
+                                  </span>
+                                  <span className="text-[11px] font-bold text-slate-600 tabular-nums">
+                                    {tx(
+                                      "Step {0}/{1}",
+                                      progress.completedSteps,
+                                      progress.steps.length,
+                                    )}
+                                  </span>
+                                </span>
+                              </span>
+                              <ArrowRight
+                                className={styles.rowArrow}
+                                size={17}
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <div className={styles.empty}>
+                      <HandHeart size={28} aria-hidden="true" />
+                      <p>
+                        {tx(
+                          activeTab === "recent"
+                            ? "Your first food post starts here."
+                            : "Your completed distributions will appear here.",
+                        )}
+                      </p>
+                      <span>
+                        {tx(
+                          activeTab === "recent"
+                            ? "Use Post extra food above when you are ready."
+                            : "Meals count after the NGO records distribution.",
+                        )}
+                      </span>
+                    </div>
+                  )}
                 </section>
-              )}
+                <div className={styles.contributionColumn}>
+                  <CommunityAchievements />
+                  <DonorImpactSummaryCard
+                    stats={data.stats}
+                    records={data.impactRecords}
+                    categoryBreakdown={data.categoryBreakdown}
+                  />
+                  {data.supportedNgos.length > 0 && (
+                    <SupportedNgosCard ngos={data.supportedNgos} />
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="grid gap-6">
+              <DonorFirstDonation setup={data.setup} />
               <CommunityAchievements />
             </div>
-            {hasDonations && (
-              <div className="grid gap-5">
-                <DonorImpactSummaryCard
-                  stats={data.stats}
-                  records={data.impactRecords}
-                  categoryBreakdown={data.categoryBreakdown}
-                />
-                {data.supportedNgos.length > 0 && (
-                  <SupportedNgosCard ngos={data.supportedNgos} />
-                )}
-              </div>
-            )}
-          </div>
+          )}
 
           <div
             className={

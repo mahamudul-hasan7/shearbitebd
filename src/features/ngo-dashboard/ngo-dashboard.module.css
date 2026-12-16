@@ -310,6 +310,30 @@
   }
 }
 @media (max-width: 639px) {
+  .noActive {
+    padding: 14px 16px;
+    gap: 11px;
+  }
+  .noActive h3 {
+    font-size: 15px;
+  }
+  .noActive p {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .linksCard h2 {
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  .linksCard a {
+    min-height: 58px;
+    padding: 11px 15px;
+  }
+  .linksCard small {
+    margin-top: 2px;
+    line-height: 1.5;
+  }
   .recommendBody {
     padding: 18px;
   }

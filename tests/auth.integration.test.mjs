@@ -981,10 +981,9 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       const contribution = await page.getByTestId("donor-contribution").boundingBox();
       const achievements = await page.getByTestId("community-achievements").boundingBox();
       assert.ok(posts && contribution && achievements);
-      if (width < 1024) {
-        assert.ok(posts.y + posts.height <= contribution.y + 1, "The post list comes before impact on mobile");
-      } else {
-        assert.ok(posts.x + posts.width <= contribution.x + 1, "Desktop puts contribution beside the post list");
+      assert.ok(contribution.y + contribution.height <= posts.y + 1, "Contribution appears before the post list");
+      if (width >= 1024) {
+        assert.ok(posts.x + posts.width <= achievements.x + 1, "Desktop puts badges and impact summary beside the post list");
         await page.setViewportSize({ width: 1024, height: 844 });
         const metrics = page.getByTestId("donor-impact").locator("[data-stat]");
         assert.equal(await metrics.count(), 3);

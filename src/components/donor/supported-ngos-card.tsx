@@ -20,7 +20,7 @@ export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
         action={
           <Link
             href={ROUTES.donor.ngos}
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 font-heading hover:underline"
+            className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 font-heading hover:underline"
           ><UiText source={"সবগুলো দেখুন →"} /></Link>
         }
       />
@@ -29,15 +29,15 @@ export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
           <Link
             key={ngo.id}
             href={ROUTES.donor.ngoProfile(ngo.id)}
-            className="liquid-glass-tile group rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400/60"
+            className="liquid-glass-tile group min-w-0 overflow-hidden rounded-2xl p-3.5 sm:p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-400/60"
           >
-            <div className="flex items-start gap-3">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-800 ring-1 ring-emerald-300/50 shadow-2xs">
-                <Building2 className="size-6" />
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-10 sm:size-12 shrink-0 place-items-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-800 ring-1 ring-emerald-300/50 shadow-2xs">
+                <Building2 className="size-5 sm:size-6" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="truncate font-black text-ink-900 font-heading">{ngo.name}</h3>
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <h3 className="min-w-0 truncate font-black text-ink-900 font-heading">{ngo.name}</h3>
                   <ArrowRight className="size-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-1" />
                 </div>
                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-600">
