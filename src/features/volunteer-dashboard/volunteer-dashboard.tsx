@@ -18,7 +18,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { RiderMissionFocus } from "./rider-mission-focus";
-import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RiderDashboardOverview } from "./rider-dashboard-overview";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-ui";
@@ -66,7 +65,6 @@ export function VolunteerDashboard() {
   } = useVolunteerStore();
   const acceptanceLock=useRef(false);
   const [progressStale, setProgressStale] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [releasingMission, setReleasingMission] = useState(false);
 
   useEffect(() => {
@@ -113,14 +111,6 @@ export function VolunteerDashboard() {
       activeMission.currentStage !== "completed" &&
       new Date(activeMission.safeDeadline).getTime() <= now,
   );
-
-  async function refreshDashboard() {
-    if (refreshing) return;
-    setRefreshing(true);
-    try { await fetchDispatches(); setProgressStale(false); }
-    catch { setProgressStale(true); }
-    finally { setRefreshing(false); }
-  }
 
   async function handleReleaseMission() {
     if (!activeMission || releasingMission || progressStale) return;
@@ -173,8 +163,8 @@ export function VolunteerDashboard() {
       profileDescription={`${profile.squadRank} · ${profile.universityAffiliation}`}
       avatarInitials={volunteerInitials}
       compactHeader={hasCurrentMission}
-      headerClassName={mobile.header}
-      actions={<RiderRefreshButton onClick={() => void refreshDashboard()} disabled={refreshing} />}
+      headerClassName={cn(mobile.header, mobile.dutyHeader)}
+      actions={<VolunteerDutySwitch placement="header" />}
     >
       <div className={cn(ui.stack, mobile.dashboard)}>
         {/* SOS Delay Banner if Active */}
@@ -512,7 +502,6 @@ export function VolunteerDashboard() {
                 {tx("সব ডিসপ্যাচ পেজ খুলুন →")}</ButtonLink>
             </div>
 
-            {!hasCurrentMission && <VolunteerDutySwitch inline />}
             {dutyReady && !progressStale && !dispatches.length && (
               <p className="py-3 text-center text-sm text-muted-600">{tx("এখন কোনো available dispatch নেই। NGO claim করলে এখানে দেখা যাবে।")}</p>
             )}

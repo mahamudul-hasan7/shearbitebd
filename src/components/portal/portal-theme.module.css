@@ -650,5 +650,5 @@
 }
 
 @media (max-width: 1023px) {
-  .theme[data-portal-role="volunteer"] button { min-height: 44px; }
+  .theme[data-portal-role="volunteer"] button:not([data-compact-control="true"]) { min-height: 44px; }
 }
