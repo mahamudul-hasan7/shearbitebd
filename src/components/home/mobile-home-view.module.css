@@ -12,11 +12,12 @@
   .language button { min-height:44px; min-width:44px; padding-inline:8px; }
   .menuButton { display:grid; width:44px; height:44px; flex-shrink:0; place-items:center; border:1px solid #dfe7e0; border-radius:11px; background:#fff; color:#244b37; }
 
-  .hero { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; min-height:540px; padding:195px var(--home-gutter) 32px; background:#effaf5; color:#022c22; }
+  .hero { position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between; gap:145px; overflow:hidden; min-height:540px; padding:16px var(--home-gutter) 32px; background:#effaf5; color:#022c22; }
   .hero::after { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(180deg, rgba(242,250,246,0) 0%, rgba(242,250,246,0.18) 32%, rgba(242,250,246,0.88) 54%, #f1faf6 74%, #f3f7f4 100%); }
   .heroImage { z-index:0; object-position:65% 29%; }
+  .heroTop { position:relative; z-index:2; width:100%; max-width:656px; margin-inline:auto; animation:arrive 400ms ease-out both; }
   .heroContent { position:relative; z-index:2; width:100%; max-width:656px; margin-inline:auto; animation:arrive 400ms ease-out both; }
-  .eyebrow { display:inline-flex; align-items:center; gap:7px; margin:0 0 14px; padding:5px 12px; border:1px solid #a7f3d0; border-radius:999px; background:rgba(236,253,245,0.92); color:#065f46; font-size:12px; font-weight:600; line-height:1.5; backdrop-filter:blur(6px); }
+  .eyebrow { display:inline-flex; align-items:center; gap:7px; margin:0; padding:5px 12px; border:1px solid #a7f3d0; border-radius:999px; background:rgba(236,253,245,0.94); color:#065f46; font-size:12px; font-weight:600; line-height:1.5; box-shadow:0 6px 18px -6px rgba(2,44,34,0.2); backdrop-filter:blur(8px); }
   .hero h1 { margin:0; font-family:var(--font-heading); font-size:clamp(26px,7vw,39px); font-weight:800; line-height:1.25; letter-spacing:-.02em; color:#022c22; }
   .hero h1 > span { display:block; }
   .hero h1 > span:last-child { color:#047857; }
@@ -106,7 +107,7 @@
   .heroImage { object-position: 84% 30%; }
 }
 @media(min-width:640px) and (max-width:1023px) {
-  .hero { min-height:490px; padding-bottom:33px; }
+  .hero { min-height:490px; padding-block:22px 33px; gap:140px; }
   .heroImage { object-position:50% 35%; }
   .hero h1 { font-size:42px; }
   .intro { max-width:44ch; }
@@ -119,7 +120,7 @@
   .brand > span:first-child { width:31px; height:31px; }
   .brand > span:nth-child(2) > span:first-child { font-size:16px; }
   .language button { padding-inline:6px; }
-  .hero { min-height:458px; padding-block:155px 25px; }
+  .hero { min-height:458px; padding-block:14px 25px; gap:115px; }
   .intro { font-size:13px; }
   .heroActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:8px; }
   .heroAction,.heroProcessLink { width:100%; min-width:0; gap:7px; padding-inline:10px; }
