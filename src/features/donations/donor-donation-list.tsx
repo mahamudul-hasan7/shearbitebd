@@ -20,8 +20,9 @@ import { downloadCsv } from "@/lib/export-csv";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DonationManagementCard } from "@/components/donation/donation-management-card";
+import { DashboardMetric, DashboardMetrics } from "@/components/dashboard/dashboard-ui";
 import { DonorDonationArchiveList } from "@/features/donations/donor-donation-archive";
-import { CollectionToolbar } from "@/components/portal/collection-toolbar";
+import { CollectionFilterTabs, CollectionToolbar, collectionToolbarStyles } from "@/components/portal/collection-toolbar";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,6 @@ import { FoodCategory, FOOD_CATEGORY_LABELS, PriorityLevel } from "@/lib/constan
 import { newestPostFirst } from "@/features/donor-dashboard/active-donation";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { asyncState, toServiceError, type AsyncState } from "@/services/shared";
 import { donationService } from "@/services/donation.service";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -165,6 +165,7 @@ export function DonorDonationList() {
       activeHref={ROUTES.donor.donations}
       title={tx("আমার খাদ্য অনুদানসমূহ")}
       description={tx("ক্যাফেটেরিয়া ও রেস্তোরাঁর উদ্বৃত্ত খাবারের তালিকা তৈরি, লাইভ স্ট্যাটাস মনিটরিং এবং ভলান্টিয়ার হ্যান্ডওভার ট্র্যাকিং।")}
+      headerClassName="flex-row flex-wrap items-center justify-between gap-2.5"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {filtered.length > 0 && (
@@ -174,13 +175,14 @@ export function DonorDonationList() {
               size="sm"
               leftIcon={<Download className="size-4" />}
               onClick={exportDonationsCsv}
+              className="h-11 px-3 text-xs sm:h-9"
             >
               {tx("Export CSV")}
             </Button>
           )}
           <Link
             href={ROUTES.donor.newDonation}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
+            className="hidden lg:inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
           >
             <Plus className="size-4 stroke-[2.5]" />
             <span><UiText source={"নতুন খাবার পোস্ট করুন"} /></span>
@@ -217,115 +219,73 @@ export function DonorDonationList() {
       {state.data && (
         <div className="space-y-6">
           {/* 1. Clear Operational KPI Summary Cards */}
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={tx("Donation overview")}>
-            <div className="liquid-glass-tile rounded-2xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 font-heading">{tx("মোট অনুদান পোস্ট")}</span>
-                <span className="grid size-8 place-items-center rounded-xl bg-slate-500/12 text-slate-700 ring-1 ring-slate-300/40">
-                  <PackageOpen className="size-4" />
-                </span>
-              </div>
-              <p className="mt-2 text-2xl font-black text-slate-900 font-heading">
-                {tx("{0}টি", donations.length)}
-              </p>
-              <p className="text-[11px] text-slate-500 font-medium">{tx("ক্যাফেটেরিয়ার তালিকা")}</p>
-            </div>
-
-            <div className="liquid-glass-tile rounded-2xl border-sky-200/80 bg-sky-100/40 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 font-heading">{tx("চলমান রেসকিউ")}</span>
-                <span className="grid size-8 place-items-center rounded-xl bg-sky-500/15 text-sky-700 ring-1 ring-sky-300/40">
-                  <Clock3 className="size-4" />
-                </span>
-              </div>
-              <p className="mt-2 text-2xl font-black text-sky-800 font-heading">
-                {tx("{0}টি", activeRescuesCount)}
-              </p>
-              <p className="text-[11px] text-sky-700 font-medium">{tx("পিকআপ ও ডেলিভারি সক্রিয়")}</p>
-            </div>
-
-            <div className="liquid-glass-tile rounded-2xl border-emerald-200/80 bg-emerald-100/40 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 font-heading">{tx("সফল বিতরণ সম্পন্ন")}</span>
-                <span className="grid size-8 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-300/40">
-                  <CheckCircle2 className="size-4" />
-                </span>
-              </div>
-              <p className="mt-2 text-2xl font-black text-emerald-800 font-heading">
-                {tx("{0}টি", completedCount)}
-              </p>
-              <p className="text-[11px] text-emerald-700 font-medium">{tx("{0} বেলার খাবার বিতরণ হয়েছে", completedMeals)}</p>
-            </div>
-
-            <div className="liquid-glass-tile rounded-2xl border-emerald-200/80 bg-emerald-100/40 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 font-heading">{tx("খাদ্য সুরক্ষা স্কোর")}</span>
-                <span className="grid size-8 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-300/40">
-                  <ShieldCheck className="size-4" />
-                </span>
-              </div>
-              <p className="mt-2 text-2xl font-black text-emerald-900 font-heading">
-                {tx("১০০%")}</p>
-              <p className="text-[11px] text-emerald-700 font-medium">{tx("নিরাপদ কোল্ড-চেইন মান")}</p>
-            </div>
+          <section aria-label={tx("Donation overview")}>
+            <DashboardMetrics columns={4}>
+              <DashboardMetric
+                icon={PackageOpen}
+                label={tx("মোট অনুদান পোস্ট")}
+                value={tx("{0}টি", donations.length)}
+                helper={tx("ক্যাফেটেরিয়ার তালিকা")}
+              />
+              <DashboardMetric
+                icon={Clock3}
+                label={tx("চলমান রেসকিউ")}
+                value={tx("{0}টি", activeRescuesCount)}
+                helper={tx("পিকআপ ও ডেলিভারি সক্রিয়")}
+                tone="info"
+              />
+              <DashboardMetric
+                icon={CheckCircle2}
+                label={tx("সফল বিতরণ সম্পন্ন")}
+                value={tx("{0}টি", completedCount)}
+                helper={tx("{0} বেলার খাবার বিতরণ হয়েছে", completedMeals)}
+                tone="success"
+              />
+              <DashboardMetric
+                icon={ShieldCheck}
+                label={tx("খাদ্য সুরক্ষা স্কোর")}
+                value={tx("১০০%")}
+                helper={tx("নিরাপদ কোল্ড-চেইন মান")}
+                tone="accent"
+              />
+            </DashboardMetrics>
           </section>
 
           {/* 2. Streamlined Navigation Tabs & Filters Bar */}
           <CollectionToolbar label={tx("Donation filters")}>
-            {/* Keep drafts separate from published rescues. */}
-            <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 text-xs font-bold font-heading">
-              {DONATION_TABS.map((item) => {
-                if (item.key === "drafts" && !tabCounts.drafts && tab !== "drafts") return null;
-                const isActive = tab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setTab(item.key)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      "shrink-0 inline-flex items-center gap-2 rounded-xl px-4 py-2 transition-all cursor-pointer",
-                      isActive
-                        ? "bg-emerald-600 text-white font-black shadow-xs"
-                        : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    )}
-                  >
-                    <span>{tx(BENGALI_TAB_LABELS[item.key] ?? item.label)}</span>
-                    <span
-                      className={cn(
-                        "rounded-md px-1.5 py-0.5 text-[10px]",
-                        isActive ? "bg-emerald-700 text-white" : "bg-white text-slate-700 shadow-2xs"
-                      )}
-                    >
-                      {tabCounts[item.key] ?? 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <CollectionFilterTabs
+              label={tx("Donation filters")}
+              value={tab}
+              onChange={setTab}
+              options={DONATION_TABS.filter(
+                (item) => !(item.key === "drafts" && !tabCounts.drafts && tab !== "drafts"),
+              ).map((item) => ({
+                id: item.key,
+                label: tx(BENGALI_TAB_LABELS[item.key] ?? item.label),
+                count: tabCounts[item.key] ?? 0,
+              }))}
+            />
 
             {/* Bottom Row: Search & Filters */}
-            <div className="grid gap-2.5 sm:grid-cols-12 items-center pt-2 border-t border-slate-100">
-              {/* Search Bar */}
-              <div className="relative sm:col-span-5">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+            <div className="grid gap-2 sm:grid-cols-12 sm:items-center">
+              <div className="relative sm:col-span-6">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
                 <input
                   type="text"
                   aria-label={tx("Search donations")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={tx("খাবারের নাম, রেফারেন্স কোড বা এলাকা দিয়ে খুঁজুন...")}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9.5 pr-4 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-hidden transition-all"
+                  className={`${collectionToolbarStyles.control} pl-9 pr-3`}
                 />
               </div>
 
-              {/* Category Dropdown */}
-              <div className="sm:col-span-3">
+              <div className="grid grid-cols-2 gap-2 sm:contents">
                 <select
                   aria-label={tx("Food category")}
                   value={category}
                   onChange={(e) => setCategory(e.target.value as FoodCategory | "all")}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-hidden"
+                  className={`${collectionToolbarStyles.control} px-2.5 font-semibold sm:col-span-3`}
                 >
                   <option value="all">{tx("সব ধরনের খাবার")}</option>
                   {Object.values(FoodCategory).map((item) => (
@@ -334,15 +294,12 @@ export function DonorDonationList() {
                     </option>
                   ))}
                 </select>
-              </div>
 
-              {/* Sort Dropdown */}
-              <div className="sm:col-span-4">
                 <select
                   aria-label={tx("Sort donations")}
                   value={sort}
                   onChange={(e) => setSort(e.target.value as DonationSort)}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-hidden"
+                  className={`${collectionToolbarStyles.control} px-2.5 font-semibold sm:col-span-3`}
                 >
                   <option value="deadline">{tx("নিরাপদ মেয়াদ (জরুরি আগে)")}</option>
                   <option value="updated">{tx("সম্প্রতি আপডেট")}</option>

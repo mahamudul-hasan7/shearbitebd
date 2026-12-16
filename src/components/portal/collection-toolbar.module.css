@@ -1,28 +1,131 @@
 .toolbar {
   display: grid;
-  gap: 14px;
+  gap: 8px;
   min-width: 0;
-  padding: 16px;
+  padding: 10px 12px;
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-card);
-  background: var(--glass-surface);
-  -webkit-backdrop-filter: var(--glass-blur-card);
-  backdrop-filter: var(--glass-blur-card);
-  box-shadow: var(--glass-shadow-card);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 58%);
+  -webkit-backdrop-filter: var(--glass-blur-control);
+  backdrop-filter: var(--glass-blur-control);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    0 6px 20px -14px rgb(15 23 42 / 14%);
 }
-.toolbar :is(input, select) {
-  min-height: 44px;
-  border-radius: var(--radius-control);
+.tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 46%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 84%);
 }
-.toolbar button {
-  min-height: 44px;
+.tabs::-webkit-scrollbar {
+  display: none;
 }
-.toolbar button[aria-pressed="true"] {
-  background: var(--role-soft, var(--brand-50));
-  color: var(--role-ink, var(--brand-800));
-  border-color: var(--role-border, var(--brand-200));
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-600);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms, color 150ms, border-color 150ms, box-shadow 150ms;
 }
-.toolbar button[aria-pressed="true"] > span:last-child:not(:first-child) {
-  background: var(--surface);
-  color: var(--role-ink, var(--brand-800));
+.tab:hover {
+  background: rgb(255 255 255 / 74%);
+  color: var(--ink-900);
+}
+.tab[aria-pressed="true"] {
+  background: var(--role-accent, var(--brand-700));
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--role-accent, var(--brand-700)) 45%, transparent);
+}
+.tab[data-tone="danger"][aria-pressed="true"] {
+  background: #e11d48;
+  box-shadow: 0 2px 8px -3px rgb(225 29 72 / 40%);
+}
+.tabBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgb(15 23 42 / 7%);
+  color: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tab[aria-pressed="true"] .tabBadge {
+  background: rgb(255 255 255 / 22%);
+  color: white;
+}
+.control {
+  height: 38px;
+  min-height: 38px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 86%);
+  background: rgb(255 255 255 / 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    0 2px 6px -4px rgb(15 23 42 / 10%);
+  color: var(--ink-900);
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 150ms, background 150ms, box-shadow 150ms;
+}
+.control::placeholder {
+  color: var(--muted-400, #94a3b8);
+}
+select.control {
+  padding-block: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.control:focus {
+  outline: none;
+  background: white;
+  border-color: var(--role-accent, var(--brand-600));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--role-accent, var(--brand-600)) 14%, transparent);
+}
+@media (max-width: 1023px) {
+  .toolbar :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 639px) {
+  .toolbar {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .control {
+    height: 40px;
+    min-height: 40px;
+  }
 }

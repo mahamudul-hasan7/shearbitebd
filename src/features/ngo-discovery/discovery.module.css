@@ -41,38 +41,36 @@
 }
 .controls {
   display: grid;
-  gap: 15px;
-  border: 1px solid rgb(255 255 255 / 82%);
-  border-radius: 22px;
-  padding: 18px;
-  background: linear-gradient(145deg, rgb(255 255 255 / 76%), rgb(255 255 255 / 52%));
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  gap: 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: rgb(255 255 255 / 58%);
+  -webkit-backdrop-filter: var(--glass-blur-control);
+  backdrop-filter: var(--glass-blur-control);
   box-shadow:
-    inset 0 1px 0.5px rgb(255 255 255 / 92%),
-    0 16px 36px -18px rgb(15 23 42 / 14%);
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    0 6px 20px -14px rgb(15 23 42 / 14%);
 }
 .controlRow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 .search {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 1 1 300px;
+  flex: 1 1 280px;
   min-width: 0;
-  border: 1px solid rgb(255 255 255 / 84%);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 58%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 86%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 72%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 92%),
-    0 4px 12px -8px rgb(12 40 75 / 14%);
-  padding-left: 13px;
+    0 2px 6px -4px rgb(15 23 42 / 10%);
+  padding-left: 11px;
 }
 .search > svg {
   color: var(--muted-600);
@@ -81,12 +79,12 @@
 .search input {
   width: 100%;
   min-width: 0;
-  min-height: 46px;
+  min-height: 38px;
   border: 0 !important;
   outline: none;
   background: transparent !important;
   box-shadow: none !important;
-  padding: 8px;
+  padding: 6px 8px;
   font-size: 13px;
 }
 .search:focus-within {
@@ -97,7 +95,7 @@
 .viewToggle a,
 .filterButton,
 .pageSelect {
-  min-height: 44px;
+  min-height: 38px;
   border-radius: 10px;
   font-size: 12px;
 }
@@ -113,11 +111,15 @@
   background: var(--role-soft, var(--brand-50));
 }
 .pageSelect {
+  height: 38px;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 9px 30px 9px 12px;
+  padding: 0 28px 0 11px;
   max-width: 100%;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sort {
   display: flex;
@@ -155,39 +157,56 @@
     0 4px 14px -4px rgb(12 40 75 / 16%);
 }
 .chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 46%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 84%);
+}
+.chips::-webkit-scrollbar {
+  display: none;
 }
 .chip {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid rgb(255 255 255 / 82%);
-  border-radius: 999px;
-  min-height: 44px;
-  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 11px;
   font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   font-weight: 600;
-  background: rgb(255 255 255 / 54%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
-  backdrop-filter: blur(12px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%);
-  transition: background 160ms, border-color 160ms, transform 160ms, box-shadow 160ms;
+  color: var(--muted-600);
+  background: transparent;
+  transition: background 150ms, border-color 150ms, color 150ms, box-shadow 150ms;
 }
 .chip:hover {
-  background: rgb(255 255 255 / 78%);
+  background: rgb(255 255 255 / 74%);
+  color: var(--ink-900);
 }
 .chip[aria-pressed="true"] {
-  background: var(--role-soft, #edf5f1);
-  border-color: var(--role-border, #cee1d7);
-  color: var(--role-ink, #124f40);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 92%),
-    0 6px 14px -8px color-mix(in srgb, var(--role-accent, #176b55) 28%, transparent);
+  background: var(--role-accent, #124f40);
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--role-accent, #176b55) 45%, transparent);
+}
+.radii .chip {
+  border-color: rgb(255 255 255 / 82%);
+  background: rgb(255 255 255 / 54%);
 }
 .controlFooter {
   display: flex;
@@ -196,9 +215,9 @@
   justify-content: space-between;
   gap: 6px 12px;
   border-top: 1px solid rgb(255 255 255 / 58%);
-  padding-top: 12px;
+  padding-top: 8px;
   font-size: 12px;
-  line-height: 1.8;
+  line-height: 1.5;
   color: var(--muted-600);
 }
 .controlFooter strong {
@@ -750,6 +769,13 @@
   .filterButton {
     display: flex;
   }
+  .search input,
+  .pageSelect {
+    font-size: 16px;
+  }
+  .pageSelect {
+    height: 40px;
+  }
 }
 @media (max-width: 639px) {
   .workspace {
@@ -774,14 +800,18 @@
     font-size: 23px;
   }
   .controls {
-    padding: 13px;
-    gap: 12px;
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 14px;
   }
   .controlRow {
-    gap: 9px;
+    gap: 7px;
   }
   .search {
     flex-basis: 100%;
+  }
+  .search input {
+    min-height: 40px;
   }
   .sort {
     flex: 1;
@@ -798,17 +828,17 @@
     margin-left: auto;
   }
   .viewToggle a {
-    padding: 7px 11px;
+    padding: 6px 10px;
   }
   .viewToggle span {
     display: none;
   }
   .chips {
-    gap: 6px;
+    gap: 4px;
   }
   .chips .chip {
-    padding: 8px 11px;
-    font-size: 11px;
+    padding: 0 10px;
+    font-size: 12px;
   }
   .cardGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -960,9 +990,7 @@
     padding: 10px;
   }
   .pageSelect {
-    padding-left: 8px;
-    padding-right: 24px;
-    font-size: 11px;
+    padding: 0 24px 0 10px;
   }
 }
 @media (max-width: 375px) {

@@ -25,6 +25,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PortalShell } from "@/components/layout/portal-shell";
+import { CollectionToolbar, collectionToolbarStyles } from "@/components/portal/collection-toolbar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useSavedNgos } from "@/features/ngos/use-saved-ngos";
@@ -194,26 +195,24 @@ export function NGODirectory() {
           </section>
 
           {/* 2. Cohesive Search & Smart Filter Ribbon */}
-          <div className="liquid-glass-card rounded-2xl p-3.5 sm:p-4.5 space-y-3.5">
-            <div className="grid gap-2.5 sm:grid-cols-12 items-center">
-              {/* Search Bar */}
+          <CollectionToolbar label={tx("ভেরিফায়েড পার্টনার এনজিও নেটওয়ার্ক")}>
+            <div className="grid gap-2 sm:grid-cols-12 sm:items-center">
               <div className="relative sm:col-span-4">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={tx("সংস্থার নাম, এলাকা বা মিশন দিয়ে খুঁজুন...")}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9.5 pr-4 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-hidden transition-all"
+                  className={`${collectionToolbarStyles.control} pl-9 pr-3`}
                 />
               </div>
 
-              {/* Service Area Dropdown */}
-              <div className="sm:col-span-3">
+              <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:contents">
                 <select
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-hidden"
+                  className={`${collectionToolbarStyles.control} px-2.5 font-semibold sm:col-span-3`}
                 >
                   <option value="all">{tx("সকল মেট্রো সার্ভিস এলাকা")}</option>
                   {locations.map((area) => (
@@ -222,14 +221,11 @@ export function NGODirectory() {
                     </option>
                   ))}
                 </select>
-              </div>
 
-              {/* Food Category Dropdown */}
-              <div className="sm:col-span-3">
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as FoodCategory | "all")}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-hidden"
+                  className={`${collectionToolbarStyles.control} px-2.5 font-semibold sm:col-span-3`}
                 >
                   <option value="all">{tx("সকল গ্রহণযোগ্য খাদ্য ধরন")}</option>
                   {Object.values(FoodCategory).map((cat) => (
@@ -238,14 +234,11 @@ export function NGODirectory() {
                     </option>
                   ))}
                 </select>
-              </div>
 
-              {/* Beneficiary Type Dropdown */}
-              <div className="sm:col-span-2">
                 <select
                   value={cause}
                   onChange={(e) => setCause(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-emerald-500 focus:outline-hidden"
+                  className={`${collectionToolbarStyles.control} px-2.5 font-semibold min-[480px]:col-span-2 sm:col-span-2`}
                 >
                   <option value="all">{tx("সব সুবিধাভোগী")}</option>
                   {causes.map((c) => (
@@ -258,20 +251,19 @@ export function NGODirectory() {
             </div>
 
             {/* Bottom Row: Bookmark toggle + Count and Reset */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs font-heading">
-              <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none text-slate-700 font-bold hover:text-emerald-700 transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={savedOnly}
-                    onChange={(e) => setSavedOnly(e.target.checked)}
-                    className="size-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span className="flex items-center gap-1.5">
-                    <Bookmark className="size-3.5 text-emerald-600" />
-                    {tx("শুধুমাত্র সংরক্ষিত এনজিও (")}{savedNgoIds.size}{tx("টি সেভ করা)")}</span>
-                </label>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs font-heading">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-slate-700 font-bold hover:text-emerald-700 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={savedOnly}
+                  onChange={(e) => setSavedOnly(e.target.checked)}
+                  className="size-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="flex items-center gap-1.5">
+                  <Bookmark className="size-3.5 text-emerald-600" />
+                  {tx("শুধুমাত্র সংরক্ষিত এনজিও (")}{savedNgoIds.size}{tx("টি সেভ করা)")}
+                </span>
+              </label>
 
               <div className="flex items-center gap-3">
                 <p className="font-bold text-slate-500">
@@ -291,7 +283,7 @@ export function NGODirectory() {
                 )}
               </div>
             </div>
-          </div>
+          </CollectionToolbar>
 
           {/* 3. NGO Cards Stream */}
           {ngos.length === 0 ? (
