@@ -90,12 +90,6 @@
   .focus a { grid-area: 2 / 2; }
 }
 @media (max-width: 1023px) {
-  .back { position: absolute; top: 0; left: 0; z-index: 2; margin: 0; }
-  .back a { width: 44px; min-height: 44px; justify-content: center; padding: 0; }
-  .back a span { display: none; }
-  .missionHeader > div:first-child { padding-left: 52px; }
-}
-@media (max-width: 1023px) {
   .header > div:first-child > div, .header > div:first-child > p { display: none; }
   .focus h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .focus .route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

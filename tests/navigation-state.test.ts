@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   missionNavigation,
+  mobileMissionHref,
   selectedNavigationHref,
 } from "../src/components/navigation/navigation-state";
 
@@ -27,6 +28,16 @@ test("nested pages select one most-specific menu item while explicit sections re
   assert.equal(
     selectedNavigationHref(items, "/ngo/discovery", "/ngo/discovery"),
     undefined,
+  );
+});
+
+test("mobile mission links only target ongoing work and otherwise show the dispatch duty switch", () => {
+  const dispatch = "/volunteer/dispatches#dispatch-duty";
+  assert.equal(mobileMissionHref(null), dispatch);
+  assert.equal(mobileMissionHref({ id: "previous", currentStage: "completed" }), dispatch);
+  assert.equal(
+    mobileMissionHref({ id: "current", currentStage: "en_route_pickup" }),
+    "/volunteer/missions/current",
   );
 });
 

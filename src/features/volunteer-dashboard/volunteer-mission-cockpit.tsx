@@ -354,10 +354,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       profileName={session?.displayName || "Volunteer"}
       notificationHref={ROUTES.volunteer.notifications}
       backHref={ROUTES.volunteer.dispatches}
-      backClassName={mobile.back}
+      backClassName={styles.rescueBack}
       backLabel={tx("Return to dispatches")}
       compactHeader
-      headerClassName={`${mobile.header} ${mobile.missionHeader}`}
+      headerClassName={styles.rescueHeader}
       actions={<RiderRefreshButton onClick={() => setRevision(value => value + 1)} disabled={loading} />}
     >
       <div className={styles.workspace}>

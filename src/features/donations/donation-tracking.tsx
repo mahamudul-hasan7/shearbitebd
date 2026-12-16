@@ -51,6 +51,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
         "Saved checkpoints show the same food journey across donor, NGO and volunteer accounts.",
       )}
       backHref={ROUTES.donor.donation(donationId)}
+      backClassName={styles.rescueBack}
       backLabel={tx("Donation details")}
       notificationHref={ROUTES.donor.notifications}
       compactHeader

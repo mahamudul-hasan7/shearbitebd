@@ -31,6 +31,7 @@ import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-stor
 import { ROUTES } from "@/lib/routes";
 import {
   missionNavigation,
+  mobileMissionHref,
   selectedNavigationHref,
 } from "@/components/navigation/navigation-state";
 import { NavigationFeedback } from "@/components/navigation/navigation-feedback";
@@ -69,11 +70,12 @@ export function AppHeader({
   const drawer = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawerId = useId();
+  const missionHref = drawerOpen
+    ? mobileMissionHref(activeMission)
+    : activeMission && ROUTES.volunteer.mission(activeMission.id);
   const items = missionNavigation(
     getNavigation(role) as DesktopNavItem[],
-    role === "volunteer" && activeMission
-      ? ROUTES.volunteer.mission(activeMission.id)
-      : undefined,
+    role === "volunteer" ? missionHref ?? undefined : undefined,
   );
   const selected = selectedNavigationHref(
     items,

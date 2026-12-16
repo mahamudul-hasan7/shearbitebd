@@ -2,7 +2,7 @@
 
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
-import { PortalFrameContext } from "./portal-frame";
+import { focusedPortalPath, PortalFrameContext } from "./portal-frame";
 import { usePageEntrance } from "@/components/navigation/navigation-motion";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -86,8 +86,7 @@ export function PortalShell({
   ]);
   const shouldHideMobileNav =
     hideMobileNav ||
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    pathname.includes("/missions/") ||
+    focusedPortalPath(pathname) ||
     activeHref.endsWith("/new") ||
     activeHref.includes("/tracking") ||
     activeHref.includes("/confirm-delivery") ||

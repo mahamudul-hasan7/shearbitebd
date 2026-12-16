@@ -2943,7 +2943,7 @@ test("browser demo cleanup uses real identity counts photos notifications langua
     await volunteer.getByRole("button", { name: uiName("Open mobile navigation menu"), exact: true }).click();
     const navigation = volunteer.getByRole("dialog", { name: uiName("Account navigation"), exact: true });
     assert.equal(await navigation.locator('a[href*="mission-uiu-mastul"]').count(), 0);
-    assert.equal(await navigation.getByRole("link", { name: uiName("বর্তমান মিশন"), exact: true }).getAttribute("href"), "/volunteer/dashboard#active-mission");
+    assert.equal(await navigation.getByRole("link", { name: uiName("বর্তমান মিশন"), exact: true }).getAttribute("href"), "/volunteer/dispatches#dispatch-duty");
     await volunteer.getByRole("button", { name: uiName("Close navigation"), exact: true }).click();
     await volunteer.screenshot({ path: screenshots + "/volunteer-profile-mobile.png", fullPage: true });
     await volunteer.getByRole("button", { name: uiName("Open account menu"), exact: true }).click();

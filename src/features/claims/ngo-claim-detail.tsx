@@ -64,6 +64,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
       profileName={session?.displayName || "NGO"}
       notificationHref={ROUTES.ngo.notifications}
       backHref={ROUTES.ngo.claims}
+      backClassName={styles.rescueBack}
       backLabel={tx("Back to claims")}
       compactHeader
       headerClassName={styles.rescueHeader}

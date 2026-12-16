@@ -1,3 +1,14 @@
+import type { VolunteerMission } from "@/features/volunteer-dashboard/volunteer-types";
+import { ROUTES } from "@/lib/routes";
+
+export function mobileMissionHref(
+  mission: Pick<VolunteerMission, "id" | "currentStage"> | null,
+) {
+  return mission && mission.currentStage !== "completed"
+    ? ROUTES.volunteer.mission(mission.id)
+    : ROUTES.volunteer.dispatches + "#dispatch-duty";
+}
+
 export function selectedNavigationHref(
   items: readonly { href: string }[],
   activeHref: string,

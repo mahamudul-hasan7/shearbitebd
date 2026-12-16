@@ -51,7 +51,7 @@ export function VolunteerDutySwitch({
       role="switch"
       aria-labelledby={labelId}
       aria-checked={on}
-      aria-describedby={locked && !isHeader ? hintId : undefined}
+      aria-describedby={locked ? hintId : undefined}
       aria-busy={dutySaving || !dutyReady}
       title={locked ? tx(lockedText) : undefined}
       disabled={!dutyReady || dutySaving || !canGoOnDuty || locked}
@@ -68,7 +68,10 @@ export function VolunteerDutySwitch({
     return (
       <section
         data-testid="dispatch-duty"
-        className="liquid-glass-tile inline-flex max-w-full flex-col items-end rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5"
+        className={cn(
+          "liquid-glass-tile inline-flex max-w-full flex-col items-end rounded-2xl px-2.5 py-1 sm:px-3.5 sm:py-1.5",
+          locked && "sm:max-lg:flex-row-reverse sm:max-lg:items-center sm:max-lg:gap-3",
+        )}
       >
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div className="min-w-0 text-right sm:text-left">
@@ -82,6 +85,11 @@ export function VolunteerDutySwitch({
           </div>
           {switchButton}
         </div>
+        {locked && (
+          <p id={hintId} className="mt-1 max-w-[136px] text-right text-xs leading-snug text-amber-900 sm:mt-0 sm:max-w-48 lg:sr-only">
+            {tx(lockedText)}
+          </p>
+        )}
         {dutyReady && !canGoOnDuty && (
           <p className="mt-1 max-w-[200px] text-right text-[11px] text-amber-800 sm:max-w-none">{tx("Admin approval is required to use duty controls.")}</p>
         )}
@@ -96,8 +104,9 @@ export function VolunteerDutySwitch({
   }
 
   return (
-    <section data-testid={isInline ? "dispatch-duty" : "volunteer-duty-switch"}
-      className={isInline ? "border-b border-slate-200/80 pb-2" : "liquid-glass-tile rounded-xl p-3"}>
+    <section id={isInline ? "dispatch-duty" : undefined}
+      data-testid={isInline ? "dispatch-duty" : "volunteer-duty-switch"}
+      className={isInline ? "scroll-mt-48 border-b border-slate-200/80 pb-2" : "liquid-glass-tile rounded-xl p-3"}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p id={labelId} className="text-sm font-semibold text-slate-900">{tx(isInline ? "Duty status" : "Duty ON/OFF")}</p>

@@ -359,12 +359,32 @@
   }
 }
 @media (max-width: 1023px) {
+  .rescueBack {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 2;
+    margin: 0;
+  }
+  .rescueBack a {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .rescueBack a span,
+  .rescueHeader > div:first-child > :is(div, p) {
+    display: none;
+  }
   .rescueHeader {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px;
+    padding-left: 52px;
     align-items: center;
     gap: 10px;
     margin-bottom: 12px;
+  }
+  .rescueHeader > div:last-child {
+    align-self: center;
   }
   .rescueHeader h1 {
     margin: 0;

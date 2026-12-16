@@ -45,6 +45,14 @@ export async function runRiderMobileWorkflowChecks(h) {
         if (width < 1024) {
           const progressLink = page.getByRole("link", { name: t("Mission progress"), exact: true });
           assert.equal(await progressLink.getAttribute("href"), await primary.getAttribute("href"));
+          const missionTab = bottom.locator("[data-primary-action]");
+          assert.equal(await missionTab.getAttribute("href"), await primary.getAttribute("href"));
+          const duty = page.getByTestId("dispatch-duty");
+          const dutyControl = duty.getByRole("switch");
+          assert.ok(await dutyControl.isDisabled());
+          const hint = duty.getByText(t("Finish your active mission before turning duty off."), { exact: true });
+          await hint.waitFor();
+          assert.equal(await dutyControl.getAttribute("aria-describedby"), await hint.getAttribute("id"));
         }
         const stats = page.getByTestId("rider-impact");
         if (width < 1024) {

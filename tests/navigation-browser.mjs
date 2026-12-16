@@ -41,6 +41,7 @@ export async function runNavigationBrowserChecks({
           const context = await browser.newContext({
             baseURL: base,
             viewport: { width, height: 1000 },
+            hasTouch: width < 1024,
           });
           await context.addInitScript((lang) => {
             localStorage.setItem("sharebite_preferred_lang", lang);
@@ -256,6 +257,47 @@ export async function runNavigationBrowserChecks({
             fullPage: true,
             animations: "disabled",
           });
+          if (width < 1024) {
+            await page.setViewportSize({ width: 320, height: 568 });
+            if (role === "volunteer") {
+              await nav().locator(`a[href="${second}"]`).tap();
+              await page.waitForURL(base + second);
+            }
+            const filters = page.locator('main [role="search"] [aria-expanded]').first();
+            await filters.tap();
+            const options = page.locator('main [role="search"] button[aria-pressed]');
+            const last = options.last();
+            await last.waitFor();
+            assert.ok(await options.count() >= 4);
+            assert.ok(await options.evaluateAll(nodes => nodes.every(node => {
+              const box = node.getBoundingClientRect();
+              return box.left >= 0 && box.right <= innerWidth && box.height >= 44;
+            })));
+            await last.tap();
+            assert.equal(await filters.getAttribute("aria-expanded"), "false");
+            assert.equal(await last.getAttribute("aria-pressed"), "true");
+
+            const dock = await nav().boundingBox();
+            const quick = await page.getByTestId("demo-role-toggle").boundingBox();
+            assert.ok(quick.x >= dock.x + dock.width && quick.y >= dock.y);
+            const primary = nav().locator("[data-primary-action]");
+            const target = await primary.boundingBox();
+            assert.ok(target.width >= 44 && target.height >= 44);
+            const destination = {
+              donor: "/donor/donations/new",
+              ngo: "/ngo/requests/new",
+              volunteer: "/volunteer/dispatches#dispatch-duty",
+            }[role];
+            await primary.locator(":scope > span:last-child").tap();
+            await page.waitForURL(base + destination);
+            if (role === "volunteer") {
+              const duty = page.locator("#dispatch-duty [role=switch]");
+              await duty.waitFor();
+              const box = await duty.boundingBox();
+              const header = await page.locator("header").first().boundingBox();
+              assert.ok(box.y >= header.y + header.height && box.y + box.height <= dock.y);
+            }
+          }
           checks.push({
             role,
             language,

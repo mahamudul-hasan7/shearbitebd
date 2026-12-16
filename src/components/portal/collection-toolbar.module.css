@@ -12,6 +12,9 @@
     inset 0 1px 0 rgb(255 255 255 / 88%),
     0 6px 20px -14px rgb(15 23 42 / 14%);
 }
+.filterToggle {
+  display: none;
+}
 .tabs {
   display: flex;
   flex-wrap: nowrap;
@@ -115,6 +118,51 @@ select.control {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--role-accent, var(--brand-600)) 14%, transparent);
 }
 @media (max-width: 1023px) {
+  .filterToggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    background: rgb(255 255 255 / 72%);
+    color: var(--ink-900);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+  }
+  .filterToggle > span:last-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    color: var(--role-accent, var(--brand-700));
+  }
+  .filterToggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .tabs {
+    display: none;
+  }
+  .tabs[data-expanded="true"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 6px;
+    overflow: visible;
+  }
+  .tab {
+    min-height: 44px;
+    height: auto;
+    padding: 6px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .toolbar :is(input, select) {
     font-size: 16px;
   }
