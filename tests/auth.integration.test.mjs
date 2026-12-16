@@ -456,11 +456,23 @@ test("cross-site writes, including login and logout, are rejected", async () => 
 
 const registration = {
   email: "registered@example.test", password: "NewPassword123", fullName: "Registered Donor", phone: "01812345678", role: "DONOR",
-  termsAccepted: true, details: { address: "Badda, Dhaka", donorType: "individual" },
+  termsAccepted: true, details: { address: "Badda, Dhaka", donorType: "individual", coordinates: { latitude: 23.7806, longitude: 90.4074 } },
 };
 
 test("registration validates role, password, email, phone and accepted terms on the server", async () => {
-  for (const change of [{ role: "ADMIN" }, { role: "random" }, { password: "" }, { email: "bad" }, { phone: "123" }, { termsAccepted: false }, { details: [] }, { details: {} }]) {
+  for (const change of [
+    { role: "ADMIN" },
+    { role: "random" },
+    { password: "" },
+    { email: "bad" },
+    { phone: "123" },
+    { termsAccepted: false },
+    { details: [] },
+    { details: {} },
+    { details: { address: "Badda, Dhaka", donorType: "individual" } },
+    { details: { address: "Badda, Dhaka", donorType: "individual", coordinates: { latitude: 200, longitude: 90 } } },
+    { role: "NGO", organizationName: "Test NGO", details: { address: "Badda, Dhaka", registrationNumber: "NGO-TEST-002" } },
+  ]) {
     assert.equal((await request("/api/auth/register", { method: "POST", body: { ...registration, ...change } })).status, 400);
   }
 });
@@ -472,6 +484,9 @@ test("registration persists the account and creates a session; duplicate email a
   const data = await response.json();
   assert.equal(data.user.password, undefined);
   const user = await prisma.user.findUnique({ where: { email: registration.email } });
+  const primaryAddress = await prisma.address.findFirstOrThrow({ where: { ownerId: user.id, isPrimary: true } });
+  assert.equal(primaryAddress.latitude, 23.7806);
+  assert.equal(primaryAddress.longitude, 90.4074);
   assert.equal(user.password, registration.password, "password hashing is intentionally deferred");
   for (const change of [{ email: registration.email.toUpperCase(), phone: "01812345679" }, { email: "another@example.test", phone: "+8801812345678" }]) {
     assert.equal((await request("/api/auth/register", { method: "POST", body: { ...registration, ...change } })).status, 409);
@@ -494,11 +509,19 @@ test("NGO and volunteer registration create their own role-bound sessions", asyn
     const response = await request("/api/auth/register", { method: "POST", body: {
       ...registration, email: `new-${role.toLowerCase()}@example.test`, phone, role,
       organizationName: role === "NGO" ? "Registered NGO" : "",
-      details: { address: "Badda, Dhaka", registrationNumber: "NGO-TEST-001", transportMethod: "bicycle" },
+      details: {
+        address: "Badda, Dhaka",
+        registrationNumber: "NGO-TEST-001",
+        transportMethod: "bicycle",
+        ...(role === "NGO" ? { coordinates: { latitude: 23.7979, longitude: 90.4496 } } : {}),
+      },
     } });
     assert.equal(response.status, 201);
     const data = await response.json();
     assert.equal(data.session.role, role);
+    const savedAddress = await prisma.address.findFirstOrThrow({ where: { ownerId: data.user.id, isPrimary: true } });
+    assert.equal(savedAddress.latitude, role === "NGO" ? 23.7979 : null);
+    assert.equal(savedAddress.longitude, role === "NGO" ? 90.4496 : null);
     const cookie = response.headers.get("set-cookie").split(";")[0];
     assert.equal((await request(`/${role.toLowerCase()}/dashboard`, { cookie })).status, 200);
   }

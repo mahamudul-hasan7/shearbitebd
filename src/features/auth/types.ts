@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/constants/roles";
+import type { Coordinates } from "@/types/domain";
 
 export type RegistrationRole = "donor" | "ngo" | "volunteer";
 
@@ -13,6 +14,7 @@ export interface RegistrationData {
   registrationNumber: string;
   beneficiaryType: string;
   address: string;
+  coordinates: Coordinates | null;
   city: string;
   transport: string;
   availability: string;
@@ -30,6 +32,7 @@ export const INITIAL_REGISTRATION_DATA: RegistrationData = {
   registrationNumber: "",
   beneficiaryType: "shelter",
   address: "",
+  coordinates: null,
   city: "Dhaka",
   transport: "bicycle",
   availability: "weekends",

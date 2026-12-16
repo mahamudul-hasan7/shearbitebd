@@ -4,6 +4,7 @@ import { createAccount } from "@/lib/db/accounts";
 import { Prisma } from "@prisma/client";
 import { UserRole } from "@/lib/constants/roles";
 import { authenticatedResponse, readObjectBody } from "@/lib/auth/server";
+import { isCoordinates } from "@/lib/locations";
 import { validateBangladeshPhone, validateEmail, validatePassword } from "@/features/auth/validation";
 
 export async function POST(request: Request) {
@@ -32,8 +33,17 @@ export async function POST(request: Request) {
     }
   }
   profile.organizationName = typeof organizationName === "string" ? organizationName.trim() : fullName.trim();
+  if (isCoordinates(rawDetails.coordinates)) {
+    profile.coordinates = { latitude: rawDetails.coordinates.latitude, longitude: rawDetails.coordinates.longitude };
+  }
   if (!profile.address || (resolvedRole === UserRole.NGO && (!profile.registrationNumber || !profile.organizationName))) {
     return NextResponse.json({ error: "ঠিকানা এবং সংস্থার প্রয়োজনীয় নিবন্ধন তথ্য দিন।" }, { status: 400 });
+  }
+  if ((resolvedRole === UserRole.DONOR || resolvedRole === UserRole.NGO) && !isCoordinates(profile.coordinates)) {
+    return NextResponse.json(
+      { error: "মানচিত্রে আপনার অবস্থানের পিন নির্বাচন করুন (দাতা ও এনজিও নিবন্ধনের জন্য বাধ্যতামূলক)।" },
+      { status: 400 },
+    );
   }
   try {
     const user = await createAccount({ email, password, displayName: resolvedRole === UserRole.NGO ? profile.organizationName : fullName.trim(), phone, role: resolvedRole, profile });

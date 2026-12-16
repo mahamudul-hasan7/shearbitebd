@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { LocationPicker } from "@/components/maps/location-picker";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import {
   INITIAL_REGISTRATION_DATA,
@@ -141,8 +142,11 @@ export function RegisterForm() {
       organizationName: "Sample organization",
       registrationNumber: "DEMO-" + suffix,
       address: "Sample address, Dhaka",
+      coordinates:
+        role === "volunteer" ? null : { latitude: 23.7979, longitude: 90.4496 },
       notes: "Sample profile for a registration demonstration.",
     });
+    setErrors({});
     setTermsAccepted(false);
     goToStep(1);
   }
@@ -173,6 +177,7 @@ export function RegisterForm() {
           termsAccepted,
           details: {
             address: data.address,
+            coordinates: role !== "volunteer" ? data.coordinates : undefined,
             city: data.city,
             donorType: data.donorType,
             organizationName: data.organizationName,
@@ -468,6 +473,23 @@ export function RegisterForm() {
                 error={errors.address}
                 containerClassName="sm:col-span-2"
               />
+              {role !== "volunteer" && (
+                <div className="min-w-0 sm:col-span-2">
+                  <LocationPicker
+                    required
+                    value={data.coordinates}
+                    error={errors.coordinates}
+                    onChange={(coordinates) => {
+                      setData((current) => ({ ...current, coordinates }));
+                      setErrors((current) => ({
+                        ...current,
+                        coordinates: undefined,
+                        form: undefined,
+                      }));
+                    }}
+                  />
+                </div>
+              )}
               <Textarea
                 label={tx(
                   role === "ngo"
@@ -493,6 +515,14 @@ export function RegisterForm() {
                   [tx("Email address"), data.email],
                   [tx("Mobile number"), data.phone],
                   [tx("Address"), data.address],
+                  ...(role !== "volunteer" && data.coordinates
+                    ? [
+                        [
+                          tx("Map location pin"),
+                          `${data.coordinates.latitude}, ${data.coordinates.longitude}`,
+                        ],
+                      ]
+                    : []),
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>

@@ -51,6 +51,7 @@ export async function createAccount(input: Omit<DBUser, "id" | "createdAt"> & { 
     const address = await tx.address.create({ data: {
       id: `address-${randomUUID()}`, ownerId: user.id, label: "Primary address", isPrimary: true,
       addressLine: details.address || "", area: details.serviceAreas?.[0] || details.city || "Dhaka", city: details.city || "Dhaka",
+      latitude: details.coordinates?.latitude ?? null, longitude: details.coordinates?.longitude ?? null,
     } });
     const verificationStatus = input.verified ? "VERIFIED" : "PENDING";
     if (user.role === "DONOR") {
