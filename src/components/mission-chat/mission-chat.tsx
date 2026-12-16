@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, Send, X } from "lucide-react";
+import { Lock, MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createRequestId } from "@/lib/request-id";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -11,16 +11,28 @@ type Message = {
   id: number; body: string; createdAt: string;
   sender: { id: string; displayName: string; role: "DONOR" | "NGO" | "VOLUNTEER" };
 };
-type Page = { messages: Message[]; more: boolean };
+type Page = { messages: Message[]; more: boolean; closed?: boolean };
 const roleLabel = { DONOR: "Donor", NGO: "NGO", VOLUNTEER: "Rider" };
 const json = { "Content-Type": "application/json" };
 
-export function MissionChat({ claimId, userId, title }: { claimId: string; userId: string; title: string }) {
+export function MissionChat({
+  claimId,
+  userId,
+  title,
+  closed = false,
+}: {
+  claimId: string;
+  userId: string;
+  title: string;
+  closed?: boolean;
+}) {
   const tx = useUiText(), { language } = useLanguage();
   const endpoint = `/api/claims/${encodeURIComponent(claimId)}/messages`;
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null), list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [unread, setUnread] = useState(0);
+  const [serverClosed, setServerClosed] = useState(closed);
+  const isClosed = closed || serverClosed;
   const [messages, setMessages] = useState<Message[]>([]), [loaded, setLoaded] = useState(false);
   const [more, setMore] = useState(false), [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState(""), [sending, setSending] = useState(false);
@@ -42,8 +54,11 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
         if (!open) {
           const response = await fetch(endpoint + "?summary=1", { signal: controller.signal, cache: "no-store" });
           if (!response.ok) throw new Error();
-          const data = await response.json();
-          if (!controller.signal.aborted) setUnread(data.unread);
+          const data: { unread: number; closed?: boolean } = await response.json();
+          if (!controller.signal.aborted) {
+            setUnread(data.unread);
+            if (typeof data.closed === "boolean") setServerClosed(data.closed);
+          }
           return;
         }
         const response = await fetch(endpoint + (latest ? `?after=${latest}` : ""), { signal: controller.signal, cache: "no-store" });
@@ -59,6 +74,7 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
         } else if (data.messages.length) {
           setMessages(previous => [...previous, ...data.messages]);
         }
+        if (typeof data.closed === "boolean") setServerClosed(data.closed);
         latest = data.messages.at(-1)?.id ?? latest;
         setLoaded(true);
         setFeedError(false);
@@ -72,6 +88,12 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
     }
     wake.current = sync;
     void sync();
+    if (isClosed) {
+      return () => {
+        controller.abort();
+        pageRequest.current?.abort();
+      };
+    }
     const timer = window.setInterval(sync, open ? 2000 : 5000);
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("focus", sync);
@@ -82,7 +104,7 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("focus", sync);
     };
-  }, [endpoint, open]);
+  }, [endpoint, isClosed, open]);
 
   useLayoutEffect(() => {
     const node = list.current;
@@ -125,13 +147,19 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
   async function send(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || sendingLock.current) return;
+    if (isClosed || !body || sendingLock.current) return;
     sendingLock.current = true;
     setSending(true);
     setSendError(false);
     try {
       if (retry.current?.body !== body) retry.current = { body, id: createRequestId() };
       const response = await fetch(endpoint, { method: "POST", headers: json, body: JSON.stringify({ body, requestId: retry.current.id }) });
+      if (response.status === 409) {
+        retry.current = null;
+        setServerClosed(true);
+        setSendError(false);
+        return;
+      }
       if (!response.ok) throw new Error();
       retry.current = null;
       setDraft("");
@@ -147,6 +175,7 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
       dialog.current?.showModal(); setOpen(true);
     }}>
       <MessageCircle size={17} aria-hidden="true" />{tx("Mission chat")}
+      {isClosed && <span className={styles.closedTag}>{tx("Chat closed")}</span>}
       {unread > 0 && <span className={styles.badge} aria-label={tx("{0} unread messages", unread)}>{unread.toLocaleString(language)}</span>}
     </button>
     <dialog ref={dialog} aria-labelledby={titleId} className={styles.dialog} onClose={() => setOpen(false)}>
@@ -162,7 +191,11 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
         }}>
           {more && <button type="button" className={styles.earlier} disabled={loadingOlder} onClick={earlier}>{tx("Earlier messages")}</button>}
           {!loaded && !feedError && <p role="status">{tx("Loading messages…")}</p>}
-          {loaded && !messages.length && <p className={styles.empty}>{tx("Coordinate pickup or delivery with the people on this mission.")}</p>}
+          {loaded && !messages.length && (
+            <p className={styles.empty}>
+              {tx(isClosed ? "No messages were recorded during this mission." : "Coordinate pickup or delivery with the people on this mission.")}
+            </p>
+          )}
           <ol aria-label={tx("Mission messages")} aria-live="polite" aria-relevant="additions">
             {messages.map(message => <li key={message.id} data-own={message.sender.id === userId}>
               <div className={styles.byline}><strong>{message.sender.displayName}</strong> · {tx(roleLabel[message.sender.role])}</div>
@@ -173,10 +206,17 @@ export function MissionChat({ claimId, userId, title }: { claimId: string; userI
         </div>
         {feedError && <p role="status" className={styles.feedback}>{tx("Chat could not update. Reconnecting…")}</p>}
         {sendError && <p role="alert" className={styles.feedback}>{tx("Message could not be sent. Try sending again.")}</p>}
-        <form onSubmit={send} className={styles.composer}>
-          <input aria-label={tx("Write a message")} placeholder={tx("Write a message")} value={draft} maxLength={1000} readOnly={sending} onChange={event => { setDraft(event.target.value); setSendError(false); }} />
-          <button type="submit" aria-label={tx("Send message")} disabled={!draft.trim() || sending}><Send size={19} /></button>
-        </form>
+        {isClosed ? (
+          <div role="status" className={styles.closedNotice}>
+            <Lock size={15} aria-hidden="true" />
+            <span>{tx("Mission chat is closed. Previous messages stay read-only.")}</span>
+          </div>
+        ) : (
+          <form onSubmit={send} className={styles.composer}>
+            <input aria-label={tx("Write a message")} placeholder={tx("Write a message")} value={draft} maxLength={1000} readOnly={sending} onChange={event => { setDraft(event.target.value); setSendError(false); }} />
+            <button type="submit" aria-label={tx("Send message")} disabled={!draft.trim() || sending}><Send size={19} /></button>
+          </form>
+        )}
       </div>
     </dialog>
   </>;

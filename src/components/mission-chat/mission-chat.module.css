@@ -4,6 +4,7 @@
 }
 .trigger { gap: 7px; padding: 0 12px; color: var(--role-ink, #075b46); background: var(--surface, white); border: 1px solid var(--role-border, #b7dacf); font-size: .875rem; font-weight: 650; }
 .badge { padding: 0 6px; background: #09654e; color: white; border-radius: 12px; }
+.closedTag { padding: 2px 7px; border-radius: 999px; background: #edf2ef; color: #52635b; font-size: .72rem; font-weight: 650; }
 .dialog { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(100vw, 26rem); max-width: none; padding: 0; border: 0; background: #f7fbf9; color: #182e28; box-shadow: -8px 0 32px #20372b26; }
 .dialog::backdrop { background: rgb(17 37 31 / 10%); backdrop-filter: none; }
 .shell { display: flex; flex-direction: column; height: 100%; }
@@ -25,4 +26,6 @@
 .composer button { color: white; background: #11644d; }
 .composer button:disabled { opacity: .5; }
 .feedback { margin: 0; padding: 6px 16px; font-size: .875rem; }
-@media(max-width: 639px) { .dialog { width: 100vw; } }
+.closedNotice { display: flex; align-items: center; gap: 8px; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #dbe8df; background: #f2f6f4; color: #475a52; font-size: .82rem; font-weight: 600; }
+.closedNotice svg { flex-shrink: 0; }
+@media(max-width: 639px) { .dialog { inset: 0 auto 0 0; width: 100vw; } }

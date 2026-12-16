@@ -3523,6 +3523,15 @@ test("mission chat stores one copy per retry and scopes membership, history and 
   await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { action: "release", claimId: rescue.claim.id } });
   assert.equal((await request(route, { cookie: rescue.volunteer })).status, 404);
   assert.equal((await request(route, { ...send, cookie: rescue.volunteer })).status, 404);
+  for (const terminalStatus of ["DISTRIBUTED", "CANCELLED", "EXPIRED"]) {
+    await prisma.claim.update({ where: { id: rescue.claim.id }, data: { status: terminalStatus } });
+    const closedSummary = await jsonResult(route + "?summary=1", ngo);
+    assert.equal(closedSummary.closed, true, terminalStatus);
+    const closedFeed = await jsonResult(route, donor);
+    assert.equal(closedFeed.closed, true, terminalStatus);
+    assert.equal(closedFeed.messages.length, 50, terminalStatus);
+    assert.equal((await request(route, { ...donor, method: "POST", body: { body: "Late message", requestId: randomUUID() } })).status, 409, terminalStatus);
+  }
 });
 
 test("browser mission chat exchanges messages on mobile and desktop and restores history", { skip: process.env.RUN_MISSION_CHAT_BROWSER !== "1", timeout: 120000 }, async () => {
@@ -3577,5 +3586,11 @@ test("browser mission chat exchanges messages on mobile and desktop and restores
     await rider.locator("header").getByRole("button", { name: "বাংলা", exact: true }).click();
     await rider.getByRole("button", { name: "মিশন চ্যাট", exact: true }).waitFor();
     assert.equal(await rider.getByRole("link", { name: "SMS পাঠান", exact: true }).count(), 2);
+    await prisma.claim.update({ where: { id: rescue.claim.id }, data: { status: "DISTRIBUTED" } });
+    await donor.reload({ waitUntil: "networkidle" });
+    await donor.getByRole("button", { name: /^Mission chat.*Chat closed$/ }).click();
+    await chat(donor).getByText("I am at the gate.").waitFor();
+    await chat(donor).getByText("Mission chat is closed. Previous messages stay read-only.").waitFor();
+    assert.equal(await chat(donor).getByRole("textbox").count(), 0);
   } finally { await browser.close(); }
 });

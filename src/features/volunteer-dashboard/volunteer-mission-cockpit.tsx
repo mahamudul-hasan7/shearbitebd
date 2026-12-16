@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { useVolunteerStore } from "./volunteer-store";
 import type { MissionStage } from "./volunteer-types";
 import { IncidentPanel } from "@/features/incidents/incident-panel";
+import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import styles from "@/components/rescue/rescue-coordination.module.css";
 const ACTIONS: Partial<Record<MissionStage, string>> = {
@@ -617,7 +618,13 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       </p>
                     </div>
                     {mission.claimId && session && (
-                      <MissionChat key={`${session.id}:${mission.claimId}`} userId={session.id} claimId={mission.claimId} title={mission.foodTitle} />
+                      <MissionChat
+                        key={`${session.id}:${mission.claimId}`}
+                        userId={session.id}
+                        claimId={mission.claimId}
+                        title={mission.foodTitle}
+                        closed={isMissionChatClosed(mission.claimStatus)}
+                      />
                     )}
                   </div>
                   <RescueProgress

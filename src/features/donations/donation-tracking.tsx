@@ -18,6 +18,7 @@ import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import { ROUTES } from "@/lib/routes";
+import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { useDonationTracking } from "./use-donation-tracking";
 import { formatAddress } from "@/features/claims/claim-presentation";
 import styles from "@/components/rescue/rescue-coordination.module.css";
@@ -103,7 +104,13 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 </p>
               </div>
               {claim && session && (
-                <MissionChat key={`${session.id}:${claim.id}`} userId={session.id} claimId={claim.id} title={donation.title} />
+                <MissionChat
+                  key={`${session.id}:${claim.id}`}
+                  userId={session.id}
+                  claimId={claim.id}
+                  title={donation.title}
+                  closed={isMissionChatClosed(claim.status)}
+                />
               )}
             </div>
             <RescueJourneyLayout

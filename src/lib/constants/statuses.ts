@@ -72,6 +72,16 @@ export const STATUS_META_BN: Record<AppStatus, { label: string; tone: StatusTone
   FULFILLED: { label: "সম্পন্ন হয়েছে", tone: "success" },
 };
 
+const CLOSED_CHAT_CLAIM_STATUSES = new Set<string>([
+  ClaimStatus.DISTRIBUTED,
+  ClaimStatus.CANCELLED,
+  ClaimStatus.EXPIRED,
+]);
+
+export function isMissionChatClosed(status?: string | null): boolean {
+  return Boolean(status && CLOSED_CHAT_CLAIM_STATUSES.has(status));
+}
+
 export const DONATION_LIFECYCLE: readonly DonationStatus[] = [
   DonationStatus.DRAFT,
   DonationStatus.PUBLISHED,
