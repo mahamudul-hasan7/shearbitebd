@@ -5,7 +5,7 @@ import type { MockServiceOptions } from "@/services/shared";
 import { apiRequest } from "@/services/http";
 
 export interface DonationListQuery { viewer?: ViewerContext; donorProfileId?: string; statuses?: DonationStatus[]; categories?: FoodCategory[]; search?: string; }
-export type CreateDonationInput = Omit<Donation, "id" | "createdAt" | "updatedAt" | "status"> & { status?: DonationStatus };
+export type CreateDonationInput = Omit<Donation, "id" | "createdAt" | "updatedAt" | "status"> & { status?: DonationStatus; submissionKey: string };
 export interface UpdateDonationInput { title: string; description: string; quantity: Donation["quantity"]; safePickupDeadline: string; pickupWindowStart: string; pickupWindowEnd: string; specialInstructions?: string; }
 
 export const donationService = {

@@ -10,7 +10,7 @@ import type { AvailableDispatch } from "@/features/volunteer-dashboard/volunteer
 import { Prisma } from "@prisma/client";
 import { activeVolunteerMission } from "@/lib/db/rescue-access";
 import { expireOpenDonations } from "@/lib/db/rescue";
-import { volunteerDutyDto } from "@/lib/db/volunteer-duty";
+import { currentDutyMission, volunteerDutyDto } from "@/lib/db/volunteer-duty";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 
 const include = { donation: { include: { donor: { include: { user: true } }, pickupAddress: true } }, ngo: { include: { user: { include: { addresses: true } } } }, foodRequest: true } satisfies Prisma.ClaimInclude;
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const volunteer = await tx.volunteerProfile.findUniqueOrThrow({ where: { id: user.volunteerProfileId } });
       if (volunteer.verificationStatus !== "VERIFIED") throw new ApiError(403, "Volunteer verification is pending.");
       if (!volunteer.isOnDuty) throw new ApiError(409, "Turn duty ON before accepting a new mission.");
-      if (await tx.claim.findFirst({ where: { volunteerProfileId: volunteer.id, ...activeVolunteerMission } })) throw new ApiError(409, "Complete your active mission first.");
+      if (await currentDutyMission(tx, volunteer.id)) throw new ApiError(409, "Complete your active mission first.");
       const previous = await tx.claim.findUnique({ where: { id } });
       if (!previous) throw new ApiError(404, "Dispatch not found.");
       await tx.$queryRaw`SELECT id FROM donations WHERE id = ${previous.donationId} FOR UPDATE`;

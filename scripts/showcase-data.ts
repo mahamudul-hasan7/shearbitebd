@@ -100,6 +100,7 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
       await tx.deliveryReceipt.create({ data: { claimId, ngoProfileId: ngo.ngoProfile.id, expectedQuantity: plan.meals, actualQuantity: plan.meals, quantityUnit: "MEALS", foodCondition: "GOOD", verificationMethod: "DEMO", notes: "DEMO — simulated receipt, not a real OTP handover.", receivedAt: at(30) } });
       const photo = await tx.photoAsset.create({ data: { ownerId: ngo.id, purpose: "DISTRIBUTION", ...proof, claimId, attachedAt: at(40) } });
       await tx.distributionRecord.create({ data: { claimId, ngoProfileId: ngo.ngoProfile.id, beneficiariesServed: plan.meals, mealsDistributed: plan.meals, distributedAt: at(40), addressId: ngoAddress.id,
+        addressSnapshot: { id: ngoAddress.id, addressLine: ngoAddress.addressLine, area: ngoAddress.area, city: ngoAddress.city },
         notes: "DEMO — simulated distribution. The attached image is an illustrative sample, not evidence of a real event.", photoUrls: [`/api/photos/${photo.id}`], photoNames: ["DEMO illustrative sample"] } });
       await tx.impactRecord.create({ data: { claimId, donorProfileId: donor.donorProfile.id, ngoProfileId: ngo.ngoProfile.id, recordedAt: at(40), mealsRescued: plan.meals, foodWeightKg: plan.meals * 0.45, beneficiariesServed: plan.meals, estimatedCo2PreventedKg: plan.meals * 1.25, estimateMethodology: "DEMO illustrative estimate (not measured impact): 0.45 kg food and 1.25 kg CO2e per meal." } });
     }

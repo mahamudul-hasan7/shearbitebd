@@ -23,6 +23,7 @@ import { PriorityLevel, QuantityUnit } from "@/lib/constants/domain";
 import { UserRole } from "@/lib/constants/roles";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { calculateUrgencyScore } from "@/lib/selectors/donation-selectors";
+import { createRequestId } from "@/lib/request-id";
 import { ROUTES } from "@/lib/routes";
 import { donationService } from "@/services/donation.service";
 import { ngoService, type NGODirectoryItem } from "@/services/ngo.service";
@@ -150,7 +151,7 @@ function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: stri
 
   function update(field: DonationDraftField, value: string | boolean | string[]) {
     const address = field === "addressId" ? addresses.find((item) => item.id === value) : undefined;
-    setDraft((current) => ({ ...current, [field]: value, ...(field === "photoUrls" && Array.isArray(value) && value.length ? { sampleImageId: "" } : {}), ...(address ? { pickupAddress: address.addressLine, approximateArea: address.area } : {}) }));
+    setDraft((current) => ({ ...current, [field]: value, submissionKey: "", submittedAt: "", ...(field === "photoUrls" && Array.isArray(value) && value.length ? { sampleImageId: "" } : {}), ...(address ? { pickupAddress: address.addressLine, approximateArea: address.area } : {}) }));
     setErrors((current) => ({ ...current, [field]: undefined, form: undefined }));
     setSavedAt(undefined);
   }
@@ -221,10 +222,14 @@ function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: stri
     }
     publishLock.current = true;
     setSubmitting(true);
-    const submittedAt = new Date().toISOString();
-
     try {
-      const urgency = calculateUrgencyScore({ safePickupDeadline: draft.safePickupDeadline, priority: draft.priority });
+      // Persist before sending so a lost response or reload retries the same post.
+      const submittedAt = draft.submittedAt || new Date().toISOString();
+      const submissionKey = draft.submissionKey || createRequestId();
+      const pending = { ...draft, submissionKey, submittedAt };
+      setDraft(pending);
+      try { window.sessionStorage.setItem(draftStorageKey, JSON.stringify(pending)); } catch { /* In-memory retries still work. */ }
+      const urgency = calculateUrgencyScore({ safePickupDeadline: draft.safePickupDeadline, priority: draft.priority, now: Date.parse(submittedAt) });
       const donorId = session?.donorProfileId;
       if (!donorId || !session?.id) throw new Error("Your donor session is unavailable. Please log in again.");
       const donorViewer: ViewerContext = {
@@ -234,6 +239,7 @@ function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: stri
       };
 
       const donation = await donationService.create({
+        submissionKey,
         donorProfileId: donorId,
         preferredNgoProfileId: draft.preferredNgoProfileId || undefined,
         title: draft.title.trim(),

@@ -171,10 +171,13 @@ export async function startRescueThroughUi(h) {
     for (const checkbox of await d.locator('form input[type="checkbox"]').all())
       await checkbox.check();
     await snapshot(d, "publish-review");
+    let firstSubmission;
     await d.route(
       "**/api/donations",
       async (route) => {
         if (route.request().method() !== "POST") return route.continue();
+        firstSubmission = route.request().postDataJSON();
+        assert.ok(firstSubmission.submissionKey);
         await route.fulfill({
           status: 503,
           contentType: "application/json",
@@ -215,6 +218,7 @@ export async function startRescueThroughUi(h) {
       button.click();
     });
     const response = await posted;
+    assert.deepEqual(response.request().postDataJSON(), firstSubmission, "retry keeps the original submission ID and details");
     assert.equal(response.status(), 201, await response.text());
     const donation = (await response.json()).donation;
     assert.equal(donation.sampleImageId, "packed-meals");

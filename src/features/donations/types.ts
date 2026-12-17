@@ -4,6 +4,8 @@ import type { DonationView } from "@/types/domain";
 export type DonationWizardStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface DonationDraft {
+  submissionKey: string;
+  submittedAt: string;
   sampleImageId: string;
   preferredNgoProfileId: string;
   title: string;

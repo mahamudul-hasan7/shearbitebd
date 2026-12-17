@@ -553,7 +553,7 @@ async function newDonation(cookie, changes = {}) {
     donorProfileId: "untrusted-client-identity", title: "Test rice and vegetables", description: "Fresh prepared test meal",
     category: "COOKED_MEAL", dietaryTypes: ["HALAL"], quantity: { value: 20, unit: "MEALS", estimatedMeals: 20 },
     preparationTime: new Date(now - 60_000).toISOString(), safePickupDeadline: new Date(now + 3_600_000).toISOString(), storageCondition: "HOT_HOLDING", foodCondition: "FRESHLY_PREPARED", priority: "HIGH", status: "AVAILABLE", allergens: [],
-    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now + 60_000).toISOString(), windowEnd: new Date(now + 1_800_000).toISOString() },
+    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now - 30_000).toISOString(), windowEnd: new Date(now + 1_800_000).toISOString() },
     safetyDeclaration: { freshlyPrepared: true, properlyCovered: true, noVisibleSpoilage: true, storedAccordingToDeclaration: true, allergensDisclosed: true, pickupDeadlineConfirmed: true, donorAccuracyConfirmed: true }, ...changes,
   };
   const response = await request("/api/donations", { cookie, method: "POST", body: payload });
@@ -1239,7 +1239,9 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const paused = await assignedRescue();
     const heldRider = await pageFor(paused.volunteer);
     await heldRider.goto("/volunteer/dashboard");
-    await heldRider.getByTestId("rescue-stage-summary").getByText(uiName("Rider assigned"), { exact: true }).waitFor();
+    const assigned = heldRider.getByTestId("rescue-stage-summary").locator("strong");
+    await assigned.filter({ hasText: uiName("Rider assigned") }).waitFor();
+    assert.equal((await assigned.innerText()).trim(), uiName("Rider assigned"));
     assert.equal((await reportIncident(paused, paused.ngo)).status, 201);
     await heldRider.goto(`/volunteer/missions/mission-${paused.claim.id}`);
     await phase(heldRider, "rider", "paused");
@@ -1597,7 +1599,7 @@ test("invalid batches and concurrent attachment never save partial photo ownersh
   assert.equal(response.status, 415);
   assert.equal(await prisma.photoAsset.count({ where: { originalName: "atomic-first.png" } }), 0);
   const photo = await uploadedPhoto(donor);
-  const results = await Promise.all([1, 2].map(() => newDonation(donor, { photoUrls: [photo.url] })));
+  const results = await Promise.all([1, 2].map(() => newDonation(donor, { submissionKey: randomUUID(), photoUrls: [photo.url] })));
   assert.deepEqual(results.map((r) => r.response.status).sort(), [201, 409]);
   const stored = await prisma.photoAsset.findUnique({ where: { id: photo.id } });
   assert.ok(stored.attachedAt);
@@ -2585,7 +2587,7 @@ async function saveMapPin(cookie, id, point) {
 async function mapDonation(cookie, address, changes = {}) {
   return newDonation(cookie, { title: "Mapped rescue " + randomUUID(), pickup: {
     addressId: address.id, approximateArea: "Badda", contact: { name: "Map donor", phone: "01712345670" },
-    windowStart: new Date(Date.now() + 60_000).toISOString(), windowEnd: new Date(Date.now() + 1_800_000).toISOString(),
+    windowStart: new Date(Date.now() - 30_000).toISOString(), windowEnd: new Date(Date.now() + 1_800_000).toISOString(),
     coordinates: { latitude: 1, longitude: 2 }, distanceKm: 999, ...changes.pickup,
   }, ...Object.fromEntries(Object.entries(changes).filter(([key]) => key !== "pickup")) });
 }
@@ -3618,4 +3620,114 @@ test("browser mission chat exchanges messages on mobile and desktop and restores
     await chat(donor).getByText("Mission chat is closed. Previous messages stay read-only.").waitFor();
     assert.equal(await chat(donor).getByRole("textbox").count(), 0);
   } finally { await browser.close(); }
+});
+
+test("pickup window prevents early code creation and both early handover methods", async () => {
+  const r = await assignedRescue();
+  const proof = await jsonResult("/api/handovers", {
+    cookie: r.donor, method: "POST", body: { claimId: r.claim.id, action: "issue", kind: "PICKUP" },
+  });
+  const where = { id: r.donation.id };
+  const windowStart = new Date(Date.now() + 20 * 60_000);
+  await prisma.donation.update({ where, data: { windowStart } });
+  const state = await jsonResult("/api/handovers?claimId=" + r.claim.id, { cookie: r.donor });
+  const pickup = state.challenges.find(c => c.kind === "PICKUP");
+  assert.equal(pickup.canIssue, false);
+  assert.equal(pickup.opensAt, windowStart.toISOString());
+  assert.equal((await handover(r, r.donor, "issue", "PICKUP")).status, 409);
+  assert.equal((await handover(r, r.volunteer, "verify", "PICKUP", proof.code)).status, 409);
+  const qr = () => request("/api/handovers", { cookie: r.volunteer, method: "POST",
+    body: { claimId: r.claim.id, action: "verify", kind: "PICKUP", qrPayload: proof.qrPayload } });
+  assert.equal((await qr()).status, 409);
+  // Legacy inconsistent timestamps must never allow pickup before food preparation.
+  await prisma.donation.update({ where, data: { windowStart: new Date(), preparationTime: new Date(Date.now() + 60_000) } });
+  assert.equal((await qr()).status, 409);
+  await prisma.donation.update({ where, data: { preparationTime: new Date(Date.now() - 60_000) } });
+  assert.equal((await qr()).status, 200);
+});
+
+test("partial receipt permits all 29 of 100 meals, without rounding up an extra meal", async () => {
+  const r = await deliveredRescue();
+  await prisma.donation.update({ where: { id: r.donation.id }, data: { quantityValue: 100, estimatedMeals: 100 } });
+  await saveReceipt(r, { actualQuantity: 29, quantityMismatchConfirmed: true });
+  assert.equal((await distribute(r, await distributionInput(r, { mealsDistributed: 30 }))).status, 422);
+  assert.equal((await distribute(r, await distributionInput(r, { mealsDistributed: 29 }))).status, 201);
+  assert.equal((await prisma.impactRecord.findUniqueOrThrow({ where: { claimId: r.claim.id } })).mealsRescued, 29);
+});
+
+test("donation retries save one post per submission even under concurrent requests", async () => {
+  const { cookie } = await login();
+  const initial = await newDonation(cookie, { sampleImageId: "packed-meals" });
+  const post = body => request("/api/donations", { cookie, method: "POST", body });
+  const legacy = await post(initial.payload);
+  assert.equal(legacy.status, 200);
+  assert.equal((await legacy.json()).donation.id, initial.body.donation.id);
+  const input = { ...initial.payload, title: randomUUID(), submissionKey: randomUUID() };
+  const results = await Promise.all([post(input), post(input)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 201]);
+  const [a, b] = await Promise.all(results.map(r => r.json()));
+  assert.equal(a.donation.id, b.donation.id);
+  assert.equal(await prisma.donation.count({ where: { title: input.title } }), 1);
+  assert.equal(await prisma.notification.count({ where: { href: "/donor/donations/" + a.donation.id, title: "Donation saved" } }), 1);
+  assert.equal((await post({ ...input, title: "Changed meal" })).status, 409);
+  assert.equal((await post({ ...input, submissionKey: randomUUID() })).status, 201);
+});
+
+test("incomplete drafts cannot publish or count as donor activity", async () => {
+  const id = randomUUID(), email = id + "@example.test";
+  await seedUser({ id, role: "DONOR", email, password: fixturePassword, displayName: "Draft donor", phone: null, normalizedPhone: null });
+  const session = await request("/api/auth/login", { method: "POST", body: { email, password: fixturePassword } });
+  const cookie = session.headers.get("set-cookie").split(";")[0];
+  const draft = await newDonation(cookie, { status: "DRAFT", safetyDeclaration: { freshlyPrepared: true } });
+  const publish = id => request("/api/donations", { cookie, method: "PATCH", body: { id, action: "publish" } });
+  assert.equal((await publish(draft.body.donation.id)).status, 422);
+  const stats = await jsonResult("/api/impact", { cookie });
+  assert.equal(stats.totalDonations, 0);
+  assert.equal(stats.donorScore, 0);
+  const complete = await newDonation(cookie, { status: "DRAFT" });
+  assert.equal((await publish(complete.body.donation.id)).status, 200);
+  assert.equal((await jsonResult("/api/impact", { cookie })).totalDonations, 1);
+});
+
+test("distribution history keeps the original area and refuses removal of a used address", async () => {
+  const r = await deliveredRescue();
+  const site = await mapAddress(r.ngo, "Distribution " + randomUUID(), null);
+  await saveReceipt(r);
+  assert.equal((await distribute(r, await distributionInput(r, { addressId: site.id }))).status, 201);
+  const change = (action, input) => request("/api/profile", { cookie: r.ngo, method: "POST", body: { action, id: site.id, input } });
+  assert.equal((await change("updateAddress", { ...site, area: "Mirpur", addressLine: "New address" })).status, 200);
+  const stats = await jsonResult("/api/impact", { cookie: r.ngo });
+  assert.equal(stats.recentRecords.find(row => row.claimId === r.claim.id).area, site.area);
+  assert.equal((await change("removeAddress")).status, 409);
+});
+
+test("duty OFF expires missed pickups immediately but keeps food in transit locked", async () => {
+  const expire = r => prisma.donation.update({ where: { id: r.donation.id }, data: {
+    windowEnd: new Date(Date.now() - 2000), safePickupDeadline: new Date(Date.now() - 1000),
+  } });
+  const off = r => request("/api/volunteer/duty", { cookie: r.volunteer, method: "PATCH", body: { isOnDuty: false } });
+  const missed = await assignedRescue();
+  await expire(missed);
+  const result = await off(missed);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).duty.activeMissionId, null);
+  assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: missed.claim.id } })).status, "EXPIRED");
+  const carrying = await assignedRescue();
+  assert.equal((await handover(carrying, carrying.volunteer, "verify", "PICKUP", await issue(carrying, "PICKUP"))).status, 200);
+  await expire(carrying);
+  assert.equal((await off(carrying)).status, 409);
+});
+
+test("NGO all-time impact stays distinct from the last 30 days", async () => {
+  const r = await deliveredRescue();
+  await saveReceipt(r);
+  assert.equal((await distribute(r, await distributionInput(r))).status, 201);
+  await prisma.impactRecord.update({ where: { claimId: r.claim.id }, data: { recordedAt: new Date(Date.now() - 65 * 86_400_000) } });
+  const all = await jsonResult("/api/impact", { cookie: r.ngo });
+  const month = await jsonResult("/api/impact?period=MONTH", { cookie: r.ngo });
+  assert.equal(all.period, "ALL");
+  assert.equal(all.periodStart, null);
+  assert.equal(month.period, "MONTH");
+  assert.ok(all.recentRecords.some(row => row.claimId === r.claim.id));
+  assert.ok(!month.recentRecords.some(row => row.claimId === r.claim.id));
 });

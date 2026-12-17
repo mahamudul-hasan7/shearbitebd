@@ -1,4 +1,9 @@
 [
+  ["Pickup opens at {0}. You can create the code then.", "{0} থেকে পিকআপ শুরু হবে। তখন কোড তৈরি করতে পারবেন।"],
+  ["The pickup window has not opened yet.", "পিকআপের সময় এখনো শুরু হয়নি।"],
+  ["This address is part of the distribution history and cannot be removed.", "এই ঠিকানায় খাবার বিতরণের রেকর্ড আছে, তাই এটি মুছতে পারবেন না।"],
+  ["This submission key was used for a different food post.", "এই অনুরোধে আগেই ভিন্ন একটি পোস্ট সেভ হয়েছে। পোস্টের তালিকা দেখুন।"],
+  ["Choose a valid impact period.", "অবদানের হিসাবের জন্য সঠিক সময়সীমা বাছুন।"],
   ["Loading your food post…", "আপনার খাবারের পোস্ট লোড হচ্ছে…"],
   ["Could not load your pickup profile.", "পিকআপের তথ্য লোড করা যায়নি।"],
   ["{0} of {1} declarations confirmed", "{1}টি ঘোষণার মধ্যে {0}টি নিশ্চিত করেছেন"],

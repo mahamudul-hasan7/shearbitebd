@@ -38,10 +38,19 @@ function digest(claimId: string, kind: VerificationKind, code: string) {
   return createHmac("sha256", secret).update(`${claimId}|${kind}|${code}`).digest("hex");
 }
 
+function handoverWindow(claim: WorkflowClaim, kind: VerificationKind, now = Date.now()) {
+  const { preparationTime, windowStart, windowEnd, safePickupDeadline } = claim.donation;
+  const opens = Math.max(preparationTime.getTime(), windowStart.getTime());
+  const closes = kind === "PICKUP" ? Math.min(windowEnd.getTime(), safePickupDeadline.getTime()) : safePickupDeadline.getTime();
+  return { expired: now >= closes, opensAt: kind === "PICKUP" && now < opens ? new Date(opens) : null };
+}
+
 function assertHandoverStage(claim: WorkflowClaim, kind: VerificationKind) {
   const expected = kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP";
   if (claim.status !== expected || claim.donation.status !== expected || !claim.volunteerProfileId) throw new ApiError(409, `This claim is not ready for ${kind.toLowerCase()} verification.`);
-  if (claim.donation.safePickupDeadline.getTime() <= Date.now() || (kind === "PICKUP" && claim.donation.windowEnd.getTime() <= Date.now())) throw new ApiError(409, "The donor-declared safe handover window has expired.");
+  const window = handoverWindow(claim, kind);
+  if (window.expired) throw new ApiError(409, "The donor-declared safe handover window has expired.");
+  if (window.opensAt) throw new ApiError(409, "The pickup window has not opened yet.");
 }
 
 function canIssue(claim: WorkflowClaim, kind: VerificationKind, user: AuthAccount) {
@@ -53,8 +62,10 @@ export async function handoverState(id: string, user: AuthAccount) {
   const challenges = await prisma.handoverChallenge.findMany({ where: { claimId: id } });
   return { claimId: id, status: claim.status, challenges: Object.values(VerificationKind).map((kind) => {
     const challenge = challenges.find((c) => c.kind === kind);
-    const ready = claim.status === (kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP") && claim.donation.status === claim.status && Boolean(claim.volunteerProfileId) && claim.donation.safePickupDeadline.getTime() > Date.now() && (kind !== "PICKUP" || claim.donation.windowEnd.getTime() > Date.now());
-    return { kind, canIssue: canIssue(claim, kind, user) && ready,
+    const window = handoverWindow(claim, kind);
+    const ready = claim.status === (kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP") && claim.donation.status === claim.status && Boolean(claim.volunteerProfileId) && !window.expired;
+    return { kind, canIssue: canIssue(claim, kind, user) && ready && !window.opensAt,
+      opensAt: ready ? window.opensAt : null,
       issuedAt: challenge?.issuedAt, expiresAt: challenge?.expiresAt, consumedAt: challenge?.consumedAt, verifiedVia: challenge?.verifiedVia ?? null,
       attemptsRemaining: Math.max(0, OTP_MAX_ATTEMPTS - (challenge?.attempts || 0)),
       reissueAfter: challenge ? new Date(challenge.issuedAt.getTime() + OTP_REISSUE_DELAY_MS) : null };

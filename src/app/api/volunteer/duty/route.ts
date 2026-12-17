@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ApiError, apiError, object, requireAuth } from "@/lib/api";
 import { UserRole } from "@/lib/constants/roles";
-import { lockedVolunteerProfile, volunteerDutyDto } from "@/lib/db/volunteer-duty";
-import { activeVolunteerMission } from "@/lib/db/rescue-access";
+import { currentDutyMission, lockedVolunteerProfile, volunteerDutyDto } from "@/lib/db/volunteer-duty";
 
 export async function GET() {
   try {
@@ -11,7 +10,7 @@ export async function GET() {
     if (!user.volunteerProfileId) throw new ApiError(403, "A volunteer profile is required.");
     const duty = await prisma.$transaction(async tx => {
       const profile = await lockedVolunteerProfile(tx, user.id, user.volunteerProfileId!);
-      const active = await tx.claim.findFirst({ where: { volunteerProfileId: profile.id, ...activeVolunteerMission }, select: { id: true } });
+      const active = await currentDutyMission(tx, profile.id);
       return volunteerDutyDto(profile, active?.id);
     });
     return NextResponse.json({ duty });
@@ -29,10 +28,7 @@ export async function PATCH(request: Request) {
       // The assignment endpoint locks this same row: OFF and accepting a mission cannot bypass each other.
       const current = await lockedVolunteerProfile(tx, user.id, user.volunteerProfileId!);
       if (current.verificationStatus !== "VERIFIED") throw new ApiError(403, "Volunteer verification is required before going on duty.");
-      const active = await tx.claim.findFirst({
-        where: { volunteerProfileId: current.id, ...activeVolunteerMission },
-        select: { id: true },
-      });
+      const active = await currentDutyMission(tx, current.id);
       if (!isOnDuty && active) throw new ApiError(409, "Finish your active mission before turning duty off.");
       const profile = current.isOnDuty === isOnDuty ? current : await tx.volunteerProfile.update({ where: { id: current.id }, data: {
         isOnDuty, dutyStartedAt: isOnDuty ? new Date() : null, dutyVersion: { increment: 1 },
