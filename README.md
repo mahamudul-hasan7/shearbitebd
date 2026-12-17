@@ -234,9 +234,20 @@ shearbitebd/
 │   │   └── permissions/         # Role permissions and privacy-preserving projections
 │   └── types/                   # Shared domain & navigation TypeScript definitions
 ├── tests/                       # Integration, unit, and Playwright browser test specs
+├── tools/presentation/          # Optional slide generators
 ├── docs/                        # Architecture, implementation status, and role guides
+│   └── archive/                 # Phase notes and historical Git automation
 └── run-project.bat              # Single Windows launcher: setup, demo data and cached production server
 ```
+
+### Presentation and project history
+
+Run the optional slide generators from the repository root. Both write their output in the current directory.
+
+- [PowerPoint](tools/presentation/generate_10_slides_pptx.py) uses Python with the `python-pptx` package.
+- [HTML and PDF](tools/presentation/build_10_slides_pdf.py) uses Python and the Chrome installation at the Windows path in the script.
+
+[Phase notes](docs/archive/phases/) document earlier versions. [Archived automation](docs/archive/automation/) contains the old campaign notes and three scripts preserved as text. The `git:daily:*` commands in `package.json` still use the scripts under `scripts/`. The scheduled push requires a local `daily-push.config.json` file.
 
 ---
 
