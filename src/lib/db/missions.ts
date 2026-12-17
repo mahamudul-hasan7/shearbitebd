@@ -1,5 +1,5 @@
 import { isDemoAccount } from "@/lib/demo-data";
-import { coordinates, distanceKm } from "@/lib/locations";
+import { addressText, coordinates, distanceKm } from "@/lib/locations";
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
 import { buildRescueProgress } from "@/lib/rescue-progress";
 import { Prisma } from "@prisma/client";
@@ -21,7 +21,7 @@ export function missionDto(row: MissionRow): VolunteerMission {
     publishedAt: donation.publishedAt?.toISOString(), reservedAt: row.reservedAt?.toISOString(), distributedAt: row.distributedAt?.toISOString(),
     cancellationReason: donation.cancellationReason || undefined,
     donorAddress: locationVisible ? donation.pickupAddress.addressLine : donation.approximateArea, donorArea: donation.approximateArea, donorPhone: locationVisible ? donation.contactPhone : "", donorContact: locationVisible ? donation.contactName : "",
-    ngoName: row.ngo.organizationName, ngoAddress: locationVisible ? dropoff?.addressLine || "" : "", ngoArea: dropoff?.area || row.ngo.serviceAreas.join(", "), ngoPhone: locationVisible ? row.ngo.publicPhone : "", ngoContact: locationVisible ? row.ngo.user.displayName : "",
+    ngoName: row.ngo.organizationName, ngoAddress: locationVisible ? dropoff?.addressLine || "" : "", ngoArea: addressText(dropoff?.area, locationVisible ? dropoff?.city : undefined) || row.ngo.serviceAreas.join(", "), ngoPhone: locationVisible ? row.ngo.publicPhone : "", ngoContact: locationVisible ? row.ngo.user.displayName : "",
     foodTitle: donation.title, quantity: `${row.deliveryReceipt?.actualQuantity ?? donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
     storageCondition: donation.storageCondition, safeDeadline: donation.safePickupDeadline.toISOString(), distanceKm: pickupCoordinates && dropoffCoordinates ? distanceKm(pickupCoordinates, dropoffCoordinates) : 0,
     estimatedTimeMins: 0, currentStage: row.routeStage, pickupOtp: "", dropoffOtp: "", cargoTemp: 0, riderSpeed: 0,

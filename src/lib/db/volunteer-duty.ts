@@ -8,7 +8,8 @@ export async function lockedVolunteerProfile(tx: Prisma.TransactionClient, userI
   return tx.volunteerProfile.findUniqueOrThrow({ where: { id: profileId, userId } });
 }
 
-export function volunteerDutyDto(profile: Pick<VolunteerProfile, "id" | "isOnDuty" | "dutyStartedAt" | "dutyVersion" | "verificationStatus">, hasActiveMission = false): VolunteerDuty {
+export function volunteerDutyDto(profile: Pick<VolunteerProfile, "id" | "isOnDuty" | "dutyStartedAt" | "dutyVersion" | "verificationStatus">, activeClaimId?: string): VolunteerDuty {
   return { volunteerProfileId: profile.id, isOnDuty: profile.isOnDuty, startedAt: profile.dutyStartedAt?.toISOString() ?? null,
-    version: profile.dutyVersion, canGoOnDuty: profile.verificationStatus === "VERIFIED", hasActiveMission };
+    version: profile.dutyVersion, canGoOnDuty: profile.verificationStatus === "VERIFIED", hasActiveMission: Boolean(activeClaimId),
+    activeMissionId: activeClaimId ? `mission-${activeClaimId}` : null };
 }

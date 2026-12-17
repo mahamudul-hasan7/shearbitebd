@@ -332,7 +332,13 @@ export async function runNavigationBrowserChecks({
     );
     page.on("pageerror", (error) => errors.push(error.message));
     const mission = `/volunteer/missions/mission-${rescue.claim.id}`;
-    await page.goto(mission, { waitUntil: "domcontentloaded" });
+    // A direct entry has no cached mission from the rider dashboard.
+    await page.goto("/volunteer/notifications", { waitUntil: "domcontentloaded" });
+    await page
+      .getByRole("navigation", { name: "Account sidebar", exact: true })
+      .locator(`a[href="${mission}"]`)
+      .click();
+    await page.waitForURL(`**${mission}`);
     await page
       .getByRole("navigation", { name: "Account sidebar", exact: true })
       .locator(`a[aria-current="page"][href="${mission}"]`)

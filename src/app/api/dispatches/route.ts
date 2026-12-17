@@ -42,7 +42,7 @@ export async function GET() {
     const rows = await prisma.claim.findMany({ where: { status: "RESERVED", ngo:{user:{isActive:true,deletedAt:null}}, donation: { donor:{user:{isActive:true,deletedAt:null}}, status: "RESERVED", safePickupDeadline: { gt: now }, windowEnd: { gt: now } } }, include, orderBy: { reservedAt: "asc" } });
     const active = await prisma.claim.findFirst({ where: { volunteerProfileId: user.volunteerProfileId, ...activeVolunteerMission }, include });
     const profile = await prisma.volunteerProfile.findUniqueOrThrow({ where: { id: user.volunteerProfileId } });
-    return NextResponse.json({ success: true, count: rows.length, dispatches: rows.map((row) => dispatchDto(row)), activeDispatch: active ? dispatchDto(active, true) : null, duty: volunteerDutyDto(profile, Boolean(active)) });
+    return NextResponse.json({ success: true, count: rows.length, dispatches: rows.map((row) => dispatchDto(row)), activeDispatch: active ? dispatchDto(active, true) : null, duty: volunteerDutyDto(profile, active?.id) });
   } catch (error) { return apiError(error); }
 }
 

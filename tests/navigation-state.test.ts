@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   missionNavigation,
-  mobileMissionHref,
+  currentMissionHref,
   selectedNavigationHref,
 } from "../src/components/navigation/navigation-state";
 
@@ -31,14 +31,10 @@ test("nested pages select one most-specific menu item while explicit sections re
   );
 });
 
-test("mobile mission links only target ongoing work and otherwise show the dispatch duty switch", () => {
-  const dispatch = "/volunteer/dispatches#dispatch-duty";
-  assert.equal(mobileMissionHref(null), dispatch);
-  assert.equal(mobileMissionHref({ id: "previous", currentStage: "completed" }), dispatch);
-  assert.equal(
-    mobileMissionHref({ id: "current", currentStage: "en_route_pickup" }),
-    "/volunteer/missions/current",
-  );
+test("sidebar, search and mobile shortcuts use the current assignment even without an open mission card", () => {
+  assert.equal(currentMissionHref(undefined), "/volunteer/missions/current");
+  assert.equal(currentMissionHref(null), "/volunteer/dispatches#dispatch-duty");
+  assert.equal(currentMissionHref("mission-abc"), "/volunteer/missions/mission-abc");
 });
 
 test("assigned mission navigation uses its real route without selecting the dashboard anchor", () => {

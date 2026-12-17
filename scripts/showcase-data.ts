@@ -55,10 +55,10 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
     }
     const refreshed = refreshExpired && !reset ? await refreshDemoWindows(tx, existing, requests, ngo.ngoProfile.id, now) : 0;
     const donorAddress = await tx.address.upsert({ where: { id: `showcase-donor-${donor.id}` }, update: {}, create: {
-      id: `showcase-donor-${donor.id}`, ownerId: donor.id, label: "DEMO pickup", area: "Badda, Dhaka", addressLine: "Demo campus kitchen, Badda, Dhaka", latitude: 23.7979, longitude: 90.4496,
+      id: `showcase-donor-${donor.id}`, ownerId: donor.id, label: "DEMO pickup", area: "Badda", city: "Dhaka", addressLine: "Demo campus kitchen", latitude: 23.7979, longitude: 90.4496,
     } });
     const ngoAddress = await tx.address.upsert({ where: { id: `showcase-ngo-${ngo.id}` }, update: {}, create: {
-      id: `showcase-ngo-${ngo.id}`, ownerId: ngo.id, label: "DEMO community hub", area: "Badda, Dhaka", addressLine: "Demo community hub, Badda, Dhaka", latitude: 23.7805, longitude: 90.4262,
+      id: `showcase-ngo-${ngo.id}`, ownerId: ngo.id, label: "DEMO community hub", area: "Badda", city: "Dhaka", addressLine: "Demo community hub", latitude: 23.7805, longitude: 90.4262,
     } });
     const plans = [
       { id: donationIds[0], title: "Community Biryani Packs", meals: 85, days: 6, status: "DISTRIBUTED" },
@@ -94,7 +94,7 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
         status: plan.status, routeStage: complete ? "completed" : "assigned", reservedAt: at(0), assignedAt: plan.status === "RESERVED" ? null : at(5),
         pickedUpAt: complete ? at(15) : null, deliveredAt: complete ? at(30) : null, distributedAt: complete ? at(40) : null,
         createdAt: at(0), updatedAt: complete ? at(40) : at(5),
-        deliveryAddressSnapshot: { id: ngoAddress.id, label: ngoAddress.label, area: ngoAddress.area, addressLine: ngoAddress.addressLine, coordinates: { latitude: 23.7805, longitude: 90.4262 } },
+        deliveryAddressSnapshot: { id: ngoAddress.id, label: ngoAddress.label, area: ngoAddress.area, city: ngoAddress.city, addressLine: ngoAddress.addressLine, coordinates: { latitude: 23.7805, longitude: 90.4262 } },
       } });
       if (!complete) continue;
       await tx.deliveryReceipt.create({ data: { claimId, ngoProfileId: ngo.ngoProfile.id, expectedQuantity: plan.meals, actualQuantity: plan.meals, quantityUnit: "MEALS", foodCondition: "GOOD", verificationMethod: "DEMO", notes: "DEMO — simulated receipt, not a real OTP handover.", receivedAt: at(30) } });
@@ -104,7 +104,7 @@ export async function prepareShowcase(db: PrismaClient, { reset = false, refresh
       await tx.impactRecord.create({ data: { claimId, donorProfileId: donor.donorProfile.id, ngoProfileId: ngo.ngoProfile.id, recordedAt: at(40), mealsRescued: plan.meals, foodWeightKg: plan.meals * 0.45, beneficiariesServed: plan.meals, estimatedCo2PreventedKg: plan.meals * 1.25, estimateMethodology: "DEMO illustrative estimate (not measured impact): 0.45 kg food and 1.25 kg CO2e per meal." } });
     }
     for (const [i, id] of requestIds.entries()) {
-      await tx.foodRequest.upsert({ where: { id }, update: {}, create: { id, ngoProfileId: ngo.ngoProfile.id, deliveryAddressId: ngoAddress.id, title: ["Shelter Dinner Request", "Community Lunch Support", "Evening Kitchen Meals"][i], purpose: "DEMO — synthetic community meal request", recipientType: "SHELTER_RESIDENTS", categories: ["COOKED_MEAL"], peopleToServe: [140, 90, 115][i], mealsNeeded: [140, 90, 115][i], neededBy: new Date(now.getTime() + 24 * 3_600_000), deliveryArea: "Badda, Dhaka", deliveryCity: "Dhaka", deliveryLatitude: 23.7805, deliveryLongitude: 90.4262, deliveryAddressLine: ngoAddress.addressLine, status: "FINDING_MATCH" } });
+      await tx.foodRequest.upsert({ where: { id }, update: {}, create: { id, ngoProfileId: ngo.ngoProfile.id, deliveryAddressId: ngoAddress.id, title: ["Shelter Dinner Request", "Community Lunch Support", "Evening Kitchen Meals"][i], purpose: "DEMO — synthetic community meal request", recipientType: "SHELTER_RESIDENTS", categories: ["COOKED_MEAL"], peopleToServe: [140, 90, 115][i], mealsNeeded: [140, 90, 115][i], neededBy: new Date(now.getTime() + 24 * 3_600_000), deliveryArea: ngoAddress.area, deliveryCity: ngoAddress.city, deliveryLatitude: 23.7805, deliveryLongitude: 90.4262, deliveryAddressLine: ngoAddress.addressLine, status: "FINDING_MATCH" } });
     }
     // Calculate, rather than hard-code, counts so other activity is preserved.
     const completed = await tx.claim.count({ where: { volunteerProfileId: rider.volunteerProfile.id, status: { in: ["DELIVERED", "DISTRIBUTED"] } } });

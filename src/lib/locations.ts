@@ -1,5 +1,18 @@
 import type { Coordinates } from "@/types/domain";
 
+// Older snapshots sometimes include the area and city in the street line.
+export function addressText(...fields: (string | null | undefined)[]) {
+  const parts = new Map<string, string>();
+  for (const field of fields) {
+    for (const item of field?.split(",") ?? []) {
+      const text = item.trim();
+      const key = text.toLowerCase().replace(/\s+/g, " ");
+      if (key && !parts.has(key)) parts.set(key, text);
+    }
+  }
+  return [...parts.values()].join(", ");
+}
+
 export function isCoordinates(value: unknown): value is Coordinates {
   if (!value || typeof value !== "object") return false;
   const point = value as Coordinates;

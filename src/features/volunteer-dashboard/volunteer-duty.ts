@@ -5,4 +5,5 @@ export interface VolunteerDuty {
   version: number;
   canGoOnDuty: boolean;
   hasActiveMission: boolean;
+  activeMissionId: string | null;
 }

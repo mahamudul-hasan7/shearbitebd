@@ -31,7 +31,7 @@ import { LiveIcon } from "@/components/motion/live-icon";
 import styles from "./mobile-bottom-nav.module.css";
 import { NAVIGATION_MOTION } from "./navigation-motion";
 import { NavigationFeedback } from "./navigation-feedback";
-import { mobileMissionHref } from "./navigation-state";
+import { currentMissionHref } from "./navigation-state";
 
 // Visual tab positions only; no account information is retained here.
 const lastSelection = new Map<PortalRole, number>();
@@ -138,12 +138,12 @@ export function MobileBottomNavigation({
 }) {
   const tx = useUiText();
   const { language } = useLanguage();
-  const { activeMission } = useVolunteerStore();
+  const { dutyMissionId } = useVolunteerStore();
   const feed = useNotificationFeed();
   const unreadNotifications = feed.notifications.filter(
     (item) => !item.read,
   ).length;
-  const items = getMobileTabs(role, mobileMissionHref(activeMission));
+  const items = getMobileTabs(role, currentMissionHref(dutyMissionId));
   const isTabActive = (href: string) =>
     href === activeHref ||
     (!dashboardHrefs.has(href) && activeHref.startsWith(href));

@@ -1,4 +1,5 @@
 "use client";
+import { addressText } from "@/lib/locations";
 import Link from "next/link";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -207,8 +208,8 @@ export function VolunteerDashboard() {
         {progressStale && <DashboardFeedback stale message={tx("Saved mission details may be out of date. Refresh before taking action.")} onRetry={()=>void fetchDispatches().then(()=>setProgressStale(false)).catch(()=>setProgressStale(true))}/>}
 
         {/* Command View Switcher */}
-        <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto">
+        <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+          <div className={cn(mobile.commandTabs, "liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto lg:flex-wrap lg:overflow-visible")}>
             <button
               type="button"
               onClick={() => setActiveTab("all")}
@@ -276,7 +277,7 @@ export function VolunteerDashboard() {
               {tx("Rescue achievements")}</button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lg:hidden xl:flex">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--role-ink)]">
               <span className="size-2 rounded-full bg-[var(--role-accent)]" />
               {tx("আপনার account-এর rescue কার্যক্রম")}</span>
@@ -360,7 +361,7 @@ export function VolunteerDashboard() {
                               <p className="text-sm font-bold text-ink-900 sm:text-base">
                                 {activeMission.donorName}
                               </p>
-                              <p className="text-xs text-muted-600">{activeMission.donorAddress}</p>
+                              <p className="text-xs text-muted-600">{addressText(activeMission.donorAddress, activeMission.donorArea)}</p>
                             </div>
 
                             <div>
@@ -373,7 +374,7 @@ export function VolunteerDashboard() {
                               <p className="text-sm font-bold text-ink-900 sm:text-base">
                                 {activeMission.ngoName}
                               </p>
-                              <p className="text-xs text-muted-600">{activeMission.ngoAddress}</p>
+                              <p className="text-xs text-muted-600">{addressText(activeMission.ngoAddress, activeMission.ngoArea)}</p>
                             </div>
                           </div>
                         </div>

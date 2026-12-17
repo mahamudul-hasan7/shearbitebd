@@ -1,3 +1,13 @@
+@media (min-width: 1024px) {
+  .commandTabs button {
+    min-height: 38px;
+    padding-inline: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+}
+
 .refresh {
   width: 44px;
   height: 44px;

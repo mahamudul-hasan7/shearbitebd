@@ -1,4 +1,5 @@
 "use client";
+import { addressText } from "@/lib/locations";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -64,7 +65,7 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
         </CardContent></Card></form>}
         <div className="grid gap-5 lg:grid-cols-2">
           <Card><CardHeader title={tx("Food requirements")} /><CardContent className="grid gap-3 text-sm"><p>{request.categories.map((c) => FOOD_CATEGORY_LABELS[c]).join(", ")}</p><p>{request.dietaryTypes.map((d) => DIETARY_TYPE_LABELS[d]).join(", ")}</p><p>{tx("Restrictions:")}{" "}{request.allergensOrRestrictions.join(", ") || "None stated"}</p><p>{request.specificPreferences}</p></CardContent></Card>
-          <Card><CardHeader title={tx("Delivery and deadline")} /><CardContent className="grid gap-3 text-sm"><p>{request.deliveryLocation.addressLine}</p><p>{request.deliveryLocation.area}, {request.deliveryLocation.city}</p><p>{request.deliveryLocation.instructions}</p><p>{tx("Needed by:")}{" "}{new Date(request.neededBy).toLocaleString(getUiLocale())}</p><p>{request.preferredTimeSlot}</p></CardContent></Card>
+          <Card><CardHeader title={tx("Delivery and deadline")} /><CardContent className="grid gap-3 text-sm"><p>{addressText(request.deliveryLocation.addressLine, request.deliveryLocation.area, request.deliveryLocation.city)}</p><p>{request.deliveryLocation.instructions}</p><p>{tx("Needed by:")}{" "}{new Date(request.neededBy).toLocaleString(getUiLocale())}</p><p>{request.preferredTimeSlot}</p></CardContent></Card>
         </div>
         {open && <RequestMatches requestId={request.id} />}
         <Card><CardHeader title={tx("Linked rescues")} description={tx("এই request-এর reserved ও distributed খাবারের history.")} /><CardContent className="grid gap-3">

@@ -762,6 +762,7 @@ test("OFF blocks acceptance and stays locked from assignment until verified deli
   const readDuty = async () => (await jsonResult("/api/volunteer/duty", { cookie: rider.cookie })).duty;
   const running = await readDuty();
   assert.equal(running.hasActiveMission, true);
+  assert.equal(running.activeMissionId, `mission-${food.claim.id}`);
   assert.equal((await off()).status, 409);
   assert.deepEqual(await readDuty(), running);
   const mission = (await jsonResult("/api/missions", { cookie: rider.cookie })).activeMission;
@@ -775,6 +776,7 @@ test("OFF blocks acceptance and stays locked from assignment until verified deli
   assert.equal((await handover(rescue, rider.cookie, "verify", "DELIVERY", await issue(rescue, "DELIVERY"))).status, 200);
   assert.equal((await off()).status, 200);
   assert.equal((await readDuty()).isOnDuty, false);
+  assert.equal((await readDuty()).activeMissionId, null);
   assert.equal((await prisma.claim.findUnique({ where: { id: food.claim.id } })).status, "DELIVERED");
 });
 

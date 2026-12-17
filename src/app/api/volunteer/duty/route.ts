@@ -12,7 +12,7 @@ export async function GET() {
     const duty = await prisma.$transaction(async tx => {
       const profile = await lockedVolunteerProfile(tx, user.id, user.volunteerProfileId!);
       const active = await tx.claim.findFirst({ where: { volunteerProfileId: profile.id, ...activeVolunteerMission }, select: { id: true } });
-      return volunteerDutyDto(profile, Boolean(active));
+      return volunteerDutyDto(profile, active?.id);
     });
     return NextResponse.json({ duty });
   } catch (error) { return apiError(error); }
@@ -37,7 +37,7 @@ export async function PATCH(request: Request) {
       const profile = current.isOnDuty === isOnDuty ? current : await tx.volunteerProfile.update({ where: { id: current.id }, data: {
         isOnDuty, dutyStartedAt: isOnDuty ? new Date() : null, dutyVersion: { increment: 1 },
       } });
-      return volunteerDutyDto(profile, Boolean(active));
+      return volunteerDutyDto(profile, active?.id);
     });
     return NextResponse.json({ duty });
   } catch (error) { return apiError(error); }

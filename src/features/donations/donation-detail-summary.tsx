@@ -1,4 +1,5 @@
 "use client";
+import { addressText } from "@/lib/locations";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -426,8 +427,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                         <div>
                           <strong className="text-ink-900">{tx("পূর্ণাঙ্গ পিকআপ ঠিকানা:")}</strong>
                           <p className="text-ink-800 font-medium">
-                            {donation.pickup.exactAddress.addressLine}, {donation.pickup.exactAddress.area},{" "}
-                            {donation.pickup.exactAddress.city}
+                            {addressText(donation.pickup.exactAddress.addressLine, donation.pickup.exactAddress.area, donation.pickup.exactAddress.city)}
                           </p>
                         </div>
                       </div>

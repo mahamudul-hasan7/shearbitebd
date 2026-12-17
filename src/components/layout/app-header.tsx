@@ -28,10 +28,9 @@ import type { PortalRole } from "@/types/navigation";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { usePathname } from "next/navigation";
 import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-store";
-import { ROUTES } from "@/lib/routes";
 import {
   missionNavigation,
-  mobileMissionHref,
+  currentMissionHref,
   selectedNavigationHref,
 } from "@/components/navigation/navigation-state";
 import { NavigationFeedback } from "@/components/navigation/navigation-feedback";
@@ -56,7 +55,7 @@ export function AppHeader({
 }) {
   const tx = useUiText();
   const pathname = usePathname();
-  const { activeMission } = useVolunteerStore();
+  const { dutyMissionId } = useVolunteerStore();
   const { session } = useMockAuth();
   const { language } = useLanguage();
   const isBn = language === "bn";
@@ -70,12 +69,9 @@ export function AppHeader({
   const drawer = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawerId = useId();
-  const missionHref = drawerOpen
-    ? mobileMissionHref(activeMission)
-    : activeMission && ROUTES.volunteer.mission(activeMission.id);
   const items = missionNavigation(
     getNavigation(role) as DesktopNavItem[],
-    role === "volunteer" ? missionHref ?? undefined : undefined,
+    role === "volunteer" ? currentMissionHref(dutyMissionId) : undefined,
   );
   const selected = selectedNavigationHref(
     items,
@@ -115,7 +111,9 @@ export function AppHeader({
     setQuery("");
   }
   const filtered = items.filter((item) =>
-    tx(item.label).toLowerCase().includes(query.trim().toLowerCase()),
+    [tx(item.label), item.label].some((label) =>
+      label.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
   );
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -185,7 +183,7 @@ export function AppHeader({
     <header
       className={`${theme.header} sticky top-0 z-50`}
     >
-      <div className="mx-auto flex h-16 min-w-0 items-center justify-between gap-1 px-2 min-[375px]:gap-2 min-[375px]:px-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-2 min-[375px]:gap-2 min-[375px]:px-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
           <button
             ref={menuButton}

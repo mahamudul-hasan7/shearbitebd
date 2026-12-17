@@ -21,7 +21,7 @@ import { RescueProgress } from "@/components/progress/rescue-progress";
 import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
-import { navigationUrl } from "@/lib/locations";
+import { addressText, navigationUrl } from "@/lib/locations";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -32,11 +32,7 @@ import { IncidentPanel } from "@/features/incidents/incident-panel";
 import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import styles from "@/components/rescue/rescue-coordination.module.css";
-const ACTIONS: Partial<Record<MissionStage, string>> = {
-  en_route_pickup: "Start pickup trip",
-  at_pickup: "I have arrived at pickup",
-  en_route_dropoff: "Start delivery trip",
-};
+import { RIDER_STAGE_ACTIONS } from "./rider-stage-actions";
 export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const tx = useUiText(),
     { language } = useLanguage(),
@@ -159,7 +155,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     qrImageRead.current?.abort();
     qrImageRead.current = null;
   }, [pinKey]);
-  const stageAction = Object.keys(ACTIONS).includes(model.action || "")
+  const stageAction = Object.keys(RIDER_STAGE_ACTIONS).includes(model.action || "")
     ? (model.action as MissionStage)
     : undefined;
   const codeAction = handoverKind !== undefined;
@@ -254,8 +250,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const handoverPhone = delivering ? mission?.ngoPhone : mission?.donorPhone;
   const callLabel = tx(delivering ? "Call the receiving NGO" : "Call the donor");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
-  const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
-  const deliveryLabel = [mission?.ngoAddress, mission?.ngoArea].filter(Boolean).join(", ");
+  const pickupLabel = addressText(mission?.donorAddress, mission?.donorArea);
+  const deliveryLabel = addressText(mission?.ngoAddress, mission?.ngoArea);
   const destination = delivering ? deliveryLabel : pickupLabel;
   // A saved street can be searched, but only a saved pin is a route destination.
   const routeHref = target ? navigationUrl(target, delivering ? mission?.pickupCoordinates : undefined)
@@ -412,7 +408,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       </div>
                       <div className={mobile.stopActions}>
                         <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
-                          {tx(ACTIONS[stageAction])}
+                          {tx(RIDER_STAGE_ACTIONS[stageAction])}
                         </Button>
                         {(routeHref || handoverPhone) && (
                           <div className={mobile.stopTools}>
@@ -715,14 +711,14 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                   <RescueContactCard
                     title="Pickup from donor"
                     name={mission.donorName}
-                    address={mission.donorAddress || mission.donorArea}
+                    address={pickupLabel}
                     contact={mission.donorContact}
                     phone={mission.donorPhone}
                   />
                   <RescueContactCard
                     title="Deliver to NGO"
                     name={mission.ngoName}
-                    address={mission.ngoAddress || mission.ngoArea}
+                    address={deliveryLabel}
                     contact={mission.ngoContact}
                     phone={mission.ngoPhone}
                   />
