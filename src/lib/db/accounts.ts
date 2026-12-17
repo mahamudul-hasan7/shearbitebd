@@ -7,7 +7,12 @@ import { hashPassword, isPasswordHashed } from "@/lib/auth/password";
 import { consumeEmailVerificationToken } from "@/lib/auth/email-otp";
 import { ApiError } from "@/lib/api";
 
-export const accountInclude = { donorProfile: true, ngoProfile: true, volunteerProfile: true, addresses: true } satisfies Prisma.UserInclude;
+export const accountInclude = {
+  donorProfile: true,
+  ngoProfile: true,
+  volunteerProfile: true,
+  addresses: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }] },
+} satisfies Prisma.UserInclude;
 export type AccountRow = Prisma.UserGetPayload<{ include: typeof accountInclude }>;
 export interface AuthAccount extends DBUser {
   donorProfileId?: string;
