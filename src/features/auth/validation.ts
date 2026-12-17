@@ -54,11 +54,13 @@ export function validateRegistrationStep({
   role,
   data,
   termsAccepted,
+  skipPassword = false,
 }: {
   step: number;
   role: RegistrationRole;
   data: RegistrationData;
   termsAccepted: boolean;
+  skipPassword?: boolean;
 }): RegistrationErrors {
   const errors: RegistrationErrors = {};
 
@@ -69,10 +71,12 @@ export function validateRegistrationStep({
     );
     errors.email = validateEmail(data.email);
     errors.phone = validateBangladeshPhone(data.phone);
-    errors.password = validatePassword(data.password);
-    errors.confirmPassword = required(data.confirmPassword, "পাসওয়ার্ডটি পুনরায় নিশ্চিত করুন।");
-    if (!errors.confirmPassword && data.password !== data.confirmPassword) {
-      errors.confirmPassword = "দুটি পাসওয়ার্ড মিলছে না।";
+    if (!skipPassword || data.password.length > 0) {
+      errors.password = validatePassword(data.password);
+      errors.confirmPassword = required(data.confirmPassword, "পাসওয়ার্ডটি পুনরায় নিশ্চিত করুন।");
+      if (!errors.confirmPassword && data.password !== data.confirmPassword) {
+        errors.confirmPassword = "দুটি পাসওয়ার্ড মিলছে না।";
+      }
     }
   }
 

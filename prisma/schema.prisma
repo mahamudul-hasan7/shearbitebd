@@ -206,8 +206,10 @@ model User {
   id               String            @id @default(cuid())
   email            String            @unique
   username         String?           @unique
-  // Plaintext storage is temporary and explicitly requested for the varsity project.
   password         String?
+  googleSub        String?           @unique
+  emailVerifiedAt  DateTime?
+  passwordUpdatedAt DateTime?
   normalizedPhone  String?           @unique
   registrationDetails Json          @default("{}")
   displayName      String
@@ -271,11 +273,13 @@ model Address {
 }
 
 model AuthSession {
-  tokenHash String   @id
-  userId    String
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @id
+  userId     String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -827,4 +831,28 @@ model MissionChatRead {
 
   @@id([claimId, userId])
   @@map("mission_chat_reads")
+}
+
+enum OtpPurpose {
+  REGISTER
+  PASSWORD_RESET
+  VERIFY_EMAIL
+}
+
+model EmailOtpChallenge {
+  id                    String     @id @default(cuid())
+  email                 String
+  purpose               OtpPurpose
+  codeHash              String
+  verificationTokenHash String?    @unique
+  attempts              Int        @default(0)
+  maxAttempts           Int        @default(5)
+  expiresAt             DateTime
+  verifiedAt            DateTime?
+  consumedAt            DateTime?
+  createdAt             DateTime   @default(now())
+
+  @@index([email, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("email_otp_challenges")
 }

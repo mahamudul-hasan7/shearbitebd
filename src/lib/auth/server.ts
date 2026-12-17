@@ -16,18 +16,22 @@ export async function requirePortalRole(role: UserRole) {
   return auth;
 }
 
-export async function authenticatedResponse(user: AuthAccount, remember: boolean, status = 200) {
+export function applySessionCookie(response: NextResponse, token: string, remember: boolean, maxAge: number) {
+  response.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true, sameSite: "lax", path: "/",
+    secure: process.env.AUTH_COOKIE_SECURE === "true",
+    ...(remember ? { maxAge } : {}),
+  });
+}
+
+export async function authenticatedResponse(user: AuthAccount, remember: boolean, status = 200, request?: Request) {
   const jar = await cookies();
-  const created = await createSession(user.id, remember, jar.get(SESSION_COOKIE)?.value);
+  const created = await createSession(user.id, remember, jar.get(SESSION_COOKIE)?.value, request?.headers.get("user-agent") ?? undefined);
   const auth = created ? await resolveSession(created.token) : undefined;
   if (!created || !auth) return NextResponse.json({ error: "This account no longer has access. Sign in with an active account." }, { status: 401 });
   const response = NextResponse.json({ success: true, user: { ...auth.session, phone: user.phone, profile: user.profile }, session: auth.session }, { status });
   response.headers.set("Cache-Control", "no-store");
-  response.cookies.set(SESSION_COOKIE, created.token, {
-    httpOnly: true, sameSite: "lax", path: "/",
-    secure: process.env.AUTH_COOKIE_SECURE === "true",
-    ...(remember ? { maxAge: created.maxAge } : {}),
-  });
+  applySessionCookie(response, created.token, remember, created.maxAge);
   return response;
 }
 

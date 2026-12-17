@@ -51,4 +51,7 @@ export interface MockAuthSession {
   donorProfileId?: string;
   ngoProfileId?: string;
   volunteerProfileId?: string;
+  emailVerified?: boolean;
+  googleConnected?: boolean;
+  hasPassword?: boolean;
 }
