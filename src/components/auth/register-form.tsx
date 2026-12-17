@@ -1,19 +1,22 @@
 "use client";
 import { createRequestId } from "@/lib/request-id";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  KeyRound,
   Mail,
   Phone,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { AccountCreatedCelebration } from "@/components/auth/account-created-celebration";
 import { AuthProgress } from "@/components/auth/auth-progress";
+import { GoogleAuthButton } from "@/components/auth/google-signin-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -64,9 +67,76 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | undefined>(undefined);
+  const [emailOtpEnabled, setEmailOtpEnabled] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState<{
+    email: string;
+    name: string;
+    picture: string | null;
+    role: RegistrationRole | null;
+  } | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpFeedback, setOtpFeedback] = useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
+  const [emailVerificationToken, setEmailVerificationToken] = useState("");
+  const [verifiedEmailAddress, setVerifiedEmailAddress] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { refreshSession } = useMockAuth();
+  const usingGoogle = Boolean(pendingGoogle);
+  const emailVerifiedForInput = Boolean(
+    emailVerificationToken &&
+      verifiedEmailAddress &&
+      verifiedEmailAddress === data.email.trim().toLowerCase(),
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/providers", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          payload: {
+            googleEnabled?: boolean;
+            emailOtpEnabled?: boolean;
+            pendingGoogle?: {
+              email: string;
+              name: string;
+              picture: string | null;
+              role: RegistrationRole | null;
+            } | null;
+          } | null,
+        ) => {
+          if (!active || !payload) return;
+          if (typeof payload.googleEnabled === "boolean") setGoogleEnabled(payload.googleEnabled);
+          if (typeof payload.emailOtpEnabled === "boolean") setEmailOtpEnabled(payload.emailOtpEnabled);
+          if (payload.pendingGoogle) {
+            setPendingGoogle(payload.pendingGoogle);
+            const g = payload.pendingGoogle;
+            if (g.role) setRole(g.role);
+            setData((current) => ({
+              ...current,
+              email: g.email,
+              fullName: current.fullName || g.name,
+            }));
+          }
+        },
+      )
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
   const userRole =
     role === "ngo"
       ? UserRole.NGO
@@ -81,11 +151,72 @@ export function RegisterForm() {
   ) {
     const { name, value } = event.target;
     setData((current) => ({ ...current, [name]: value }));
+    if (name === "email") {
+      setEmailVerificationToken("");
+      setVerifiedEmailAddress("");
+      setOtpCode("");
+      setOtpFeedback(null);
+    }
     setErrors((current) => ({
       ...current,
       [name]: undefined,
       form: undefined,
     }));
+  }
+
+  async function clearPendingGoogle() {
+    await fetch("/api/auth/google/pending", { method: "DELETE" }).catch(() => undefined);
+    setPendingGoogle(null);
+    setData((current) => ({ ...current, email: "", fullName: "" }));
+    setErrors({});
+  }
+
+  async function sendRegisterOtp() {
+    setOtpSending(true);
+    setOtpFeedback(null);
+    try {
+      const response = await fetch("/api/auth/email-otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.email.trim(), purpose: "REGISTER" }),
+      });
+      const result = (await response.json()) as { cooldownSeconds?: number; error?: string };
+      if (!response.ok) {
+        setOtpFeedback({ tone: "danger", text: result.error || tx("Request failed") });
+        return;
+      }
+      setOtpCooldown(result.cooldownSeconds ?? 45);
+      setOtpFeedback({ tone: "info", text: tx("Verification code sent to your inbox.") });
+    } catch {
+      setOtpFeedback({ tone: "danger", text: tx("Could not reach the server. Check your connection and try again.") });
+    } finally {
+      setOtpSending(false);
+    }
+  }
+
+  async function verifyRegisterOtp() {
+    setOtpVerifying(true);
+    setOtpFeedback(null);
+    try {
+      const cleanEmail = data.email.trim().toLowerCase();
+      const response = await fetch("/api/auth/email-otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, purpose: "REGISTER", code: otpCode }),
+      });
+      const result = (await response.json()) as { verificationToken?: string; error?: string };
+      if (!response.ok || !result.verificationToken) {
+        setOtpFeedback({ tone: "danger", text: result.error || tx("Request failed") });
+        return;
+      }
+      setEmailVerificationToken(result.verificationToken);
+      setVerifiedEmailAddress(cleanEmail);
+      setOtpFeedback({ tone: "success", text: tx("Email OTP verified successfully.") });
+    } catch {
+      setOtpFeedback({ tone: "danger", text: tx("Could not reach the server. Check your connection and try again.") });
+    } finally {
+      setOtpVerifying(false);
+    }
   }
 
   function focusHeading() {
@@ -110,6 +241,7 @@ export function RegisterForm() {
       role,
       data,
       termsAccepted,
+      skipPassword: usingGoogle,
     });
     if (!hasErrors(nextErrors)) return true;
     setCurrentStep(step);
@@ -161,6 +293,11 @@ export function RegisterForm() {
     for (const step of [1, 2, 3]) {
       if (!validateStep(step)) return;
     }
+    if (!usingGoogle && emailOtpEnabled && !emailVerifiedForInput) {
+      setErrors({ form: tx("Verify the 6-digit code sent to your email before creating the account.") });
+      focusHeading();
+      return;
+    }
     setIsSubmitting(true);
     setErrors({});
     try {
@@ -170,6 +307,8 @@ export function RegisterForm() {
         body: JSON.stringify({
           email: data.email,
           password: data.password,
+          useGoogle: usingGoogle,
+          emailVerificationToken: !usingGoogle && emailVerifiedForInput ? emailVerificationToken : undefined,
           fullName: data.fullName,
           organizationName: data.organizationName,
           phone: data.phone,
@@ -256,6 +395,33 @@ export function RegisterForm() {
           )}
         </p>
       </div>
+      {currentStep === 1 && !usingGoogle && (
+        <div className="grid gap-3">
+          <GoogleAuthButton mode="register" role={role} googleEnabled={googleEnabled} />
+          <div className="flex items-center gap-3 text-xs font-semibold text-muted-600">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>{tx("Or continue with")}</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </div>
+      )}
+      {usingGoogle && pendingGoogle && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/85 p-3.5 text-sm">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-bold text-emerald-950">
+              <ShieldCheck className="size-4 shrink-0 text-emerald-700" />
+              <span>{tx("Gmail verified via Google")}</span>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-emerald-800">{pendingGoogle.email}</p>
+            <p className="mt-1 text-xs text-emerald-900/80">
+              {tx("Your verified Gmail identity is linked. Complete your role, mobile number, and location to finish.")}
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="ghost" onClick={() => void clearPendingGoogle()}>
+            {tx("Use another Google account")}
+          </Button>
+        </div>
+      )}
       <form
         ref={formRef}
         onSubmit={handleSubmit}
@@ -311,6 +477,7 @@ export function RegisterForm() {
                 spellCheck={false}
                 value={data.email}
                 onChange={updateField}
+                readOnly={usingGoogle}
                 required
                 maxLength={254}
                 error={errors.email}
@@ -328,27 +495,31 @@ export function RegisterForm() {
                 placeholder="01712345678"
                 leftIcon={<Phone size={20} />}
               />
-              <PasswordInput
-                label={tx("Create a password")}
-                name="password"
-                value={data.password}
-                onChange={updateField}
-                autoComplete="new-password"
-                maxLength={256}
-                error={errors.password}
-                hint={tx(
-                  "Use at least 8 characters, including a letter and a number.",
-                )}
-              />
-              <PasswordInput
-                label={tx("Confirm password")}
-                name="confirmPassword"
-                value={data.confirmPassword}
-                onChange={updateField}
-                autoComplete="new-password"
-                maxLength={256}
-                error={errors.confirmPassword}
-              />
+              {!usingGoogle && (
+                <>
+                  <PasswordInput
+                    label={tx("Create a password")}
+                    name="password"
+                    value={data.password}
+                    onChange={updateField}
+                    autoComplete="new-password"
+                    maxLength={256}
+                    error={errors.password}
+                    hint={tx(
+                      "Use at least 8 characters, including a letter and a number.",
+                    )}
+                  />
+                  <PasswordInput
+                    label={tx("Confirm password")}
+                    name="confirmPassword"
+                    value={data.confirmPassword}
+                    onChange={updateField}
+                    autoComplete="new-password"
+                    maxLength={256}
+                    error={errors.confirmPassword}
+                  />
+                </>
+              )}
             </div>
           )}
           {currentStep === 2 && (
@@ -538,6 +709,73 @@ export function RegisterForm() {
                     "Upload your document below. An administrator will review your account before you can claim or deliver food.",
                   )}
                 />
+              )}
+              {usingGoogle ? (
+                <Alert
+                  tone="success"
+                  title={tx("Gmail verified via Google")}
+                  description={tx("Email verified via Google Sign-In")}
+                />
+              ) : emailOtpEnabled ? (
+                <div className="grid gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold text-ink-900">
+                      <KeyRound className="size-4 text-emerald-700" />
+                      <span>{tx("Email verification (6-digit OTP)")}</span>
+                    </div>
+                    {emailVerifiedForInput && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                        <CheckCircle2 className="size-3.5" />
+                        {tx("Email verified")}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted-600">
+                    {tx("Send a 6-digit verification code to confirm real ownership of your Gmail or email address.")}
+                  </p>
+                  {otpFeedback && <Alert tone={otpFeedback.tone} title={otpFeedback.text} />}
+                  {!emailVerifiedForInput && (
+                    <div className="flex flex-wrap items-end gap-2.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={otpSending || otpCooldown > 0}
+                        onClick={() => void sendRegisterOtp()}
+                      >
+                        {otpSending
+                          ? tx("Sending code...")
+                          : otpCooldown > 0
+                            ? tx("Wait {0}s to resend", otpCooldown)
+                            : tx(otpFeedback ? "Resend code" : "Send verification code")}
+                      </Button>
+                      <div className="min-w-36 flex-1">
+                        <Input
+                          label={tx("6-digit verification code")}
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpCode}
+                          onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="123456"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={otpVerifying || otpCode.length !== 6}
+                        onClick={() => void verifyRegisterOtp()}
+                      >
+                        {tx(otpVerifying ? "Verifying..." : "Verify code")}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs leading-relaxed text-muted-600">
+                  {tx(
+                    "Email OTP delivery requires Gmail SMTP or Resend keys in .env.local. Password will still be encrypted securely with scrypt.",
+                  )}
+                </p>
               )}
               <Checkbox
                 label={tx(

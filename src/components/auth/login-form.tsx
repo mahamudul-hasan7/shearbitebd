@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, UserRound } from "lucide-react";
+import { GoogleAuthButton } from "@/components/auth/google-signin-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,17 @@ function getSafeDestination(
   return landingRoute;
 }
 
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  google_not_configured:
+    "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local with redirect URI /api/auth/google/callback to enable Google Sign-In.",
+  google_cancelled: "Google sign-in was cancelled. You can try again or use your email and password.",
+  google_state_invalid: "Google sign-in session expired or could not be verified. Please try again.",
+  google_failed: "Could not complete Google sign-in. Please verify configuration or try email login.",
+  unverified_conflict:
+    "An unverified account with this Gmail already exists. Verify your email or sign in with your password.",
+  account_blocked: "This account is disabled or deleted and cannot sign in with Google.",
+};
+
 export function LoginForm() {
   const tx = useUiText();
   const searchParams = useSearchParams();
@@ -39,7 +51,26 @@ export function LoginForm() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | undefined>(undefined);
   const [errors, setErrors] = useState<LoginErrors>({});
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/providers", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { googleEnabled?: boolean } | null) => {
+        if (active && payload && typeof payload.googleEnabled === "boolean") {
+          setGoogleEnabled(payload.googleEnabled);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const authErrorParam = searchParams.get("authError");
+  const visibleError = errors.form ?? (authErrorParam ? AUTH_ERROR_MESSAGES[authErrorParam] : undefined);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,11 +112,11 @@ export function LoginForm() {
       className={styles.form}
       aria-busy={loading || redirecting}
     >
-      {errors.form && (
+      {visibleError && (
         <Alert
           tone="danger"
           title={tx("লগইন ব্যর্থ হয়েছে")}
-          description={tx(errors.form)}
+          description={tx(visibleError)}
         />
       )}
       <fieldset disabled={loading || redirecting}>
@@ -159,6 +190,16 @@ export function LoginForm() {
             ? tx("যাচাই করা হচ্ছে...")
             : tx("Sign in")}
       </Button>
+      <div className="flex items-center gap-3 text-xs font-semibold text-muted-600">
+        <span className="h-px flex-1 bg-slate-200" />
+        <span>{tx("Or continue with")}</span>
+        <span className="h-px flex-1 bg-slate-200" />
+      </div>
+      <GoogleAuthButton
+        mode="login"
+        nextPath={searchParams.get("next") ?? undefined}
+        googleEnabled={googleEnabled}
+      />
       <p className={styles.signup}>
         {tx("Need an account?")}{" "}
         <Link href={ROUTES.auth.roleSelection}>{tx("Create an account")}</Link>

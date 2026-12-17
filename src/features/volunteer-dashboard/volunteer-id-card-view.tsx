@@ -26,6 +26,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
+import { AccountSecurityCard } from "@/components/account/account-security-card";
 import {
   DashboardMetric,
   DashboardMetrics,
@@ -476,6 +477,7 @@ export function VolunteerIdCardView() {
               </Card>
 
               <VerificationDocumentPanel />
+              <AccountSecurityCard />
             </div>
 
             <div className="space-y-4">

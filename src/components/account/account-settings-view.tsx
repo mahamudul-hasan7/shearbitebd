@@ -16,6 +16,7 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
+import { AccountSecurityCard } from "@/components/account/account-security-card";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { RoleBadge } from "@/components/portal/role-badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -285,6 +286,8 @@ export function AccountSettingsView({ role }: { role: "donor" | "ngo" }) {
                 </div>
               </CardContent>
             </Card>
+            {/* Security Center & Sessions */}
+            <AccountSecurityCard />
           </div>
 
           {/* Right: iOS Grouped Quick Settings & Sign Out */}

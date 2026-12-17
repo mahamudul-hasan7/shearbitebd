@@ -487,7 +487,8 @@ test("registration persists the account and creates a session; duplicate email a
   const primaryAddress = await prisma.address.findFirstOrThrow({ where: { ownerId: user.id, isPrimary: true } });
   assert.equal(primaryAddress.latitude, 23.7806);
   assert.equal(primaryAddress.longitude, 90.4074);
-  assert.equal(user.password, registration.password, "password hashing is intentionally deferred");
+  assert.notEqual(user.password, registration.password);
+  assert.ok(user.password.startsWith("scrypt$"), "Newly registered accounts must hash passwords with scrypt");
   for (const change of [{ email: registration.email.toUpperCase(), phone: "01812345679" }, { email: "another@example.test", phone: "+8801812345678" }]) {
     assert.equal((await request("/api/auth/register", { method: "POST", body: { ...registration, ...change } })).status, 409);
   }
@@ -3730,4 +3731,65 @@ test("NGO all-time impact stays distinct from the last 30 days", async () => {
   assert.equal(month.period, "MONTH");
   assert.ok(all.recentRecords.some(row => row.claimId === r.claim.id));
   assert.ok(!month.recentRecords.some(row => row.claimId === r.claim.id));
+});
+
+test("security endpoints upgrade legacy plaintext hashes, rotate passwords, and manage active sessions", async () => {
+  const email = "security-center@example.test";
+  const phone = "01799000123";
+  const reg = await request("/api/auth/register", {
+    method: "POST",
+    body: { ...registration, email, phone },
+  });
+  assert.equal(reg.status, 201);
+  const firstCookie = reg.headers.get("set-cookie").split(";")[0];
+
+  const secondLogin = await request("/api/auth/login", {
+    method: "POST",
+    body: { email, password: registration.password },
+  });
+  assert.equal(secondLogin.status, 200);
+  const secondCookie = secondLogin.headers.get("set-cookie").split(";")[0];
+
+  const list = await jsonResult("/api/auth/sessions", { cookie: secondCookie });
+  assert.equal(list.sessions.length, 2);
+  assert.equal(list.security.hasPassword, true);
+
+  assert.equal((await request("/api/auth/change-password", {
+    cookie: secondCookie,
+    method: "POST",
+    body: { currentPassword: "WrongPassword1", newPassword: "UpdatedPassword2" },
+  })).status, 401);
+
+  assert.equal((await request("/api/auth/change-password", {
+    cookie: secondCookie,
+    method: "POST",
+    body: { currentPassword: registration.password, newPassword: "UpdatedPassword2" },
+  })).status, 200);
+
+  // Changing password revokes all other sessions while keeping the current one alive.
+  const listAfter = await jsonResult("/api/auth/sessions", { cookie: secondCookie });
+  assert.equal(listAfter.sessions.length, 1);
+  assert.equal((await (await request("/api/auth/session", { cookie: firstCookie })).json()).session, null);
+  assert.equal((await request("/api/auth/login", {
+    method: "POST",
+    body: { email, password: "UpdatedPassword2" },
+  })).status, 200);
+
+  // Fresh legacy plaintext users automatically upgrade to scrypt on first login.
+  const legacyUser = await prisma.user.create({
+    data: {
+      email: "legacy-upgrade@example.test",
+      password: "LegacyPassword1",
+      displayName: "Legacy Upgrade User",
+      role: "DONOR",
+    },
+  });
+  assert.equal(legacyUser.password.startsWith("scrypt$"), false);
+  const legacyLogin = await request("/api/auth/login", {
+    method: "POST",
+    body: { email: "legacy-upgrade@example.test", password: "LegacyPassword1" },
+  });
+  assert.equal(legacyLogin.status, 200);
+  const donorAfter = await prisma.user.findUniqueOrThrow({ where: { id: legacyUser.id } });
+  assert.ok(donorAfter.password.startsWith("scrypt$"));
 });
