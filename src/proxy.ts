@@ -14,7 +14,21 @@ export async function proxy(request: NextRequest) {
     }
     if (crossOrigin) return NextResponse.json({ error: "Cross-site request rejected." }, { status: 403 });
   }
-  const publicAuth = ["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/session", "/api/auth/recovery-request"];
+  const publicAuth = [
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/logout",
+    "/api/auth/session",
+    "/api/auth/recovery-request",
+    "/api/auth/providers",
+    "/api/auth/google/start",
+    "/api/auth/google/callback",
+    "/api/auth/google/pending",
+    "/api/auth/email-otp/send",
+    "/api/auth/email-otp/verify",
+    "/api/auth/forgot-password/send",
+    "/api/auth/forgot-password/reset",
+  ];
   if (publicAuth.includes(path)) return NextResponse.next();
   try {
     const auth = await resolveSession(request.cookies.get(SESSION_COOKIE)?.value);

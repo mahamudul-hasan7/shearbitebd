@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { findAccount } from "@/lib/db/accounts";
 import { authenticatedResponse, readObjectBody } from "@/lib/auth/server";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
   const body = await readObjectBody(request);
@@ -9,11 +11,24 @@ export async function POST(request: Request) {
   }
   try {
     const user = await findAccount(body.email);
-    // Plaintext comparison is temporary, as requested for the university project.
-    if (!user?.password || user.password !== body.password) {
+    if (user && !user.password && user.googleConnected) {
+      return NextResponse.json(
+        { error: "এই অ্যাকাউন্টটি Google দিয়ে খোলা হয়েছে। 'Continue with Google' বাটনে ক্লিক করে লগইন করুন।" },
+        { status: 401 },
+      );
+    }
+    const { valid, needsUpgrade } = await verifyPassword(body.password, user?.password);
+    if (!user || !valid) {
       return NextResponse.json({ error: "ইমেইল/মোবাইল/ইউজারনেম অথবা পাসওয়ার্ড সঠিক নয়।" }, { status: 401 });
     }
-    return await authenticatedResponse(user, body.remember === true);
+    if (needsUpgrade && user.password) {
+      const upgraded = await hashPassword(body.password);
+      await prisma.user.updateMany({
+        where: { id: user.id, password: user.password },
+        data: { password: upgraded, passwordUpdatedAt: new Date() },
+      });
+    }
+    return await authenticatedResponse(user, body.remember === true, 200, request);
   } catch {
     return NextResponse.json({ error: "লগইন করা যায়নি। কিছুক্ষণ পরে চেষ্টা করুন।" }, { status: 500 });
   }
