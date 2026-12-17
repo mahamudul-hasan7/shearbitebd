@@ -1,3 +1,4 @@
+import { REVIEW_COOKIE, reviewProof } from "@/lib/auth/google-review";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ApiError, apiError } from "@/lib/api";
@@ -23,10 +24,18 @@ export async function POST(request: Request) {
 
     const row = await prisma.user.findUnique({
       where: { id: auth.user.id },
-      select: { id: true, password: true },
+      select: { id: true, password: true, googleSub: true },
     });
     if (!row) throw new ApiError(404, "অ্যাকাউন্ট পাওয়া যায়নি।");
 
+    const jar = await cookies();
+    if (!row.password && row.googleSub) {
+      // A Google-only session cannot set a password to bypass account confirmation.
+      const proof = reviewProof(jar.get(REVIEW_COOKIE)?.value, jar.get(SESSION_COOKIE)?.value);
+      if (proof?.action !== "SET_PASSWORD" || proof.sub !== row.googleSub) {
+        throw new ApiError(403, "Verify your identity again.");
+      }
+    }
     if (row.password) {
       const check = await verifyPassword(currentPassword, row.password);
       if (!check.valid) {
@@ -36,14 +45,15 @@ export async function POST(request: Request) {
 
     const hashed = await hashPassword(newPassword);
     await prisma.user.update({
-      where: { id: row.id },
+      where: { id: row.id, password: row.password, isActive: true, deletedAt: null },
       data: { password: hashed, passwordUpdatedAt: new Date() },
     });
 
-    const jar = await cookies();
     await revokeOtherUserSessions(row.id, jar.get(SESSION_COOKIE)?.value);
 
-    return NextResponse.json({ changed: true }, { headers: { "Cache-Control": "no-store" } });
+    const response = NextResponse.json({ changed: true }, { headers: { "Cache-Control": "no-store" } });
+    response.cookies.delete(REVIEW_COOKIE);
+    return response;
   } catch (error) {
     return apiError(error);
   }

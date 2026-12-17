@@ -1,23 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { activity, lockAccountWork, openRequestStatuses, retireIdentity } from "./account-lifecycle";
 import { Prisma, type UserAccessAction } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError, textField } from "@/lib/api";
 import type { AuthAccount } from "@/lib/db/accounts";
 
 const roles = ["DONOR", "NGO", "VOLUNTEER"] as const;
-const active = [
-  "RESERVED",
-  "ASSIGNED",
-  "PICKED_UP",
-  "DELIVERED",
-  "DISPUTED",
-] as const;
-const openRequestStatuses = [
-  "DRAFT",
-  "PENDING_REVIEW",
-  "FINDING_MATCH",
-  "MATCHED",
-] as const;
 const select = {
   id: true,
   email: true,
@@ -26,6 +13,7 @@ const select = {
   role: true,
   isActive: true,
   deletedAt: true,
+  deactivatedAt: true,
   accessVersion: true,
   createdAt: true,
   donorProfile: {
@@ -42,7 +30,7 @@ function dto(row: Prisma.UserGetPayload<{ select: typeof select }>) {
     phone: row.phone,
     role: row.role,
     version: row.accessVersion,
-    access: row.deletedAt ? "DELETED" : row.isActive ? "ACTIVE" : "BANNED",
+    access: row.deletedAt ? "DELETED" : row.deactivatedAt ? "DEACTIVATED" : row.isActive ? "ACTIVE" : "BANNED",
     verification:
       (row.donorProfile || row.ngoProfile || row.volunteerProfile)
         ?.verificationStatus || "NOT_SUBMITTED",
@@ -63,7 +51,7 @@ export async function adminUsers(params: URLSearchParams) {
   if (
     q.length > 120 ||
     !["ALL", ...roles].includes(role) ||
-    !["ALL", "ACTIVE", "BANNED", "DELETED"].includes(access) ||
+    !["ALL", "ACTIVE", "DEACTIVATED", "BANNED", "DELETED"].includes(access) ||
     !/^[1-9]\d{0,5}$/.test(page)
   )
     throw new ApiError(422, "Check the search filters.");
@@ -75,11 +63,12 @@ export async function adminUsers(params: URLSearchParams) {
     ...(access === "ACTIVE"
       ? { isActive: true }
       : access === "BANNED"
-        ? { isActive: false }
-        : {}),
+        ? { isActive: false, deactivatedAt: null }
+        : access === "DEACTIVATED" ? { deactivatedAt: { not: null } } : {}),
     ...(q
       ? {
           OR: [
+            { id: { equals: q } },
             { displayName: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
             { phone: { contains: q } },
@@ -111,34 +100,6 @@ export async function adminUsers(params: URLSearchParams) {
     { isolationLevel: "RepeatableRead" },
   );
   return { items: rows.map(dto), total, page: Number(page), pageSize };
-}
-function rescueWhere(id: string): Prisma.ClaimWhereInput {
-  return {
-    status: { in: [...active] },
-    OR: [
-      { donation: { donor: { userId: id } } },
-      { ngo: { userId: id } },
-      { volunteer: { userId: id } },
-    ],
-  };
-}
-async function activity(tx: Prisma.TransactionClient, id: string) {
-  const [activeRescues, openDonations, openRequests] = await Promise.all([
-    tx.claim.count({ where: rescueWhere(id) }),
-    tx.donation.count({
-      where: {
-        donor: { userId: id },
-        status: { in: ["DRAFT", "AVAILABLE", "PUBLISHED"] },
-      },
-    }),
-    tx.foodRequest.count({
-      where: {
-        ngo: { userId: id },
-        status: { in: [...openRequestStatuses] },
-      },
-    }),
-  ]);
-  return { activeRescues, openDonations, openRequests };
 }
 export async function adminUser(id: string) {
   return prisma.$transaction(
@@ -229,20 +190,16 @@ export async function changeUserAccess(
         409,
         "This account changed. Reload its details before continuing.",
       );
-    if (action !== "DELETE" && row.isActive === (action === "UNBAN"))
+    if ((action === "UNBAN" && (row.isActive || row.deactivatedAt)) ||
+        (action === "BAN" && !row.isActive && !row.deactivatedAt))
       throw new ApiError(
         409,
         "This account already has the requested access status.",
       );
     if (action === "DELETE") {
-      // Serialize with claims already in flight, then count again under the locks.
-      await tx.$queryRaw`SELECT d.id FROM donations d JOIN donor_profiles p ON p.id = d."donorProfileId" WHERE p."userId" = ${id} ORDER BY d.id FOR UPDATE OF d`;
-      await tx.$queryRaw`SELECT r.id FROM food_requests r JOIN ngo_profiles p ON p.id = r."ngoProfileId" WHERE p."userId" = ${id} ORDER BY r.id FOR UPDATE OF r`;
-      if (await tx.claim.count({ where: rescueWhere(id) }))
-        throw new ApiError(
-          409,
-          "Resolve active rescues before deleting this account.",
-        );
+      await lockAccountWork(tx, id);
+      if ((await activity(tx, id)).activeRescues)
+        throw new ApiError(409, "Resolve active rescues before deleting this account.");
       await tx.donation.updateMany({
         where: {
           donor: { userId: id },
@@ -265,22 +222,15 @@ export async function changeUserAccess(
       data: {
         isActive: action === "UNBAN",
         accessVersion: { increment: 1 },
-        ...(action === "DELETE"
-          ? {
-              deletedAt: new Date(),
-              password: null,
-              username: null,
-              normalizedPhone: null,
-              email: `deleted-${randomUUID()}@accounts.invalid`,
-            }
-          : {}),
+        deactivatedAt: null,
+        ...(action === "DELETE" ? await retireIdentity(tx, row) : {}),
       },
       select,
     });
     if (action !== "UNBAN") {
       await tx.volunteerProfile.updateMany({
         where: { userId: id },
-        data: { isOnDuty: false },
+        data: { isOnDuty: false, dutyStartedAt: null, dutyVersion: { increment: 1 } },
       });
       if (action === "BAN" && row.role === "VOLUNTEER") {
         const assignedClaims = await tx.claim.findMany({

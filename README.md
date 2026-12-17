@@ -58,6 +58,17 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 ---
 
+## Account controls
+
+Donors and NGOs can open **Settings → Account security & active sessions**. Riders use **ID Card → Account security & active sessions**.
+
+* Finish active rescues and disputes, and close open posts or requests first. Confirm with the current password or the linked Google account. A Google check is valid for five minutes for the selected action in that session.
+* **Deactivate account** signs out every device and stops rider duty. Signing in again restores the same profile and contributions. Only an administrator can lift a ban.
+* **Delete account** requires typing `DELETE`. It removes login identifiers, profile contact details and verification files. Completed rescue records, evidence and review history remain. Registering with the same email, Google account or phone creates a new profile awaiting verification.
+* Admin deletion also cancels open posts and requests, but is blocked during active rescues. In **All Users**, filter by **Deleted accounts** and use the account ID to find an anonymized record.
+
+Run `npm run db:setup` or the Windows launcher after upgrading. The migration releases Google identities that were still linked to previously deleted accounts.
+
 ## End-to-End Rescue Lifecycle
 
 1. **Donor** saves a pickup address pin and publishes an unexpired surplus food listing.

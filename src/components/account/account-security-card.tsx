@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, KeyRound, Laptop, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { AccountControls } from "./account-controls";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -30,6 +31,7 @@ interface SecurityOverview {
   passwordUpdatedAt: string | null;
   emailOtpEnabled: boolean;
   googleEnabled: boolean;
+  verifiedAction: string | null;
 }
 
 function summarizeDevice(ua: string): string {
@@ -84,6 +86,13 @@ export function AccountSecurityCard() {
     })
       .then((data) => {
         if (!active) return;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("accountReview") === "SET_PASSWORD") {
+          if (params.get("verified") !== "yes" || data.security.verifiedAction !== "SET_PASSWORD") {
+            setFeedback({ tone: "danger", text: tx("Google verification failed. Choose the Google account linked here.") });
+          }
+          requestAnimationFrame(() => document.querySelector<HTMLElement>("#backup-password")?.scrollIntoView({ block: "center" }));
+        }
         setSessions(data.sessions);
         setSecurity(data.security);
       })
@@ -94,7 +103,7 @@ export function AccountSecurityCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [tx]);
 
   async function sendVerifyOtp() {
     setOtpSending(true);
@@ -159,7 +168,8 @@ export function AccountSecurityCard() {
       setFeedback({ tone: "success", text: tx("Password updated and other devices logged out.") });
       await Promise.all([loadSecurity(), refreshSession().catch(() => undefined)]);
     } catch (error) {
-      setFeedback({ tone: "danger", text: error instanceof Error ? error.message : tx("Request failed") });
+      if (security?.googleConnected && !security.hasPassword) await loadSecurity();
+      setFeedback({ tone: "danger", text: error instanceof Error ? tx(error.message) : tx("Request failed") });
     } finally {
       setSavingPassword(false);
     }
@@ -193,6 +203,7 @@ export function AccountSecurityCard() {
     }
   }
 
+  const needsGoogle = security?.googleConnected && !security.hasPassword && security.verifiedAction !== "SET_PASSWORD";
   return (
     <Card className="border-slate-200/90" data-testid="account-security-card">
       <CardHeader
@@ -264,46 +275,59 @@ export function AccountSecurityCard() {
               </div>
             )}
 
-            <form onSubmit={submitPasswordChange} className="grid gap-3 rounded-xl border border-slate-200/80 bg-white/80 p-4">
-              <p className="text-sm font-bold text-ink-900">{tx("Change or set backup password")}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {security.hasPassword && (
-                  <PasswordInput
-                    label={tx("Current password")}
-                    name="currentPassword"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                    autoComplete="current-password"
-                    containerClassName="sm:col-span-2"
-                  />
-                )}
-                <PasswordInput
-                  label={tx("New password")}
-                  name="newPassword"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  autoComplete="new-password"
-                />
-                <PasswordInput
-                  label={tx("Confirm new password")}
-                  name="confirmNewPassword"
-                  value={confirmNewPassword}
-                  onChange={(event) => setConfirmNewPassword(event.target.value)}
-                  autoComplete="new-password"
-                />
-              </div>
-              <div className="flex justify-end">
-                <Button type="submit" size="sm" disabled={savingPassword}>
-                  {tx(
-                    savingPassword
-                      ? "Updating password..."
-                      : security.hasPassword
-                        ? "Change password"
-                        : "Set backup password",
-                  )}
-                </Button>
-              </div>
-            </form>
+            <div id="backup-password">
+              {needsGoogle ? (
+                <div className="grid gap-2">
+                  <p className="text-sm font-bold text-ink-900">{tx("Set backup password")}</p>
+                  <Button variant="outline" disabled={!security.googleEnabled}
+                    onClick={() => window.location.assign("/api/auth/google/start?mode=reauth&action=SET_PASSWORD")}>
+                    {tx("Verify with Google")}
+                  </Button>
+                  {!security.googleEnabled && <p className="text-sm">{tx("Google verification is unavailable. Contact the administrator.")}</p>}
+                </div>
+              ) : (
+                <form onSubmit={submitPasswordChange} className="grid gap-3 rounded-xl border border-slate-200/80 bg-white/80 p-4">
+                  <p className="text-sm font-bold text-ink-900">{tx("Change or set backup password")}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {security.hasPassword && (
+                      <PasswordInput
+                        label={tx("Current password")}
+                        name="currentPassword"
+                        value={currentPassword}
+                        onChange={(event) => setCurrentPassword(event.target.value)}
+                        autoComplete="current-password"
+                        containerClassName="sm:col-span-2"
+                      />
+                    )}
+                    <PasswordInput
+                      label={tx("New password")}
+                      name="newPassword"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                    />
+                    <PasswordInput
+                      label={tx("Confirm new password")}
+                      name="confirmNewPassword"
+                      value={confirmNewPassword}
+                      onChange={(event) => setConfirmNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" size="sm" disabled={savingPassword}>
+                      {tx(
+                        savingPassword
+                          ? "Updating password..."
+                          : security.hasPassword
+                            ? "Change password"
+                            : "Set backup password",
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
 
             <div className="grid gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -363,6 +387,7 @@ export function AccountSecurityCard() {
                 ))}
               </div>
             </div>
+            <AccountControls security={security} />
           </>
         )}
       </CardContent>

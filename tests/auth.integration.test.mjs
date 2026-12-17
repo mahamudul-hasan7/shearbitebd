@@ -3323,6 +3323,8 @@ test("browser rescue coordination supports responsive guidance, code safety and 
 
 const userControlHelpers = () => ({prisma,request,login,seedUser,fixturePassword,newDonation,newFoodRequest,assignedRescue,base});
 for (const [name,check] of Object.entries({
+  "let owners pause, return, delete and sign up again without bypassing bans":"ownerLifecycle",
+  "reject owner changes during open posts, requests and active rescues":"ownerWork",
   "separates verification requests from searchable role and access filters":"listing",
   "revokes every session and hides banned donor offers without changing verification":"sessionRevocation",
   "permanently closes login while preserving history and cancelling open posts":"deletion",
@@ -3792,4 +3794,39 @@ test("security endpoints upgrade legacy plaintext hashes, rotate passwords, and 
   assert.equal(legacyLogin.status, 200);
   const donorAfter = await prisma.user.findUniqueOrThrow({ where: { id: legacyUser.id } });
   assert.ok(donorAfter.password.startsWith("scrypt$"));
+});
+
+test("browser account controls fit mobile and desktop and close only after confirmation", {
+  skip: process.env.RUN_ACCOUNT_CONTROLS_BROWSER !== "1", timeout: 180_000,
+}, async () => {
+  const { runAccountControls } = await import("./account-controls-browser.mjs");
+  await runAccountControls(userControlHelpers());
+});
+
+test("account deletion clears rider verification files without losing distributed meals or reviews", async () => {
+  const rescue = await deliveredRescue();
+  await saveReceipt(rescue);
+  assert.equal((await distribute(rescue, await distributionInput(rescue))).status, 201);
+  const userId = rescue.volunteerUser.id;
+  const claimId = rescue.claim.id;
+  const doc = await prisma.verificationDocument.create({ data: {
+    ownerId: userId, kind: "ID", originalName: "private.jpg", data: Buffer.from("test"),
+    byteSize: 4, mimeType: "image/jpeg", sourceHash: randomUUID(), uploadKey: randomUUID(),
+  } });
+  await prisma.volunteerProfile.update({ where: { userId }, data: { verificationDocumentId: doc.id } });
+  const review = await prisma.accountReview.create({ data: {
+    targetUserId: userId, actorUserId: "test-ADMIN", actorLabel: "Test admin", previousStatus: "PENDING",
+    status: "VERIFIED", note: "Approved", submissionKey: randomUUID(), previousUpdatedAt: new Date(),
+    verificationDocumentId: doc.id,
+  } });
+  const response = await request("/api/auth/account", {
+    cookie: rescue.volunteer, method: "POST",
+    body: { action: "DELETE", confirmation: "DELETE", method: "password", password: fixturePassword },
+  });
+  assert.equal(response.status, 200, JSON.stringify(await response.json()));
+  assert.equal(await prisma.verificationDocument.count({ where: { ownerId: userId } }), 0);
+  assert.equal((await prisma.accountReview.findUniqueOrThrow({ where: { id: review.id } })).verificationDocumentId, null);
+  assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: claimId } })).status, "DISTRIBUTED");
+  assert.equal((await prisma.distributionRecord.findUniqueOrThrow({ where: { claimId } })).mealsDistributed, 10);
+  assert.equal((await prisma.impactRecord.findUniqueOrThrow({ where: { claimId } })).mealsRescued, 10);
 });

@@ -219,7 +219,7 @@ async function followGoogleOAuth(startUrl, jar = "") {
       throw new Error(`Expected redirect from ${url}, got status=${res.status}: ${(await res.text()).slice(0, 400)}`);
     }
     url = new URL(loc, base).href;
-    if (url.startsWith(`${base}/login`) || url.startsWith(`${base}/register`) || url.includes("/dashboard")) {
+    if (new URL(url).searchParams.has("accountReview") || url.startsWith(`${base}/login`) || url.startsWith(`${base}/register`) || url.includes("/dashboard")) {
       return { res, location: new URL(url), cookies };
     }
   }
@@ -403,4 +403,62 @@ test("Google OAuth refuses linking into unverified pre-existing account", async 
   assert.equal(attempt.location.pathname, "/login");
   assert.equal(attempt.location.searchParams.get("authError"), "unverified_conflict");
   assert.equal((await (await fetch(`${base}/api/auth/session`, { headers: { cookie: attempt.cookies } })).json()).session, null);
+});
+
+test("Google account review is bound to identity, session and action, and releases the identity on deletion", async () => {
+  const identity = { sub: "google-owner-" + randomUUID(), email: "owner@example.test", name: "Test Owner", email_verified: true };
+  nextGoogleIdentity = identity;
+  const oauth = (mode, cookie) => followGoogleOAuth(`${base}/api/auth/google/start?mode=${mode}`, cookie);
+  const post = (path, cookie, body) => fetch(base + path, {
+    method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body),
+  });
+  const change = (cookie, action) => post("/api/auth/account", cookie, { action, confirmation: action, method: "google" });
+  async function register() {
+    const start = await oauth("register&role=volunteer");
+    assert.equal(start.location.pathname, "/register");
+    const response = await post("/api/auth/register", start.cookies, {
+      useGoogle: true, fullName: "Test Owner", phone: "01755992211", role: "VOLUNTEER",
+      termsAccepted: true, details: { address: "Badda, Dhaka" },
+    });
+    assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
+    return (await response.json()).session;
+  }
+  const original = await register();
+  const first = await oauth("login");
+  const second = await oauth("login");
+  const check = (action, cookie) => oauth("reauth&action=" + action, cookie);
+  assert.equal((await change(first.cookies, "DELETE")).status, 403);
+  const setPassword = (cookie) => post("/api/auth/change-password", cookie, { newPassword: "TestPass123456" });
+  assert.equal((await setPassword(first.cookies)).status, 403);
+  nextGoogleIdentity = { ...identity, sub: "wrong-google-sub" };
+  const wrong = await check("DELETE", first.cookies);
+  assert.equal(wrong.location.searchParams.get("verified"), "no");
+  assert.equal((await change(wrong.cookies, "DELETE")).status, 403);
+  nextGoogleIdentity = identity;
+  const proof = await check("DEACTIVATE", first.cookies);
+  assert.equal(proof.location.pathname, "/volunteer/id-card");
+  assert.equal(proof.location.searchParams.get("verified"), "yes");
+  assert.equal((await change(proof.cookies, "DELETE")).status, 403);
+  const signed = proof.cookies.split("; ").find((s) => s.startsWith("sharebite.google_review="));
+  assert.ok(signed);
+  assert.equal((await change(second.cookies + "; " + signed, "DEACTIVATE")).status, 403);
+  assert.equal((await change(proof.cookies, "DEACTIVATE")).status, 200);
+  const row = () => prisma.user.findUniqueOrThrow({ where: { id: original.id } });
+  assert.ok((await row()).deactivatedAt);
+  const resumed = await oauth("login");
+  assert.equal(resumed.location.pathname, "/volunteer/dashboard");
+  assert.equal((await row()).deactivatedAt, null);
+  const checked = await check("DELETE", resumed.cookies);
+  assert.equal((await row()).deletedAt, null);
+  assert.equal((await change(checked.cookies, "DELETE")).status, 200);
+  assert.equal((await change(checked.cookies, "DELETE")).status, 401);
+  assert.equal((await row()).googleSub, null);
+  const fresh = await register();
+  assert.notEqual(fresh.id, original.id);
+  const renewed = await oauth("login");
+  const verifyPassword = await check("SET_PASSWORD", renewed.cookies);
+  assert.equal((await setPassword(verifyPassword.cookies)).status, 200);
+  await prisma.user.update({ where: { id: fresh.id }, data: { isActive: false } });
+  const blocked = await oauth("login");
+  assert.equal(blocked.location.searchParams.get("authError"), "account_blocked");
 });

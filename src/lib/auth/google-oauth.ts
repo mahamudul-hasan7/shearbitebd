@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, createVerify, randomBytes, type JsonWebKey as NodeJsonWebKey } from "node:crypto";
 import { NextResponse } from "next/server";
+import type { AccountAction } from "@/lib/db/account-lifecycle";
 import { ApiError } from "@/lib/api";
 import { signPayload, verifySignedPayload } from "@/lib/auth/signing";
 
@@ -11,11 +12,20 @@ const DEFAULT_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const DEFAULT_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const DEFAULT_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 
+export type GoogleReviewAction = AccountAction | "SET_PASSWORD";
+
+export interface GoogleReview {
+  action: GoogleReviewAction;
+  sessionHash: string;
+  returnPath: string;
+}
+
 export interface GoogleOAuthState {
+  review?: GoogleReview;
   state: string;
   codeVerifier: string;
   nonce: string;
-  mode: "login" | "register";
+  mode: "login" | "register" | "reauth";
   role?: "donor" | "ngo" | "volunteer";
   next?: string;
   popup?: boolean;
@@ -83,7 +93,7 @@ export function createPkcePair(): { verifier: string; challenge: string } {
 
 export function createGoogleAuthorizationRedirect(
   request: Request,
-  options: { mode: "login" | "register"; role?: "donor" | "ngo" | "volunteer"; next?: string; popup?: boolean },
+  options: { review?: GoogleReview; mode: "login" | "register" | "reauth"; role?: "donor" | "ngo" | "volunteer"; next?: string; popup?: boolean },
 ): { url: string; stateCookie: string } {
   const cfg = getGoogleOAuthConfig();
   if (!cfg.enabled) {
@@ -98,6 +108,7 @@ export function createGoogleAuthorizationRedirect(
     codeVerifier: verifier,
     nonce,
     mode: options.mode,
+    review: options.review,
     role: options.role,
     next: options.next,
     popup: Boolean(options.popup),
@@ -115,6 +126,7 @@ export function createGoogleAuthorizationRedirect(
     code_challenge: challenge,
     code_challenge_method: "S256",
     prompt: "select_account",
+    ...(options.review ? { max_age: "0" } : {}),
   });
   return { url: `${cfg.authUrl}?${params}`, stateCookie };
 }

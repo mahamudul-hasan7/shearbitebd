@@ -1,3 +1,4 @@
+import { finishReview } from "@/lib/auth/google-review";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ApiError } from "@/lib/api";
@@ -62,6 +63,17 @@ export async function GET(request: Request) {
   );
   const isPopup = Boolean(stateRecord?.popup);
 
+  if (stateRecord?.mode === "reauth" && stateRecord.review) {
+    const { review } = stateRecord;
+    if (errorParam || !code || !stateParam || stateRecord.state !== stateParam) return finishReview(request, review);
+    try {
+      const profile = await exchangeGoogleAuthCode(code, stateRecord);
+      return finishReview(request, review, profile.sub);
+    } catch {
+      return finishReview(request, review);
+    }
+  }
+
   if (errorParam) {
     return redirectWithAuthError(
       request,
@@ -95,6 +107,7 @@ export async function GET(request: Request) {
         true,
         jar.get(SESSION_COOKIE)?.value,
         request.headers.get("user-agent") ?? undefined,
+        lookup.user.reactivationVersion,
       );
       if (!created) return redirectWithAuthError(request, "account_blocked", isPopup);
       const target = safeDestination(stateRecord.next, lookup.user.role);

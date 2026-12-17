@@ -285,6 +285,9 @@ export async function deletion(h) {
     (await f.change(admin, user, "DELETE", { confirmation: "wrong" })).status,
     422,
   );
+  await f.prisma.user.update({ where: { id: user.id }, data: {
+    googleSub: randomUUID(), avatarUrl: "/old", registrationDetails: { city: "Private" },
+  } });
   const key = randomUUID(),
     result = await f.change(admin, user, "DELETE", { submissionKey: key });
   assert.equal(result.status, 200, JSON.stringify(await result.clone().json()));
@@ -315,7 +318,11 @@ export async function deletion(h) {
   const stored = await f.prisma.user.findUnique({ where: { id: user.id } });
   assert.equal(stored.password, null);
   assert.equal(stored.normalizedPhone, null);
-  assert.equal(stored.displayName, user.displayName);
+  assert.equal(stored.displayName, "Deleted account");
+  assert.equal(stored.googleSub, null);
+  assert.equal(stored.phone, null);
+  assert.equal(stored.avatarUrl, null);
+  assert.deepEqual(stored.registrationDetails, {});
   assert.equal((await f.request("/api/profile", { cookie })).status, 401);
   assert.equal(
     (await f.change(admin, user, "DELETE", { submissionKey: key })).status,
@@ -598,4 +605,89 @@ export async function authorization(h) {
     (await f.prisma.user.findUnique({ where: { id: user.id } })).isActive,
     true,
   );
+}
+
+function own(f, cookie, action, fields = {}) {
+  return f.request("/api/auth/account", {
+    cookie, method: "POST",
+    body: { action, confirmation: action, method: "password", password: f.fixturePassword, ...fields },
+  });
+}
+
+export async function ownerLifecycle(h) {
+  const f = userControlsFixture(h);
+  const admin = await f.admin();
+  assert.equal((await own(f, admin, "DELETE")).status, 403);
+  assert.equal((await own(f, undefined, "DELETE")).status, 401);
+  for (const role of ["VOLUNTEER", "DONOR", "NGO"]) {
+    const user = await f.target(role);
+    const phone = "019" + Math.floor(10000000 + Math.random() * 90000000);
+    await f.prisma.user.update({ where: { id: user.id }, data: { phone, normalizedPhone: phone } });
+    const first = await f.signIn(user);
+    const second = await f.signIn(user);
+    assert.equal((await own(f, first, "DELETE", { id: "test-ADMIN" })).status, 422);
+    assert.equal((await own(f, first, "DELETE", { confirmation: "delete" })).status, 422);
+    assert.equal((await own(f, first, "DELETE", { password: "incorrect" })).status, 403);
+    assert.equal((await own(f, first, "DEACTIVATE")).status, 200);
+    assert.equal((await f.request("/api/profile", { cookie: second })).status, 401);
+    assert.equal((await f.request("/api/profile", { cookie: first })).status, 401);
+    const paused = await f.detail(user.id, admin);
+    assert.equal(paused.user.access, "DEACTIVATED");
+    assert.equal((await f.change(admin, paused.user, "UNBAN")).status, 409);
+    const badLogin = await f.request("/api/auth/login", { method: "POST", body: { email: phone, password: "wrong" } });
+    assert.equal(badLogin.status, 401);
+    assert.equal((await f.detail(user.id, admin)).user.access, "DEACTIVATED");
+    const back = await f.signIn(user);
+    const active = await f.detail(user.id, admin);
+    assert.equal(active.user.access, "ACTIVE");
+    assert.equal(active.user.verification, "VERIFIED");
+    assert.equal(active.history[0].action, "REACTIVATE");
+    if (role === "VOLUNTEER") {
+      const profile = await f.prisma.volunteerProfile.findUnique({ where: { userId: user.id } });
+      assert.equal(profile.isOnDuty, false);
+      assert.equal(profile.dutyStartedAt, null);
+    }
+    assert.equal((await own(f, back, "DEACTIVATE")).status, 200);
+    const again = await f.detail(user.id, admin);
+    assert.equal((await f.change(admin, again.user, "BAN")).status, 200);
+    const blocked = await f.request("/api/auth/login", { method: "POST", body: { email: user.email, password: f.fixturePassword } });
+    assert.equal(blocked.status, 401);
+    const banned = await f.detail(user.id, admin);
+    assert.equal(banned.user.access, "BANNED");
+    assert.equal((await f.change(admin, banned.user, "UNBAN")).status, 200);
+    const fresh = await f.signIn(user);
+    const deleted = await own(f, fresh, "DELETE");
+    assert.equal(deleted.status, 200, JSON.stringify(await deleted.json()));
+    assert.equal((await own(f, fresh, "DELETE")).status, 401);
+    const row = await f.prisma.user.findUnique({ where: { id: user.id }, include: { addresses: true, ngoProfile: true } });
+    assert.ok(row.deletedAt);
+    assert.equal(row.phone, null);
+    assert.equal(row.addresses[0].addressLine, "Deleted account");
+    if (role === "NGO") assert.equal(row.ngoProfile.publicEmail, "");
+    const signup = await f.request("/api/auth/register", { method: "POST", body: {
+      email: user.email, password: "NewPassword123", fullName: "New person", phone: "+88" + phone,
+      role: "VOLUNTEER", termsAccepted: true, details: { address: "Badda, Dhaka" },
+    } });
+    const result = await signup.json();
+    assert.equal(signup.status, 201, JSON.stringify(result));
+    assert.notEqual(result.user.id, user.id);
+    assert.equal((await f.detail(result.user.id, admin)).user.verification, "PENDING");
+  }
+}
+
+export async function ownerWork(h) {
+  const f = userControlsFixture(h);
+  const donor = await f.signIn(await f.target());
+  const ngo = await f.signIn(await f.target("NGO"));
+  assert.equal((await f.newDonation(donor)).response.status, 201);
+  assert.equal((await f.newFoodRequest(ngo)).response.status, 201);
+  const rescue = await f.assignedRescue();
+  for (const cookie of [donor, ngo, rescue.donor, rescue.ngo, rescue.volunteer]) {
+    const work = await (await f.request("/api/auth/account", { cookie })).json();
+    assert.ok(work.activeRescues || work.openDonations || work.openRequests);
+    for (const action of ["DEACTIVATE", "DELETE"]) {
+      const res = await own(f, cookie, action);
+      assert.equal(res.status, 409, JSON.stringify(await res.json()));
+    }
+  }
 }

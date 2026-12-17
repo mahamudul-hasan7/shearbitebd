@@ -112,6 +112,12 @@ export function LoginForm() {
       className={styles.form}
       aria-busy={loading || redirecting}
     >
+      {!visibleError && searchParams.get("account") === "deactivated" && (
+        <Alert tone="success" title={tx("Account deactivated. Sign in again to reactivate.")} />
+      )}
+      {!visibleError && searchParams.get("account") === "deleted" && (
+        <Alert tone="success" title={tx("Account deleted. You can register again as a new user.")} />
+      )}
       {visibleError && (
         <Alert
           tone="danger"

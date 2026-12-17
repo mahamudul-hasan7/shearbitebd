@@ -81,7 +81,7 @@ export function UserAccessDialog({
   }
   return (
     <Dialog
-      title={user?.displayName || tx("Manage user")}
+      title={user?.access === "DELETED" ? tx("Deleted account") : user?.displayName || tx("Manage user")}
       tone={
         action === "BAN" ||
         action === "DELETE" ||
@@ -144,25 +144,25 @@ export function UserAccessDialog({
                 <button
                   type="button"
                   aria-pressed={
-                    action === (user.access === "ACTIVE" ? "BAN" : "UNBAN")
+                    action === (user.access !== "BANNED" ? "BAN" : "UNBAN")
                   }
                   disabled={busy}
                   onClick={() => {
-                    setAction(user.access === "ACTIVE" ? "BAN" : "UNBAN");
+                    setAction(user.access !== "BANNED" ? "BAN" : "UNBAN");
                     setError("");
                   }}
                 >
-                  {user.access === "ACTIVE" ? (
+                  {user.access !== "BANNED" ? (
                     <Ban size={19} />
                   ) : (
                     <ShieldCheck size={19} />
                   )}
                   <strong>
-                    {tx(user.access === "ACTIVE" ? "Ban / Block" : "Unban")}
+                    {tx(user.access !== "BANNED" ? "Ban / Block" : "Unban")}
                   </strong>
                   <small>
                     {tx(
-                      user.access === "ACTIVE"
+                      user.access !== "BANNED"
                         ? "Stop login and revoke all sessions"
                         : "Allow the user to sign in again",
                     )}
@@ -197,7 +197,7 @@ export function UserAccessDialog({
                   <p className={s.note}>
                     {tx(
                       action === "DELETE"
-                        ? "Login will be permanently removed. Open donations and food requests will be cancelled. Rescue records, contact details and review history are retained; this cannot be undone."
+                        ? "Login, profile details and verification files will be removed. Open posts will be cancelled. Rescue and review history will remain. This cannot be undone."
                         : action === "BAN"
                           ? "All sessions will end immediately. Verification and rescue records stay unchanged. Active rescues may need your attention."
                           : "The user can sign in again. Previous sessions stay revoked and verification status is unchanged.",

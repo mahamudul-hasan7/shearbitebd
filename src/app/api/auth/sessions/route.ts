@@ -1,3 +1,4 @@
+import { REVIEW_COOKIE, reviewProof } from "@/lib/auth/google-review";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ApiError, apiError } from "@/lib/api";
@@ -37,6 +38,7 @@ export async function GET() {
           passwordUpdatedAt: row?.passwordUpdatedAt?.toISOString() ?? null,
           emailOtpEnabled: isEmailDeliveryConfigured(),
           googleEnabled: isGoogleOAuthConfigured(),
+          verifiedAction: reviewProof(jar.get(REVIEW_COOKIE)?.value, token)?.action ?? null,
         },
       },
       { headers: { "Cache-Control": "no-store" } },

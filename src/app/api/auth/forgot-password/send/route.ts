@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findFirst({
-      where: { email: { equals: email, mode: "insensitive" }, isActive: true, deletedAt: null },
+      where: { email: { equals: email, mode: "insensitive" }, deletedAt: null, OR: [{ isActive: true }, { deactivatedAt: { not: null } }] },
       select: { email: true },
     });
     if (user) {

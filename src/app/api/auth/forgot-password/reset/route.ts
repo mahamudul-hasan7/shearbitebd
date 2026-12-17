@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     if (passwordError || newPassword.length > 256) throw new ApiError(400, passwordError || "সঠিক পাসওয়ার্ড দিন।");
 
     const user = await prisma.user.findFirst({
-      where: { email: { equals: email, mode: "insensitive" }, isActive: true, deletedAt: null },
+      where: { email: { equals: email, mode: "insensitive" }, deletedAt: null, OR: [{ isActive: true }, { deactivatedAt: { not: null } }] },
       select: { id: true, email: true, emailVerifiedAt: true },
     });
     if (!user) {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       const consumed = await consumeEmailVerificationToken(tx, user.email, "PASSWORD_RESET", verified.verificationToken);
       if (!consumed) throw new ApiError(400, "রিসেট কোডটি ব্যবহার করা যায়নি। আবার চেষ্টা করুন।");
       await tx.user.update({
-        where: { id: user.id },
+        where: { id: user.id, email: user.email, deletedAt: null },
         data: {
           password: hashed,
           passwordUpdatedAt: new Date(),

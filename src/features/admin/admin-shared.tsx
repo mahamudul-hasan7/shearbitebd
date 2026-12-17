@@ -23,6 +23,9 @@ import s from "./admin.module.css";
 export const labels: Record<string, string> = {
   ACTIVE: "Active",
   BANNED: "Banned",
+  DEACTIVATED: "Deactivated",
+  DEACTIVATE: "Deactivated",
+  REACTIVATE: "Reactivated",
   DELETED: "Deleted account",
   BAN: "Banned",
   UNBAN: "Unbanned",
@@ -75,6 +78,7 @@ export function Status({ value }: { value: string }) {
   const tone = [
     "ACTIVE",
     "UNBAN",
+    "REACTIVATE",
     "VERIFIED",
     "DISTRIBUTED",
     "DELIVERED",

@@ -62,7 +62,7 @@ function Panel({
 }
 
 function decisionDotTone(action: string): "success" | "danger" | "warning" {
-  if (["VERIFIED", "RESUME", "RESOLVED", "UNBAN"].includes(action))
+  if (["VERIFIED", "RESUME", "RESOLVED", "UNBAN", "REACTIVATE"].includes(action))
     return "success";
   if (["REJECTED", "REJECT_FOOD", "BAN", "DELETE"].includes(action))
     return "danger";

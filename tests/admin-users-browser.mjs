@@ -214,7 +214,7 @@ export async function runAdminUsersBrowserChecks(h) {
       .getByRole("combobox", { name: /^Account access/ })
       .selectOption("DELETED");
     await page
-      .getByRole("button", { name: "Manage " + user.displayName, exact: true })
+      .getByRole("button", { name: "Manage Deleted account", exact: true })
       .click();
     await dialog
       .getByRole("heading", { name: "Account access history", exact: true })

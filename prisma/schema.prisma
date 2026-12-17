@@ -218,6 +218,7 @@ model User {
   role             UserRole          @default(DONOR)
   isActive         Boolean           @default(true)
   deletedAt        DateTime?
+  deactivatedAt    DateTime?
   accessVersion    Int               @default(0)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -786,6 +787,8 @@ enum UserAccessAction {
   BAN
   UNBAN
   DELETE
+  DEACTIVATE
+  REACTIVATE
 }
 
 model UserAccessAudit {
