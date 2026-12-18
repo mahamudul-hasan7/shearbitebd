@@ -1,110 +1,115 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
-import { Ban, Bike, Building2, Check, CircleCheck, Clock3, HandHeart, Package, PackageCheck, Pause, Play, ShieldAlert, UsersRound } from "lucide-react";
-import { buildRescueProgress, type RescueProgressIcon, type RescueProgressInput } from "@/lib/rescue-progress";
+import { useId, useState } from "react";
+import { ChevronDown, Pause, Play } from "lucide-react";
+import { buildRescueProgress, type RescueProgressInput } from "@/lib/rescue-progress";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { getUiLocale } from "@/lib/i18n/locale";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { JourneyRail, stepIcons } from "./journey-rail";
 import styles from "./rescue-progress.module.css";
-import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 
-const icons = { package: Package, claim: HandHeart, rider: Bike, pickup: PackageCheck, ngo: Building2, people: UsersRound };
-const badges = { active: "In progress", complete: "Completed", paused: "Paused", cancelled: "Cancelled", expired: "Expired", draft: "Draft" };
-const upcomingLabels: Partial<Record<string, string>> = {
-  claimed: "NGO claim",
-  rider: "Rider assignment",
-  pickup: "Pickup verification",
-  delivery: "Delivery verification",
-  distributed: "Food distribution",
+const badges = { active: "Ongoing", complete: "Completed", paused: "Under review", cancelled: "Cancelled", expired: "Expired", draft: "Draft" };
+const labels: Record<string, [string, string]> = {
+  posted: ["Post", "পোস্ট"], claimed: ["Claim", "ক্লেইম"], rider: ["Rider", "রাইডার"],
+  pickup: ["Pickup", "সংগ্রহ"], delivery: ["Delivery", "ডেলিভারি"], distributed: ["Share", "বিতরণ"],
+  assigned: ["Assigned", "দায়িত্ব"], en_route_pickup: ["To donor", "যাত্রা"], at_pickup: ["At donor", "দাতার কাছে"],
+  cargo_loaded: ["Pickup", "সংগ্রহ"], en_route_dropoff: ["To NGO", "এনজিওর পথে"], completed: ["Delivery", "ডেলিভারি"],
+};
+const upcoming: Record<string, string> = {
+  claimed: "NGO claim", rider: "Rider assignment", pickup: "Pickup verification",
+  delivery: "Delivery verification", distributed: "Food distribution",
 };
 
-export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, journey = false, ...input }: RescueProgressInput & { label?: string; stale?: boolean; compact?: boolean; collapsibleSteps?: boolean; journey?: boolean }) {
+type Props = RescueProgressInput & {
+  label?: string;
+  stale?: boolean;
+  compact?: boolean;
+  collapsibleSteps?: boolean;
+  journey?: boolean;
+};
+
+export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, journey = false, ...input }: Props) {
   const tx = useUiText();
+  const { language } = useLanguage();
   const [paused, setPaused] = useState(false);
-  const [stepsExpanded, setStepsExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const stepsId = useId();
   const model = buildRescueProgress(input);
-  const exceptional = ["paused", "cancelled", "expired"].includes(model.state);
-  const moving = model.state === "active" && !stale;
+  const { state, steps, index } = model;
+  const stopped = state === "paused" || state === "cancelled" || state === "expired";
+  const moving = state === "active" && !stale;
   const travelling = input.routeStage === "en_route_pickup" || input.routeStage === "en_route_dropoff";
-  const Marker = exceptional ? ShieldAlert : model.state === "complete" ? CircleCheck : travelling ? Bike : icons[model.steps[model.index].icon];
-  function time(value?: string) {
-    if (!value || !Number.isFinite(Date.parse(value))) return undefined;
-    return new Intl.DateTimeFormat(getUiLocale(), { timeZone: "Asia/Dhaka", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
-  }
-  return <section className={`${styles.root} ${compact ? styles.compact : ""} ${collapsibleSteps ? styles.collapsible : ""} ${journey ? styles.journey : ""}`} aria-label={tx(label)} data-expanded={stepsExpanded} data-testid="rescue-progress" data-phase={model.steps[model.index].id} data-state={model.state} data-stale={stale} data-motion={moving && !paused ? "running" : "paused"}>
-    <div className={styles.heading}>
-      <span className={styles.eyebrow}>{model.scope === "rider" ? tx("Your delivery steps") : tx("Food rescue journey")}</span>
-      <span className={styles.badge}><span aria-hidden="true" />{stale ? tx("Updates paused") : tx(badges[model.state])}</span>
-    </div>
-    <div className={styles.summary} aria-live="polite" aria-atomic="true">
-      <h3>{tx(model.title)}</h3>
-      <p>{tx(model.description)}</p>
-      {exceptional && (
-        <div className={styles.milestoneCallout} data-state={model.state}>
-          <strong>{tx("Stopped at step {0} of {1}: {2}", model.index + 1, model.steps.length, tx(model.stoppedAtLabel))}</strong>
-          {input.cancellationReason && <span>{tx("Reason: {0}", input.cancellationReason)}</span>}
-        </div>
-      )}
-      {model.state === "complete" && (
-        <div className={styles.milestoneCallout} data-state="complete">
-          <strong>{tx("All {0} steps completed", model.steps.length)}</strong>
-        </div>
-      )}
-    </div>
-    <LiveIconGroup className={styles.scene} paused={!moving || paused} aria-hidden="true" style={{ "--journey-position": `${model.position}%` } as CSSProperties}>
-      <div className={styles.track}><div className={styles.fill} /><div className={styles.flow} />
-        {model.steps.map((step, i) => <span key={step.id} className={`${styles.dot} ${step.done || step.current ? styles.reached : ""}`} style={{ left: `${i / (model.steps.length - 1) * 100}%` }} />)}
-        <div className={styles.marker}><LiveIcon key={`${model.steps[model.index].id}-${input.routeStage}`} icon={Marker} motion={model.state === "complete" || (journey && moving) ? "once" : moving && (Marker !== Bike || travelling) ? "ambient" : "still"} size={journey ? 18 : 27} strokeWidth={1.8} /></div>
+  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const number = (n: number) => n.toLocaleString(locale);
+  const date = new Intl.DateTimeFormat(locale, { timeZone: "Asia/Dhaka", month: "short", day: "numeric" });
+  const clock = new Intl.DateTimeFormat(locale, { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hour12: false });
+  const last = input.updatedAt && Number.isFinite(Date.parse(input.updatedAt)) ? new Date(input.updatedAt) : null;
+  const canExpand = collapsibleSteps || journey;
+
+  return (
+    <section className={styles.root} aria-label={tx(label)} data-expanded={expanded} data-collapsible={canExpand}
+      data-compact={compact} data-testid="rescue-progress" data-phase={steps[index].id}
+      data-state={state} data-stale={stale} data-motion={moving && !paused ? "running" : "paused"}>
+      <div className={styles.heading}>
+        <span className={styles.eyebrow}>{tx(model.scope === "rider" ? "Your delivery steps" : "Food rescue journey")}</span>
+        <span className={styles.badge}>{tx(stale ? "Updates paused" : badges[state])}</span>
       </div>
-      {journey ? (
-        <div className={styles.sceneLabels}><span>{tx("Food post")}</span><span>{tx("Food distribution")}</span></div>
-      ) : (
-        <div className={styles.sceneLabels}><span><Package size={13} />{tx("Donor")}</span><span><Bike size={14} />{tx("Rider")}</span><span><Building2 size={13} />{tx("NGO")}</span></div>
-      )}
-    </LiveIconGroup>
-    <ol id={stepsId} className={styles.steps} aria-label={tx("Confirmed rescue steps")}>
-      {model.steps.map((step, i) => {
-        const Icon = icons[step.icon as RescueProgressIcon];
-        const stamp = time(step.timestamp);
-        const stoppedHere = exceptional && step.current;
-        const stepLabel = journey && !step.done && !step.current ? upcomingLabels[step.id] ?? step.label : step.label;
-        const StepGlyph = stoppedHere
-          ? model.state === "cancelled"
-            ? Ban
-            : model.state === "expired"
-              ? Clock3
-              : ShieldAlert
-          : undefined;
-        const statusText = stamp
-          ? undefined
-          : stoppedHere
-            ? model.state === "cancelled"
-              ? "Cancelled at this step"
-              : model.state === "expired"
-                ? "Expired at this step"
-                : "Paused at this step"
-            : step.current
-              ? model.state === "complete"
-                ? "Completed"
-                : model.state === "draft"
-                  ? "Saved as draft"
-                  : "Current step"
-              : step.done
-                ? "Completed"
-                : "Pending";
-        return <li key={step.id} aria-current={step.current ? "step" : undefined} data-step={step.id} data-done={step.done} data-current={step.current} data-stopped={stoppedHere || undefined}>
-          <span className={styles.stepIcon} aria-hidden="true">{StepGlyph ? <StepGlyph size={15} /> : step.done ? <LiveIcon icon={Check} motion="once" size={15} strokeWidth={2.5} /> : <Icon size={16} />}</span>
-          <div><p>{tx(stepLabel)}</p><span className={styles.stepNote}>{stamp ? <time dateTime={step.timestamp}>{stamp}</time> : tx(statusText || "Pending")}</span></div>
-          <span className={styles.stepNumber} aria-hidden="true">{i + 1}</span>
-        </li>;
-      })}
-    </ol>
-    {collapsibleSteps && <button type="button" className={styles.stepsToggle} aria-expanded={stepsExpanded} aria-controls={stepsId} onClick={() => setStepsExpanded(value => !value)}>{tx(stepsExpanded ? "Hide extra checkpoints" : "Show all checkpoints")}</button>}
-    <div className={styles.footer}>
-      <span>{tx("Step {0} of {1}", model.index + 1, model.steps.length)}{time(input.updatedAt) && <> · {tx("Last activity {0}", time(input.updatedAt))}</>}</span>
-      {moving && <button type="button" className={styles.motionButton} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}{tx(paused ? "Play animation" : "Pause animation")}</button>}
-    </div>
-    {stale && <p className={styles.stale} role="status">{tx("Showing the last saved progress. Refresh to reconnect.")}</p>}
-  </section>;
+      <div className={styles.summary} aria-live="polite" aria-atomic="true">
+        <h3>{tx(model.title)}</h3>
+        <p>{tx(model.description)}</p>
+        {stopped && (
+          <div className={styles.reason}>
+            <strong>{tx("Stopped at step {0} of {1}: {2}", number(index + 1), number(steps.length), tx(model.stoppedAtLabel))}</strong>
+            {input.cancellationReason && <span>{tx("Reason: {0}", input.cancellationReason)}</span>}
+          </div>
+        )}
+      </div>
+      <JourneyRail model={model} scenic={journey && !compact} travelling={travelling}
+        moving={!paused && !stale && (moving || state === "complete")} />
+      <ol id={stepsId} className={styles.steps} aria-label={tx("Confirmed rescue steps")}>
+        {steps.map((step) => {
+          const Icon = stepIcons[step.icon];
+          const stamp = step.timestamp ? new Date(step.timestamp) : null;
+          const title = !step.done && !step.current ? upcoming[step.id] ?? step.label : step.label;
+          const note = step.current && stopped ? badges[state] : step.done ? "Completed" :
+            step.current ? state === "draft" ? "Saved as draft" : "Current step" : "Pending";
+          return (
+            <li key={step.id} aria-current={step.current ? "step" : undefined} data-step={step.id}
+              data-done={step.done} data-current={step.current} data-stopped={(stopped && step.current) || undefined}>
+              <Icon className={styles.glyph} size={16} aria-hidden="true" />
+              <span className={styles.caption} title={tx(title)}>
+                <span aria-hidden="true">{labels[step.id][language === "bn" ? 1 : 0]}</span>
+                <span className={styles.fullLabel}>{tx(state === "draft" && step.current ? "Draft saved" : title)}</span>
+              </span>
+              {stamp ? (
+                <time dateTime={step.timestamp} title={date.format(stamp) + " · " + clock.format(stamp)}>
+                  <span>{date.format(stamp)} · </span>{clock.format(stamp)}
+                </time>
+              ) : <span className={styles.note}>{tx(note)}</span>}
+            </li>
+          );
+        })}
+      </ol>
+      <div className={styles.footer}>
+        <span className={styles.counter}>
+          {state === "complete" ? tx("All {0} steps completed", number(steps.length)) : tx("Step {0} of {1}", number(index + 1), number(steps.length))}
+        </span>
+        {last && <span className={styles.updated}>{tx("Last activity {0}", date.format(last) + " · " + clock.format(last))}</span>}
+        {canExpand && (
+          <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={stepsId}
+            onClick={() => setExpanded(value => !value)}>
+            {tx(expanded ? "Hide extra checkpoints" : "Show all checkpoints")}<ChevronDown size={15} aria-hidden="true" />
+          </button>
+        )}
+        {moving && (
+          <button type="button" className={styles.motion} aria-pressed={paused}
+            title={tx(paused ? "Play animation" : "Pause animation")}
+            aria-label={tx(paused ? "Play animation" : "Pause animation")} onClick={() => setPaused(value => !value)}>
+            {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      {stale && <p className={styles.stale} role="status">{tx("Showing the last saved progress. Refresh to reconnect.")}</p>}
+    </section>
+  );
 }

@@ -126,12 +126,20 @@ const rescueSelect = {
   status: true,
   routeStage: true,
   createdAt: true,
+  updatedAt: true,
+  reservedAt: true,
+  assignedAt: true,
+  pickedUpAt: true,
+  deliveredAt: true,
+  distributedAt: true,
   deliveryAddressSnapshot: true,
   donation: {
     select: {
       title: true,
       estimatedMeals: true,
       safePickupDeadline: true,
+      publishedAt: true,
+      cancellationReason: true,
       contactName: true,
       contactPhone: true,
       pickupAddress: { select: { addressLine: true, city: true } },
@@ -157,6 +165,14 @@ function rescueDto(
     id: row.id,
     status: row.status,
     routeStage: row.routeStage,
+    updatedAt: row.updatedAt.toISOString(),
+    publishedAt: row.donation.publishedAt?.toISOString(),
+    reservedAt: row.reservedAt.toISOString(),
+    assignedAt: row.assignedAt?.toISOString(),
+    pickedUpAt: row.pickedUpAt?.toISOString(),
+    deliveredAt: row.deliveredAt?.toISOString(),
+    distributedAt: row.distributedAt?.toISOString(),
+    cancellationReason: row.status === "CANCELLED" ? row.donation.cancellationReason ?? undefined : undefined,
     createdAt: row.createdAt.toISOString(),
     title: row.donation.title,
     isDemo: isDemoAccount(row.donation.donor.user.email),
@@ -459,6 +475,12 @@ export async function reviewAccount(
     return { id, status, repeated: false };
   });
 }
+export async function adminRescueDetail(id: string) {
+  const row = await prisma.claim.findUnique({ where: { id }, select: rescueSelect });
+  if (!row) throw new ApiError(404, "Rescue not found.");
+  return rescueDto(row);
+}
+
 export async function adminRescues(params: URLSearchParams) {
   const { q, status, page, pageSize } = filters(
     params,

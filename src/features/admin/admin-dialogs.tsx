@@ -2,7 +2,9 @@
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { createRequestId } from "@/lib/request-id";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { RescueProgress } from "@/components/progress/rescue-progress";
+import { apiRequest } from "@/services/http";
 import { Check, ExternalLink, ShieldCheck } from "lucide-react";
 import {
   DocumentFileCard,
@@ -597,8 +599,47 @@ export function ReportDialog({
     </Dialog>
   );
 }
+function useLiveRescue(initial: AdminRescue) {
+  const [snapshot, setSnapshot] = useState(initial);
+  const [stale, setStale] = useState(false);
+  const rescue = snapshot.id === initial.id ? snapshot : initial;
+  const closed = ["DISTRIBUTED", "CANCELLED", "EXPIRED"].includes(rescue.status);
+  useEffect(() => {
+    if (closed) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let pending = false;
+    async function refresh() {
+      if (pending || signal.aborted || document.visibilityState !== "visible") return;
+      pending = true;
+      try {
+        const next = await apiRequest<AdminRescue>("/api/admin/rescues?id=" + encodeURIComponent(initial.id), { signal });
+        if (!signal.aborted) {
+          setSnapshot(next);
+          setStale(false);
+        }
+      } catch {
+        if (!signal.aborted) setStale(true);
+      } finally {
+        pending = false;
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [initial.id, closed]);
+  return { rescue, stale };
+}
+
 export function RescueDialog({
-  rescue,
+  rescue: initial,
   onClose,
   onSaved,
 }: {
@@ -613,13 +654,14 @@ export function RescueDialog({
   const [error, setError] = useState("");
   const lock = useRef(false);
   const now = useClock();
+  const { rescue, stale } = useLiveRescue(initial);
   const expired = now !== null && Date.parse(rescue.deadline) <= now;
   const canClose =
     !["CANCELLED", "EXPIRED", "DISTRIBUTED"].includes(rescue.status) &&
     (rescue.distributionBlocked || expired || rescue.status === "DISPUTED");
   async function closeRescue(event: React.FormEvent) {
     event.preventDefault();
-    if (!canClose || lock.current) return;
+    if (stale || !canClose || lock.current) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -665,6 +707,20 @@ export function RescueDialog({
         </div>
         <Status value={rescue.status} />
       </div>
+      <RescueProgress
+        journey
+        stale={stale}
+        status={rescue.status}
+        routeStage={rescue.routeStage}
+        publishedAt={rescue.publishedAt}
+        reservedAt={rescue.reservedAt}
+        assignedAt={rescue.assignedAt}
+        pickedUpAt={rescue.pickedUpAt}
+        deliveredAt={rescue.deliveredAt}
+        distributedAt={rescue.distributedAt}
+        updatedAt={rescue.updatedAt}
+        cancellationReason={rescue.cancellationReason}
+      />
       <Details
         items={[
           ["Rescue reference", rescue.id],
@@ -722,7 +778,7 @@ export function RescueDialog({
             <Button
               type="submit"
               variant="danger"
-              disabled={busy || note.trim().length < 12}
+              disabled={busy || stale || note.trim().length < 12}
             >
               {tx(busy ? "Closing…" : "Discard and close rescue")}
             </Button>

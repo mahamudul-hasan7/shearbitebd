@@ -88,6 +88,10 @@
   .dutyHeader { margin-bottom: 8px; }
   .focus { padding: 10px; gap: 4px; }
 }
+@media (max-width: 659px) and (max-height: 559px) {
+  /* Leave the floating switch its own touch area beside the shortcut. */
+  .focus a { width: calc(100% - 44px); }
+}
 @media (max-width: 1023px) and (max-height: 500px) {
   .header { margin-bottom: 8px; }
   .focus { padding: 10px; gap: 5px; }

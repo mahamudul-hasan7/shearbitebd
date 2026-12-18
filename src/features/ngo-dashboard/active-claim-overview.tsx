@@ -16,7 +16,7 @@ import type { NGOActiveClaim } from "./types";
 import { claimNextStep } from "./dashboard-presentation";
 import styles from "./ngo-dashboard.module.css";
 
-export function ActiveClaimOverview({ items }: { items: NGOActiveClaim[] }) {
+export function ActiveClaimOverview({ items, stale = false }: { items: NGOActiveClaim[]; stale?: boolean }) {
   const tx = useUiText();
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
@@ -58,7 +58,7 @@ export function ActiveClaimOverview({ items }: { items: NGOActiveClaim[] }) {
                   {donation.pickup.approximateArea}
                 </p>
                 <div className={styles.stage}>
-                  <RescueStageSummary input={{ ...claim, publishedAt: donation.publishedAt }} />
+                  <RescueStageSummary stale={stale} input={{ ...claim, publishedAt: donation.publishedAt }} />
                   <p className={styles.nextStep}>{tx(next.description)}</p>
                 </div>
                 {expected && Number.isFinite(expected.getTime()) && (

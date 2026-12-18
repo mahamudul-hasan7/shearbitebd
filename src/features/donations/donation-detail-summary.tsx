@@ -389,7 +389,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                   </div>
                   <StatusBadge status={donation.status} />
                 </div>
-                <DonationStatusTimeline status={donation.status} claim={data.claim} publishedAt={donation.publishedAt} updatedAt={donation.updatedAt} cancellationReason={donation.cancellationReason} stale={state.status === "error"} />
+                <DonationStatusTimeline journey status={donation.status} claim={data.claim} publishedAt={donation.publishedAt} updatedAt={donation.updatedAt} cancellationReason={donation.cancellationReason} stale={state.status === "error"} />
                 {data?.claim && <HandoverCodePanel claimId={data.claim.id} kind="PICKUP" />}
               </Card>
 
