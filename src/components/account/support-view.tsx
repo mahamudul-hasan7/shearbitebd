@@ -13,12 +13,7 @@ import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 
-interface SupportTicketRow {
-  id: string;
-  title: string;
-  message: string;
-  createdAt: string;
-}
+import type { SupportTicketRow } from "@/lib/support";
 
 const CATEGORIES = [
   { value: "RESCUE", label: "Active rescue or handover help" },
@@ -28,11 +23,12 @@ const CATEGORIES = [
   { value: "OTHER", label: "Other question" },
 ] as const;
 
-export function SupportView({ role }: { role: "donor" | "ngo" }) {
+export function SupportView({ role }: { role: "donor" | "ngo" | "volunteer" }) {
   const tx = useUiText();
   const locale = getUiLocale();
-  const routes = role === "donor" ? ROUTES.donor : ROUTES.ngo;
-  const rescues = role === "donor" ? ROUTES.donor.donations : ROUTES.ngo.claims;
+  const routes = ROUTES[role];
+  const rescues = role === "donor" ? ROUTES.donor.donations : role === "ngo" ? ROUTES.ngo.claims : ROUTES.volunteer.dashboard;
+  const date = new Intl.DateTimeFormat(locale, { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
 
   const [category, setCategory] = useState<string>("RESCUE");
   const [subject, setSubject] = useState("");
@@ -41,17 +37,35 @@ export function SupportView({ role }: { role: "donor" | "ngo" }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [submittedTicket, setSubmittedTicket] = useState<string>();
-  const [tickets, setTickets] = useState<SupportTicketRow[]>([]);
+  const [tickets, setTickets] = useState<SupportTicketRow[]>();
+  const [historyError, setHistoryError] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest<{ tickets: SupportTicketRow[] }>("/api/support", { signal: controller.signal })
-      .then((res) => setTickets(res.tickets))
-      .catch(() => {
-        // Keep form usable even if history fetch is skipped.
-      });
-    return () => controller.abort();
-  }, [submittedTicket]);
+    let inFlight = false;
+    async function refresh() {
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
+      try {
+        const res = await apiRequest<{ tickets: SupportTicketRow[] }>("/api/support", { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setTickets(res.tickets);
+          setHistoryError(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setHistoryError(true);
+      } finally {
+        inFlight = false;
+      }
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", refresh);
+    };
+  }, [revision]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,6 +84,7 @@ export function SupportView({ role }: { role: "donor" | "ngo" }) {
         }),
       });
       setSubmittedTicket(res.ticketId);
+      setRevision((value) => value + 1);
       setSubject("");
       setReferenceId("");
       setMessage("");
@@ -171,7 +186,7 @@ export function SupportView({ role }: { role: "donor" | "ngo" }) {
             />
             <CardContent className="grid gap-4 text-sm">
               <p className="leading-6 text-muted-600">
-                {tx("অনুদান বা claim খুলে “Report an issue” বেছে নিন। বর্ণনা ও প্রয়োজন হলে ছবি যোগ করলে report সংরক্ষিত হবে। চলমান rescue-এ report হলে handover সাময়িকভাবে থামবে এবং operator review প্রয়োজন হবে।")}
+                {tx(role === "volunteer" ? "Open the mission to report a pickup or delivery issue. A safety report pauses the rescue for review." : "অনুদান বা claim খুলে “Report an issue” বেছে নিন। বর্ণনা ও প্রয়োজন হলে ছবি যোগ করলে report সংরক্ষিত হবে। চলমান rescue-এ report হলে handover সাময়িকভাবে থামবে এবং operator review প্রয়োজন হবে।")}
               </p>
               <ButtonLink href={rescues} variant="outline">
                 {tx("Open my rescues")}
@@ -180,21 +195,39 @@ export function SupportView({ role }: { role: "donor" | "ngo" }) {
           </Card>
 
           <Card>
-            <CardHeader title={tx("Recent support requests")} />
+            <CardHeader title={tx("Support requests")}
+              action={<Button type="button" variant="outline" size="sm" onClick={() => setRevision((value) => value + 1)}>{tx("Refresh")}</Button>} />
             <CardContent>
-              {tickets.length === 0 ? (
+              {historyError && <Alert tone="warning" title={tx("Could not load support requests. Refresh to retry.")} />}
+              {!tickets ? (
+                !historyError && <p role="status" className="text-sm text-muted-600">{tx("Loading…")}</p>
+              ) : tickets.length === 0 ? (
                 <p className="text-xs leading-5 text-muted-600">
                   {tx("Submitted requests will appear here with their ticket ID.")}
                 </p>
               ) : (
                 <ul className="divide-y divide-line text-sm">
                   {tickets.map((ticket) => (
-                    <li key={ticket.id} className="py-3 first:pt-0 last:pb-0">
-                      <p className="font-bold text-ink-900">{ticket.title}</p>
-                      <p className="mt-1 line-clamp-2 text-xs text-muted-600">{ticket.message}</p>
-                      <p className="mt-1 text-[11px] font-medium text-muted-500">
-                        {new Date(ticket.createdAt).toLocaleString(locale)}
-                      </p>
+                    <li key={ticket.id} className="grid min-w-0 gap-2 py-4 first:pt-0 last:pb-0 [overflow-wrap:anywhere]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                        <span className="text-muted-600">{ticket.id}</span>
+                        <span className={ticket.resolvedAt ? "text-emerald-800" : "text-amber-800"}>
+                          {tx(ticket.resolvedAt ? "Resolved" : "Pending")}
+                        </span>
+                      </div>
+                      <p className="font-bold text-ink-900">{ticket.subject}</p>
+                      <p className="whitespace-pre-wrap text-sm text-muted-600">{ticket.message}</p>
+                      {ticket.referenceId && <p className="text-xs">{tx("Reference")} · {ticket.referenceId}</p>}
+                      <time className="text-xs text-muted-500" dateTime={ticket.createdAt}>
+                        {date.format(new Date(ticket.createdAt))}
+                      </time>
+                      {ticket.resolvedAt && (
+                        <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
+                          <strong>{tx("Admin reply")}</strong>
+                          <p className="my-1 whitespace-pre-wrap">{ticket.reply}</p>
+                          <time className="text-xs" dateTime={ticket.resolvedAt}>{date.format(new Date(ticket.resolvedAt))}</time>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

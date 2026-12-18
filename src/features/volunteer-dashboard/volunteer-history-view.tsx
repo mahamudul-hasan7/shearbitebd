@@ -1,6 +1,7 @@
 "use client";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { UiText } from "@/lib/i18n/ui-text-node";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -44,6 +45,12 @@ import { ROUTES } from "@/lib/routes";
 
 export function VolunteerHistoryView() {
   const tx = useUiText();
+  const { language } = useLanguage();
+  const dates = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-BD", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
+  });
+  const displayTime = (item: CompletedMissionRecord) =>
+    item.occurredAt ? dates.format(new Date(item.occurredAt)) : `${item.date} · ${item.time}`;
   const { session } = useMockAuth();
   const { completedHistory, profile, syncWithUserSession } = useVolunteerStore();
   const [loadError, setLoadError] = useState("");
@@ -228,8 +235,11 @@ export function VolunteerHistoryView() {
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="size-3 shrink-0 text-slate-400" />
-                        {item.date} · {item.time}
+                        {displayTime(item)}
                       </span>
+                      {item.awaitingDistribution && (
+                        <span className="font-medium text-amber-800">{tx("Awaiting NGO distribution")}</span>
+                      )}
                       {Number.isFinite(item.durationMins) && (
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-3 shrink-0 text-sky-600" />
@@ -325,7 +335,7 @@ export function VolunteerHistoryView() {
                     <FileCheck2 className="size-3.5 shrink-0 text-emerald-300" />
                     <span>{tx("শেয়ারবাইট বিডি অফিসিয়াল অডিট ট্রেইল")}</span>
                     <span className="text-white/40">·</span>
-                    <span>{item.date} · {item.time}</span>
+                    <span>{displayTime(item)}</span>
                   </>
                 }
                 footer={

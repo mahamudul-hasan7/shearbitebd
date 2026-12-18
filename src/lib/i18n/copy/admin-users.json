@@ -21,7 +21,7 @@
     "Find users. Manage access with clear, recorded decisions.",
     "ইউজার খুঁজুন। কারণসহ সিদ্ধান্ত সংরক্ষণ করে প্রবেশাধিকার নিয়ন্ত্রণ করুন।"
   ],
-  ["Name, organization, email or phone", "নাম, প্রতিষ্ঠান, ইমেইল বা ফোন"],
+  ["Name, organization, email, phone or ID", "নাম, প্রতিষ্ঠান, ইমেইল, ফোন বা আইডি"],
   ["Account access", "অ্যাকাউন্টের প্রবেশাধিকার"],
   ["All current users", "বর্তমান সব ইউজার"],
   ["Active", "সক্রিয়"],
@@ -55,8 +55,8 @@
   ["Confirm ban", "ব্যান নিশ্চিত করুন"],
   ["Confirm unban", "ব্যান সরানো নিশ্চিত করুন"],
   [
-    "Login will be permanently removed. Open donations and food requests will be cancelled. Rescue records, contact details and review history are retained; this cannot be undone.",
-    "লগইনের সুযোগ স্থায়ীভাবে বন্ধ হবে। উন্মুক্ত ডোনেশন ও খাবারের অনুরোধ বাতিল হবে। রেসকিউ রেকর্ড, যোগাযোগের তথ্য ও রিভিউয়ের ইতিহাস থাকবে; এই সিদ্ধান্ত ফেরানো যাবে না।"
+    "Login, profile details and verification files will be removed. Open posts will be cancelled. Rescue and review history will remain. This cannot be undone.",
+    "লগইন, প্রোফাইলের তথ্য ও যাচাইয়ের ফাইল মুছে যাবে। খোলা পোস্ট বাতিল হবে। উদ্ধার ও পর্যালোচনার ইতিহাস থাকবে। এই সিদ্ধান্ত ফেরানো যাবে না।"
   ],
   [
     "All sessions will end immediately. Verification and rescue records stay unchanged. Active rescues may need your attention.",

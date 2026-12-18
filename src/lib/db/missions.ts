@@ -55,6 +55,8 @@ export function missionHistoryDto(row: MissionRow): CompletedMissionRecord {
     id: row.id,
     isDemo: mission.isDemo,
     missionNumber: row.id,
+    occurredAt: at.toISOString(),
+    awaitingDistribution: row.status === "DELIVERED",
     date: new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium" }).format(at),
     time: new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", timeStyle: "short" }).format(at),
     donorName: mission.donorName,

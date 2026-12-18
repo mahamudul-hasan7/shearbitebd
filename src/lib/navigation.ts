@@ -68,6 +68,7 @@ export const volunteerDesktopNavigation: DesktopNavItem[] = [
   { label: "মিশন হিস্ট্রি", href: ROUTES.volunteer.history, icon: History, category: "operations" },
   { label: "নোটিফিকেশন ও অ্যালার্ট", href: ROUTES.volunteer.notifications, icon: Bell, category: "system" },
   { label: "ভলান্টিয়ার আইডি কার্ড", href: ROUTES.volunteer.idCard, icon: ShieldCheck, category: "system" },
+  { label: "সহায়তা কেন্দ্র", href: ROUTES.volunteer.support, icon: FileQuestion, category: "system" },
 ];
 
 // Fallback for legacy mobile nav if referenced anywhere

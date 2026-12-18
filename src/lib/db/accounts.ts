@@ -18,6 +18,7 @@ export interface AuthAccount extends DBUser {
   donorProfileId?: string;
   ngoProfileId?: string;
   volunteerProfileId?: string;
+  reactivationVersion?: number;
   googleConnected?: boolean;
   emailVerified?: boolean;
   hasPassword?: boolean;
@@ -34,6 +35,7 @@ export function toAuthAccount(row: AccountRow): AuthAccount {
     role: row.role as UserRole, phone: row.phone ?? undefined, createdAt: row.createdAt.toISOString(),
     profile: row.registrationDetails as DBUser["profile"],
     donorProfileId: row.donorProfile?.id, ngoProfileId: row.ngoProfile?.id, volunteerProfileId: row.volunteerProfile?.id,
+    ...(row.deactivatedAt ? { reactivationVersion: row.accessVersion } : {}),
     googleConnected: Boolean(row.googleSub),
     emailVerified: Boolean(row.emailVerifiedAt),
     hasPassword: Boolean(row.password),
@@ -48,7 +50,7 @@ export async function findAccount(identifier: string) {
     ? { username: "admin", role: "ADMIN" }
     : { OR: [{ email: login }, ...(/^01[3-9]\d{8}$/.test(normalized) ? [{ normalizedPhone: normalized }] : [])] };
   const row = await prisma.user.findFirst({
-    where: { isActive: true, deletedAt: null, ...lookup },
+    where: { deletedAt: null, AND: [lookup, { OR: [{ isActive: true }, { deactivatedAt: { not: null } }] }] },
     include: accountInclude,
   });
   return row ? toAuthAccount(row) : undefined;
@@ -72,20 +74,20 @@ export async function resolveOrLinkGoogleAccount({
   const cleanEmail = email.trim().toLowerCase();
   const bySub = await prisma.user.findUnique({ where: { googleSub: sub }, include: accountInclude });
   if (bySub) {
-    if (!bySub.isActive || bySub.deletedAt) return { status: "blocked" };
+    if ((!bySub.isActive && !bySub.deactivatedAt) || bySub.deletedAt) return { status: "blocked" };
     if (!bySub.emailVerifiedAt) {
-      await prisma.user.update({ where: { id: bySub.id }, data: { emailVerifiedAt: new Date() } });
+      await prisma.user.update({ where: { id: bySub.id, deletedAt: null, googleSub: sub }, data: { emailVerifiedAt: new Date() } });
     }
     return { status: "authenticated", user: toAuthAccount(bySub) };
   }
 
   const byEmail = await prisma.user.findUnique({ where: { email: cleanEmail }, include: accountInclude });
   if (!byEmail) return { status: "not_found" };
-  if (!byEmail.isActive || byEmail.deletedAt) return { status: "blocked" };
-  if (!byEmail.emailVerifiedAt) return { status: "unverified_conflict" };
+  if ((!byEmail.isActive && !byEmail.deactivatedAt) || byEmail.deletedAt) return { status: "blocked" };
+  if (byEmail.googleSub || !byEmail.emailVerifiedAt) return { status: "unverified_conflict" };
 
   const linked = await prisma.user.update({
-    where: { id: byEmail.id },
+    where: { id: byEmail.id, email: cleanEmail, AND: { googleSub: null }, deletedAt: null, accessVersion: byEmail.accessVersion },
     data: {
       googleSub: sub,
       ...(picture && !byEmail.avatarUrl ? { avatarUrl: picture } : {}),

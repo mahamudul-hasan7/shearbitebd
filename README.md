@@ -58,6 +58,25 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 
 ---
 
+## Account controls
+
+Donors and NGOs can open **Settings → Account security & active sessions**. Riders use **ID Card → Account security & active sessions**.
+
+* Finish active rescues and disputes, and close open posts or requests first. Confirm with the current password or the linked Google account. A Google check is valid for five minutes for the selected action in that session.
+* **Deactivate account** signs out every device and stops rider duty. Signing in again restores the same profile and contributions. Only an administrator can lift a ban.
+* **Delete account** requires typing `DELETE`. It removes login identifiers, profile contact details and verification files. Completed rescue records, evidence and review history remain. Registering with the same email, Google account or phone creates a new profile awaiting verification.
+* Admin deletion also cancels open posts and requests, but is blocked during active rescues. In **All Users**, filter by **Deleted accounts** and use the account ID to find an anonymized record.
+
+Run `npm run db:setup` or the Windows launcher after upgrading. The migration releases Google identities that were still linked to previously deleted accounts.
+
+## Pickup, account access and support
+
+NGO recommendations and rider offers use the earlier of the collection window end and the food safety deadline. After pickup, delivery uses the food safety deadline. Rider history uses the selected language and Bangladesh time. Riders who have delivered food must wait for the NGO to record distribution before closing their account.
+
+Donors, NGOs and riders can send a request from **Support**. Admins open **Reports → Support requests → Pending** and choose **Reply and resolve**. This sends one response and moves the ticket to **Resolved**. Users can open the notification or refresh Support to read their reply. Report food safety incidents from the rescue itself to pause the handover.
+
+The Windows launcher or `npm run db:setup` applies the support migration. It preserves previous receipts and imports matching support requests as pending. Set up Google OAuth to show the Google buttons on login and registration.
+
 ## End-to-End Rescue Lifecycle
 
 1. **Donor** saves a pickup address pin and publishes an unexpired surplus food listing.
@@ -234,9 +253,20 @@ shearbitebd/
 │   │   └── permissions/         # Role permissions and privacy-preserving projections
 │   └── types/                   # Shared domain & navigation TypeScript definitions
 ├── tests/                       # Integration, unit, and Playwright browser test specs
+├── tools/presentation/          # Optional slide generators
 ├── docs/                        # Architecture, implementation status, and role guides
+│   └── archive/                 # Phase notes and historical Git automation
 └── run-project.bat              # Single Windows launcher: setup, demo data and cached production server
 ```
+
+### Presentation and project history
+
+Run the optional slide generators from the repository root. Both write their output in the current directory.
+
+- [PowerPoint](tools/presentation/generate_10_slides_pptx.py) uses Python with the `python-pptx` package.
+- [HTML and PDF](tools/presentation/build_10_slides_pdf.py) uses Python and the Chrome installation at the Windows path in the script.
+
+[Phase notes](docs/archive/phases/) document earlier versions. [Archived automation](docs/archive/automation/) contains the old campaign notes and three scripts preserved as text. The `git:daily:*` commands in `package.json` still use the scripts under `scripts/`. The scheduled push requires a local `daily-push.config.json` file.
 
 ---
 
@@ -244,8 +274,8 @@ shearbitebd/
 
 This codebase was developed as a **university civic-tech project and functional pilot demo**. Before deploying to a public production environment, note the following intentional constraints documented in [`docs/REAL_IMPLEMENTATION.md`](docs/REAL_IMPLEMENTATION.md):
 
-1. **Plaintext Passwords (Demo-Only):** Passwords are stored and compared in plaintext by design for the university evaluation phase. Replace with `argon2` or `scrypt`/`bcrypt` password hashing and remove default seeded/admin passwords before production deployment.
-2. **Disconnected Secondary Modules:** Password reset email delivery, NGO team invitations, support ticket persistence, SMS/push notifications, and live background volunteer GPS/road-routing ETA are intentionally marked unavailable or pending rather than simulated.
+1. **Demo credentials.** New passwords use scrypt. Legacy plaintext credentials upgrade on successful password login. Replace seeded credentials and disable demo access before a public deployment.
+2. **Service configuration.** Google sign-in and password reset emails need provider credentials. In-app support uses PostgreSQL. SMS, push notifications, background GPS and road-routing ETA require additional integrations.
 3. **Database Binary Storage:** Uploaded food/evidence photos and verification documents are stored in PostgreSQL `Bytes` columns (`photo_assets` and `verification_documents`) for self-contained demos; migrate to object storage (S3/R2/GCS) for scale.
 4. **Food Safety & Impact Estimates:** Temperature/spoilage windows rely on donor declarations and deadlines rather than IoT sensors; CO2e and water-saved figures are illustrative estimates (`2.5 kg CO2e` and `250 L` per kg) rather than measured audits.
 

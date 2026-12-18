@@ -83,7 +83,7 @@ export function AdminUsers() {
         >
           <Input
             label={tx("Search")}
-            placeholder={tx("Name, organization, email or phone")}
+            placeholder={tx("Name, organization, email, phone or ID")}
             leftIcon={<Search size={17} />}
             maxLength={120}
             value={search}
@@ -100,6 +100,7 @@ export function AdminUsers() {
             >
               <option value="ALL">{tx("All current users")}</option>
               <option value="ACTIVE">{tx("Active")}</option>
+              <option value="DEACTIVATED">{tx("Deactivated")}</option>
               <option value="BANNED">{tx("Banned")}</option>
               <option value="DELETED">{tx("Deleted accounts")}</option>
             </select>
@@ -149,9 +150,18 @@ export function AdminUsers() {
                   {query.data.items.map((user) => (
                     <tr key={user.id}>
                       <td>
-                        <strong>{user.displayName}</strong>
-                        <small>{user.organization}</small>
-                        <small>{user.email || tx("Deleted account")}</small>
+                        {user.access === "DELETED" ? (
+                          <>
+                            <strong>{tx("Deleted account")}</strong>
+                            <small className="break-all">ID · {user.id}</small>
+                          </>
+                        ) : (
+                          <>
+                            <strong>{user.displayName}</strong>
+                            <small>{user.organization}</small>
+                            <small>{user.email}</small>
+                          </>
+                        )}
                       </td>
                       <td>
                         <span className={s.rolePill}>

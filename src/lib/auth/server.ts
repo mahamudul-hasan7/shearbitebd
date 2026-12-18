@@ -26,7 +26,7 @@ export function applySessionCookie(response: NextResponse, token: string, rememb
 
 export async function authenticatedResponse(user: AuthAccount, remember: boolean, status = 200, request?: Request) {
   const jar = await cookies();
-  const created = await createSession(user.id, remember, jar.get(SESSION_COOKIE)?.value, request?.headers.get("user-agent") ?? undefined);
+  const created = await createSession(user.id, remember, jar.get(SESSION_COOKIE)?.value, request?.headers.get("user-agent") ?? undefined, user.reactivationVersion);
   const auth = created ? await resolveSession(created.token) : undefined;
   if (!created || !auth) return NextResponse.json({ error: "This account no longer has access. Sign in with an active account." }, { status: 401 });
   const response = NextResponse.json({ success: true, user: { ...auth.session, phone: user.phone, profile: user.profile }, session: auth.session }, { status });

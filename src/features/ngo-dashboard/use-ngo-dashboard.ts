@@ -9,6 +9,7 @@ import { ROUTES } from "@/lib/routes";
 import { asyncState, requestService, claimService, donationService, impactService, notificationService, profileService, toServiceError, type AsyncState } from "@/services";
 import type { ViewerContext } from "@/types/domain";
 import type { NGOActivity, NGODashboardData } from "./types";
+import { collectionTime, earliestCollection } from "@/lib/pickup-deadline";
 import { nearbyOverview, orderActiveClaims } from "./dashboard-presentation";
 
 // Compatibility arguments for older callers; APIs always resolve the session identity.
@@ -49,9 +50,9 @@ export function useNgoDashboard() {
         const work = open.map(claim => ({claim,donation:byId.get(claim.donationId)!}));
         const activeClaims = orderActiveClaims(work);
         const heldClaims = work.filter(item => item.claim.status === ClaimStatus.DISPUTED);
-        const available = donations.filter(donation => donation.status === DonationStatus.AVAILABLE && Date.parse(donation.safePickupDeadline) > Date.now());
+        const available = donations.filter(donation => donation.status === DonationStatus.AVAILABLE && collectionTime(donation) > Date.now());
         const nearby = nearbyOverview(profile,available);
-        const recommended = nearby.donations.filter(donation => ngo.acceptedFoodCategories.includes(donation.category)).sort((a,b) => Date.parse(a.safePickupDeadline)-Date.parse(b.safePickupDeadline))[0];
+        const recommended = nearby.donations.filter(donation => ngo.acceptedFoodCategories.includes(donation.category)).sort(earliestCollection)[0];
         const activities: NGOActivity[] = [
           ...activeClaims.slice(0,3).map(({claim,donation}) => ({id:`claim-${claim.id}`,kind:"CLAIM" as const,title:donation.title,description:STATUS_META[claim.status].label,status:claim.status,timestamp:claim.updatedAt,href:ROUTES.ngo.claim(claim.id)})),
           ...notifications.slice(0,3).map(notification => ({id:`notification-${notification.id}`,kind:"NOTIFICATION" as const,title:notification.title,description:notification.message,timestamp:notification.createdAt})),

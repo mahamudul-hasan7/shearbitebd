@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { accountInclude, toAuthAccount, type AuthAccount } from "@/lib/db/accounts";
 import type { MockAuthSession } from "@/features/auth/types";
@@ -19,15 +19,33 @@ export function publicUser(user: AuthAccount) {
   };
 }
 
-export async function createSession(userId: string, remember: boolean, previousToken?: string, userAgent?: string) {
+export async function createSession(userId: string, remember: boolean, previousToken?: string, userAgent?: string, reactivationVersion?: number) {
   const token = randomBytes(32).toString("hex");
   const maxAge = remember ? REMEMBER_LIFETIME : SESSION_LIFETIME;
   const createdAt = new Date();
   const cleanAgent = userAgent?.replace(/[\r\n]+/g, " ").trim().slice(0, 180) || null;
   const allowed = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR NO KEY UPDATE`;
-    const owner = await tx.user.findUnique({where:{id:userId},select:{isActive:true,deletedAt:true}});
-    if (!owner?.isActive || owner.deletedAt) return false;
+    const owner = await tx.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true, deletedAt: true, deactivatedAt: true, accessVersion: true },
+    });
+    if (!owner || owner.deletedAt) return false;
+    if (!owner.isActive) {
+      // Only a successful sign-in that observed this exact pause can undo it.
+      if (!owner.deactivatedAt || owner.accessVersion !== reactivationVersion) return false;
+      await tx.user.update({
+        where: { id: userId },
+        data: { isActive: true, deactivatedAt: null, accessVersion: { increment: 1 } },
+      });
+      await tx.userAccessAudit.create({
+        data: {
+          targetUserId: userId, actorUserId: userId, actorLabel: "Account owner",
+          action: "REACTIVATE", note: "Reactivated at sign-in", submissionKey: randomUUID(),
+          previousVersion: owner.accessVersion, previousActive: false,
+        },
+      });
+    }
     if (previousToken) await tx.authSession.deleteMany({ where: { tokenHash: tokenHash(previousToken) } });
     await tx.authSession.deleteMany({ where: { expiresAt: { lte: createdAt } } });
     await tx.authSession.create({

@@ -1,3 +1,4 @@
+import { beginReview, REVIEW_COOKIE } from "@/lib/auth/google-review";
 import { NextResponse } from "next/server";
 import {
   createGoogleAuthorizationRedirect,
@@ -20,7 +21,12 @@ function safeNext(value: string | null): string | undefined {
 
 export async function GET(request: Request) {
   const reqUrl = new URL(request.url);
-  const mode = reqUrl.searchParams.get("mode") === "register" ? "register" : "login";
+  const requested = reqUrl.searchParams.get("mode");
+  const review = requested === "reauth" ? await beginReview(reqUrl.searchParams.get("action")) : undefined;
+  if (requested === "reauth" && !review) {
+    return NextResponse.redirect(new URL("/login?authError=google_state_invalid", requestOrigin(request)));
+  }
+  const mode = review ? "reauth" : requested === "register" ? "register" : "login";
   const role = safeRole(reqUrl.searchParams.get("role"));
   const next = safeNext(reqUrl.searchParams.get("next"));
   const popup = reqUrl.searchParams.get("popup") === "1";
@@ -32,8 +38,9 @@ export async function GET(request: Request) {
     return NextResponse.redirect(fallback);
   }
 
-  const { url, stateCookie } = createGoogleAuthorizationRedirect(request, { mode, role, next, popup });
+  const { url, stateCookie } = createGoogleAuthorizationRedirect(request, { mode, role, next, popup, review });
   const response = NextResponse.redirect(url);
+  if (review) response.cookies.delete(REVIEW_COOKIE);
   response.headers.set("Cache-Control", "no-store");
   response.cookies.set(GOOGLE_STATE_COOKIE, stateCookie, {
     httpOnly: true,

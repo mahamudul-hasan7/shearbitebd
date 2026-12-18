@@ -218,6 +218,7 @@ model User {
   role             UserRole          @default(DONOR)
   isActive         Boolean           @default(true)
   deletedAt        DateTime?
+  deactivatedAt    DateTime?
   accessVersion    Int               @default(0)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -228,6 +229,8 @@ model User {
   ngoProfile       NGOProfile?
   volunteerProfile VolunteerProfile?
   notifications    Notification[]
+  supportTickets   SupportTicket[] @relation("SupportRequester")
+  supportReplies   SupportTicket[] @relation("SupportResponder")
   preferences      UserPreference?
   reportedIncidents IncidentReport[]
   sessions         AuthSession[]
@@ -751,6 +754,26 @@ model IncidentReview {
   @@map("incident_reviews")
 }
 
+model SupportTicket {
+  id           String    @id
+  userId       String
+  category     String
+  subject      String
+  message      String
+  referenceId  String?
+  createdAt    DateTime  @default(now())
+  reply        String?
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  requester User  @relation("SupportRequester", fields: [userId], references: [id], onDelete: Cascade)
+  responder User? @relation("SupportResponder", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([resolvedAt, createdAt])
+  @@map("support_tickets")
+}
+
 model Notification {
   id        String           @id @default(cuid())
   userId    String
@@ -786,6 +809,8 @@ enum UserAccessAction {
   BAN
   UNBAN
   DELETE
+  DEACTIVATE
+  REACTIVATE
 }
 
 model UserAccessAudit {
