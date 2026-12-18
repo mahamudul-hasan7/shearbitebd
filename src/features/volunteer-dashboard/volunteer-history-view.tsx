@@ -25,7 +25,7 @@ import {
   UserRound,
   Utensils,
 } from "lucide-react";
-import { CollectionToolbar } from "@/components/portal/collection-toolbar";
+import { CollectionFilterTabs, CollectionToolbar, collectionToolbarStyles } from "@/components/portal/collection-toolbar";
 import { ArchiveRowCard, type ArchiveRowTone } from "@/components/portal/archive-row-card";
 import { DashboardMetrics, DashboardMetric } from "@/components/dashboard/dashboard-ui";
 import ui from "@/components/dashboard/dashboard.module.css";
@@ -101,10 +101,11 @@ export function VolunteerHistoryView() {
         <div className="flex items-center gap-2">
           <Button
             type="button"
-            variant="primary"
+            variant="outline"
+            size="sm"
             leftIcon={<Printer className="size-4" />}
             onClick={handlePrintSummary}
-            className="font-bold shadow-md shadow-emerald-700/20"
+            className="h-11 text-xs font-semibold sm:h-9"
           ><UiText source={"অডিট রিপোর্ট প্রিন্ট করুন"} /></Button>
         </div>
       }
@@ -120,61 +121,52 @@ export function VolunteerHistoryView() {
 
         {/* Filter and Search Bar */}
         <CollectionToolbar label={tx("Mission history filters")}>
-          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={tx("Filter by outcome")}>
-            {([
+          <CollectionFilterTabs
+            label={tx("Filter by outcome")}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
               { id: "all", label: tx("All records ({0})", completedHistory.length) },
               { id: "delivered_verified", label: tx("Completed ({0})", deliveredCount) },
               { id: "closed", label: tx("Cancelled / Expired ({0})", closedCount) },
               { id: "disputed", label: tx("Under review ({0})", pausedCount) },
-            ] as const).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={statusFilter === tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  statusFilter === tab.id
-                    ? "bg-emerald-700 text-white shadow-xs"
-                    : "liquid-glass-pill text-slate-700 hover:bg-white"
-                }`}
+            ]}
+          />
+          <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+            <div className="relative min-w-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-400" />
+              <input
+                type="text"
+                placeholder={tx("খাবারের নাম, রেস্তোরাঁ, এলাকা বা এনজিও নাম দিয়ে খুঁজুন...")}
+                aria-label={tx("Search mission history")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`${collectionToolbarStyles.control} pl-9 pr-3`}
+              />
+            </div>
+
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:contents">
+              <select
+                aria-label={tx("Pickup area")}
+                value={selectedArea}
+                onChange={(e) => setSelectedArea(e.target.value)}
+                className={`${collectionToolbarStyles.control} flex-1 px-3 font-semibold sm:w-48 sm:flex-none`}
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-400" />
-            <input
-              type="text"
-              placeholder={tx("খাবারের নাম, রেস্তোরাঁ, এলাকা বা এনজিও নাম দিয়ে খুঁজুন...")}
-              aria-label={tx("Search mission history")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="liquid-glass-control h-10 w-full rounded-xl pl-10 pr-4 text-xs font-medium text-ink-900 placeholder:text-muted-400 focus:border-emerald-600 focus:outline-hidden"
-            />
-          </div>
+                <option value="all">{tx("সকল এলাকা (Dhaka Metro)")}</option>
+                <option value="বাড্ডা">{tx("বাড্ডা / নতুন বাজার")}</option>
+                <option value="গুলশান">{tx("গুলশান / বনানী")}</option>
+                <option value="ধানমন্ডি">{tx("ধানমন্ডি ৩২")}</option>
+                <option value="মিরপুর">{tx("মিরপুর ১২ ও ১০")}</option>
+                <option value="ক্যান্টনমেন্ট">{tx("ঢাকা ক্যান্টনমেন্ট")}</option>
+                <option value="লালবাগ">{tx("পুরান ঢাকা / লালবাগ")}</option>
+              </select>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <select
-              aria-label={tx("Pickup area")}
-              value={selectedArea}
-              onChange={(e) => setSelectedArea(e.target.value)}
-              className="liquid-glass-control h-11 min-w-0 max-w-full rounded-xl px-3 text-xs font-bold text-ink-900 focus:border-emerald-600 focus:outline-hidden"
-            >
-              <option value="all">{tx("সকল এলাকা (Dhaka Metro)")}</option>
-              <option value="বাড্ডা">{tx("বাড্ডা / নতুন বাজার")}</option>
-              <option value="গুলশান">{tx("গুলশান / বনানী")}</option>
-              <option value="ধানমন্ডি">{tx("ধানমন্ডি ৩২")}</option>
-              <option value="মিরপুর">{tx("মিরপুর ১২ ও ১০")}</option>
-              <option value="ক্যান্টনমেন্ট">{tx("ঢাকা ক্যান্টনমেন্ট")}</option>
-              <option value="লালবাগ">{tx("পুরান ঢাকা / লালবাগ")}</option>
-            </select>
-
-            <span className="liquid-glass-pill rounded-xl px-3 py-2 text-xs font-black text-emerald-900 shrink-0">
-              {tx("রেকর্ড:")}{filteredMissions.length}{tx("টি")}</span>
+              <span className="shrink-0 whitespace-nowrap px-1 text-xs font-bold text-slate-600">
+                {tx("রেকর্ড:")} {filteredMissions.length}{tx("টি")}
+              </span>
+            </div>
           </div>
-        </div></CollectionToolbar>
+        </CollectionToolbar>
 
         {/* Compact Numbered Missions List */}
         {filteredMissions.length > 0 ? (

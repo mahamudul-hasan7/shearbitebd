@@ -38,6 +38,7 @@ export const PortalFrameContext = createContext<{
 export function focusedPortalPath(pathname: string) {
   return (
     /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
+    /^\/ngo\/claims\/[^/]+\/?$/.test(pathname) ||
     pathname.includes("/missions/")
   );
 }

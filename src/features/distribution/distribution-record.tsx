@@ -22,6 +22,7 @@ import { DeliveryClaimSummary } from "@/features/delivery/delivery-claim-summary
 import { NGO_USER_ID, NGO_VIEWER } from "@/features/ngo-dashboard/use-ngo-dashboard";
 import { ClaimStatus, DonationStatus } from "@/lib/constants/statuses";
 import { getUiLocale } from "@/lib/i18n/locale";
+import { receivedMealCapacity } from "@/lib/meal-capacity";
 import { localDistributionTime, validateDistributionForm, type DistributionFormErrors } from "./distribution-validation";
 import { ROUTES } from "@/lib/routes";
 import { claimService, deliveryService, distributionService, profileService, toServiceError, type ClaimCoordinationDetails, type ProfileBundle } from "@/services";
@@ -51,7 +52,7 @@ export function DistributionRecordScreen({ claimId }: { claimId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const submitting = useRef(false);
-  const mealCapacity = details ? Math.floor(details.donation.quantity.estimatedMeals * Math.min(1, (receipt?.actualQuantity ?? details.donation.quantity.value) / details.donation.quantity.value)) : 0;
+  const mealCapacity = details ? receivedMealCapacity(details.donation.quantity.estimatedMeals, receipt?.actualQuantity ?? details.donation.quantity.value, details.donation.quantity.value) : 0;
 
   function revealError(message: string, fieldErrors: DistributionFormErrors = {}) {
     setError(message); setErrors(fieldErrors);
@@ -77,10 +78,12 @@ export function DistributionRecordScreen({ claimId }: { claimId: string }) {
       ]);
       const serverTime = Date.parse(context.serverTime);
       if (!Number.isFinite(serverTime)) throw new Error("Distribution details could not load");
-      setServerOffset(serverTime - Date.now());
+      // Browser event timestamps and performance.now() share a monotonic time origin.
+      // Keep validation aligned with the server even if the device clock changes.
+      setServerOffset(serverTime - performance.now());
       setDistributedAt((value) => value || localDistributionTime(serverTime));
       setDetails(nextDetails); setReceipt(nextReceipt); setRecord(context.distribution ?? undefined); setProfile(nextProfile);
-      setMeals((value) => value || String(Math.floor(nextDetails.donation.quantity.estimatedMeals * Math.min(1, (nextReceipt?.actualQuantity ?? nextDetails.donation.quantity.value) / nextDetails.donation.quantity.value))));
+      setMeals((value) => value || String(receivedMealCapacity(nextDetails.donation.quantity.estimatedMeals, nextReceipt?.actualQuantity ?? nextDetails.donation.quantity.value, nextDetails.donation.quantity.value)));
       setAddressId((value) => value || (nextDetails.claim.foodRequestId ? nextDetails.deliveryAddress?.id : undefined) || nextProfile.addresses.find((item) => item.isPrimary)?.id || nextProfile.addresses[0]?.id || "");
     } catch (caught) { setError(toServiceError(caught).message); }
     finally { setLoading(false); }
@@ -94,7 +97,7 @@ export function DistributionRecordScreen({ claimId }: { claimId: string }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (submitting.current || uploading || !receipt || !details) return;
-    const nextErrors = validateDistributionForm({ beneficiaries, meals, adults, children, distributedAt, addressId, consent }, { now: Date.now() + serverOffset, receivedAt: receipt.receivedAt, mealCapacity });
+    const nextErrors = validateDistributionForm({ beneficiaries, meals, adults, children, distributedAt, addressId, consent }, { now: event.timeStamp + serverOffset, receivedAt: receipt.receivedAt, mealCapacity });
     if (Object.values(nextErrors).some(Boolean)) {
       revealError("Check the highlighted fields before completing distribution.", nextErrors);
       return;
@@ -148,7 +151,7 @@ export function DistributionRecordScreen({ claimId }: { claimId: string }) {
               </div>
               <div className="grid gap-2">
                 <Input name="distributedAt" label={tx("Distribution date and time")} aria-label={tx("Distribution date and time")} type="datetime-local" step="0.001" required min={receipt ? localDistributionTime(Date.parse(receipt.receivedAt)) : undefined} value={distributedAt} onChange={(event) => { setDistributedAt(event.target.value); clearError("distributedAt"); }} error={tx(errors.distributedAt)} hint={receipt ? tx("Received at {0}", new Intl.DateTimeFormat(getUiLocale(), { dateStyle: "medium", timeStyle: "medium" }).format(new Date(receipt.receivedAt))) : undefined} />
-                <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => { setDistributedAt(localDistributionTime(Date.now() + serverOffset)); clearError("distributedAt"); }}>{tx("Use current time")}</Button>
+                <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={(event) => { setDistributedAt(localDistributionTime(event.timeStamp + serverOffset)); clearError("distributedAt"); }}>{tx("Use current time")}</Button>
               </div>
               <Select name="addressId" label={tx("Distribution location")} required value={addressId} onChange={(event) => { setAddressId(event.target.value); clearError("addressId"); }} error={tx(errors.addressId)}>
                 <option value="">{tx("Choose a distribution location")}</option>

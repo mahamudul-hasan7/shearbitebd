@@ -11,7 +11,7 @@ export async function runDonorFirstUseChecks({base,prisma,request,newDonation,fi
   try {
     const email=`first-donor-${randomUUID()}@example.test`;
     const phone='019'+String(Math.floor(Math.random()*100_000_000)).padStart(8,'0');
-    const registered=await request('/api/auth/register',{method:'POST',body:{email,password:fixturePassword,fullName:'New Food Donor',phone,role:'DONOR',termsAccepted:true,details:{address:'Campus gate, Badda, Dhaka',donorType:'individual'}}});
+    const registered=await request('/api/auth/register',{method:'POST',body:{email,password:fixturePassword,fullName:'New Food Donor',phone,role:'DONOR',termsAccepted:true,details:{address:'Campus gate, Badda, Dhaka',donorType:'individual',coordinates:{latitude:23.7806,longitude:90.4074}}}});
     assert.equal(registered.status,201,await registered.clone().text());
     const cookie=registered.headers.get('set-cookie').split(';')[0];
     const user=await prisma.user.findUniqueOrThrow({where:{email},include:{donorProfile:true}});

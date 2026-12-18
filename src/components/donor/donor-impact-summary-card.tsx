@@ -39,7 +39,7 @@ export function DonorImpactSummaryCard({
         action={
           <Link
             href={ROUTES.donor.ngos}
-            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 px-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline"
           >
             <span>{tx("View partner NGOs")}</span>
             <ArrowRight className="size-3.5" />
@@ -47,32 +47,34 @@ export function DonorImpactSummaryCard({
         }
       />
       <CardContent className="grid gap-3">
-        <div className="liquid-glass-tile flex items-center justify-between rounded-2xl p-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {tx("Food rescued (kg)")}
-            </p>
-            <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
-              {formatDecimal(totalWeightKg)} {isBn ? "কেজি" : "kg"}
-            </p>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-3">
+          <div className="liquid-glass-tile flex flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {tx("Food rescued (kg)")}
+              </p>
+              <p className="mt-1 text-base sm:text-xl font-black tabular-nums text-slate-900">
+                {formatDecimal(totalWeightKg)} {isBn ? "কেজি" : "kg"}
+              </p>
+            </div>
+            <span className="grid size-8 sm:size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-800 ring-1 ring-emerald-300/50">
+              <Scale className="size-4 sm:size-5" />
+            </span>
           </div>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-800 ring-1 ring-emerald-300/50">
-            <Scale className="size-5" />
-          </span>
-        </div>
 
-        <div className="liquid-glass-tile flex items-center justify-between rounded-2xl p-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {tx("CO₂e prevented (kg)")}
-            </p>
-            <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
-              {formatDecimal(totalCo2Kg)} {isBn ? "কেজি" : "kg"}
-            </p>
+          <div className="liquid-glass-tile flex flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {tx("CO₂e prevented (kg)")}
+              </p>
+              <p className="mt-1 text-base sm:text-xl font-black tabular-nums text-slate-900">
+                {formatDecimal(totalCo2Kg)} {isBn ? "কেজি" : "kg"}
+              </p>
+            </div>
+            <span className="grid size-8 sm:size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-sky-500/20 to-teal-500/20 text-teal-800 ring-1 ring-teal-300/50">
+              <Leaf className="size-4 sm:size-5" />
+            </span>
           </div>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-sky-500/20 to-teal-500/20 text-teal-800 ring-1 ring-teal-300/50">
-            <Leaf className="size-5" />
-          </span>
         </div>
 
         <div className="liquid-glass-tile rounded-2xl p-4">
@@ -119,7 +121,7 @@ export function DonorImpactSummaryCard({
 
         <Link
           href={ROUTES.donor.donations}
-          className="liquid-glass-pill flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold text-emerald-900 transition hover:bg-white/90"
+          className="liquid-glass-pill flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold text-emerald-900 transition hover:bg-white/90"
         >
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="size-4 text-emerald-600" />

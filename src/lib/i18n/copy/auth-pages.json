@@ -153,5 +153,15 @@
     "তোমার প্রতিষ্ঠানের জন্য খাবার দাবি করো।"
   ],
   ["Collect and deliver food.", "খাবার সংগ্রহ করে পৌঁছে দাও।"],
-  ["Already have an account?", "আগে থেকেই অ্যাকাউন্ট আছে?"]
+  ["Already have an account?", "আগে থেকেই অ্যাকাউন্ট আছে?"],
+  ["Location pin (required)", "ম্যাপে অবস্থান পিন দিন (বাধ্যতামূলক)"],
+  [
+    "Click the map or enter latitude/longitude to mark your exact handover location. Saving will set this as your primary map pin.",
+    "মানচিত্রে ক্লিক করুন বা অক্ষাংশ ও দ্রাঘিমাংশ লিখে সঠিক জায়গা চিহ্নিত করুন। এটিই আপনার মূল ঠিকানার ম্যাপ পিন হিসেবে সংরক্ষিত হবে।"
+  ],
+  [
+    "No map pin selected yet. Please click the map or enter coordinates to continue.",
+    "এখনও ম্যাপে জায়গা চিহ্নিত করা হয়নি। এগিয়ে যেতে মানচিত্রে ক্লিক করুন অথবা স্থানাঙ্ক লিখুন।"
+  ],
+  ["Map location pin", "ম্যাপের অবস্থান পিন"]
 ]

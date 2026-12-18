@@ -4,6 +4,7 @@ export type HandoverKind = "PICKUP" | "DELIVERY";
 export interface HandoverChallengeState {
   kind: HandoverKind;
   canIssue: boolean;
+  opensAt?: string | null;
   issuedAt?: string;
   expiresAt?: string;
   consumedAt?: string;

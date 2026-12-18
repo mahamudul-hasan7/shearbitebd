@@ -42,6 +42,18 @@ export async function runRiderMobileWorkflowChecks(h) {
         const bottom = page.getByRole("navigation", { name: t("Mobile Bottom App Navigation"), exact: true });
         const visibleLimit = width < 1024 ? (await bottom.boundingBox()).y : height;
         assertBox(await primary.boundingBox(), visibleLimit, "Dashboard mission shortcut");
+        if (width < 1024) {
+          const progressLink = page.getByRole("link", { name: t("Mission progress"), exact: true });
+          assert.equal(await progressLink.getAttribute("href"), await primary.getAttribute("href"));
+          const missionTab = bottom.locator("[data-primary-action]");
+          assert.equal(await missionTab.getAttribute("href"), await primary.getAttribute("href"));
+          const duty = page.getByTestId("dispatch-duty");
+          const dutyControl = duty.getByRole("switch");
+          assert.ok(await dutyControl.isDisabled());
+          const hint = duty.getByText(t("Finish your active mission before turning duty off."), { exact: true });
+          await hint.waitFor();
+          assert.equal(await dutyControl.getAttribute("aria-describedby"), await hint.getAttribute("id"));
+        }
         const stats = page.getByTestId("rider-impact");
         if (width < 1024) {
           assert.ok((await stats.boundingBox()).height < 170, "Compact contribution cards should stay in one row");
@@ -76,14 +88,32 @@ export async function runRiderMobileWorkflowChecks(h) {
           assert.ok(await page.getByTestId("demo-role-toggle").isHidden(), "Keep mobile missions unobstructed");
         }
         const refresh = page.getByRole("button", { name: t("Refresh"), exact: true });
+        // Measure the rendered control once the route transition has settled.
+        await refresh.click({ trial: true });
         const refreshBox = await refresh.boundingBox(), titleBox = await page.getByRole("heading", { level: 1 }).boundingBox();
-        assert.ok(refreshBox.width <= 45 && refreshBox.height >= 44 && refreshBox.height <= 45, "Refresh is a compact 44px touch target");
+        assert.ok(refreshBox.width <= 45 && refreshBox.height >= 44 && refreshBox.height <= 45, `Refresh is a compact 44px touch target: ${JSON.stringify(refreshBox)}`);
         assert.ok(refreshBox.x > titleBox.x + titleBox.width - 1 && Math.abs((refreshBox.y + refreshBox.height / 2) - (titleBox.y + titleBox.height / 2)) < 20, "Refresh belongs to the right of the page title");
         const reloaded = page.waitForResponse(res => res.url().includes('/api/missions') && res.request().method() === 'GET');
         await refresh.click(); assert.equal((await reloaded).status(), 200);
         const start = task.getByRole("button", { name: t("Start pickup trip"), exact: true });
         assertBox(await start.boundingBox(), height, "Initial pickup action");
+        const current = (await (await request("/api/missions", { cookie: rescue.volunteer })).json()).activeMission;
+        const stop = task.getByTestId("rescue-next-action");
+        assert.ok((await stop.innerText()).includes(current.donorAddress));
+        assertBox(await stop.locator("time").boundingBox(), height, "Pickup deadline");
+        const call = stop.getByRole("link", { name: t("Call the donor"), exact: true });
+        assert.equal(await call.getAttribute("href"), "tel:" + current.donorPhone);
+        assertBox(await call.boundingBox(), height, "Pickup call");
+        const map = stop.locator('a[href*="google.com/maps"]');
+        assertBox(await map.boundingBox(), height, "Pickup map");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.screenshot({ path: `${out}/mission-${width}-${language}.png` });
+        const release = task.getByRole("button", { name: t("Release mission"), exact: true });
+        const confirm = page.getByRole("dialog", { name: t("Release this mission?"), exact: true });
+        await release.click();
+        await confirm.getByRole("button", { name: t("Keep mission"), exact: true }).click();
+        await confirm.waitFor({ state: "hidden" });
+        assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: rescue.claim.id } })).status, "ASSIGNED");
 
         if (width === 320 || width === 390) {
           await start.click();
@@ -100,9 +130,15 @@ export async function runRiderMobileWorkflowChecks(h) {
             await task.getByRole("alert").waitFor();
             assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: rescue.claim.id } })).status, "ASSIGNED");
           }
-          await code.fill(pickup); await confirmPickup.click();
+          await code.fill(language === "bn" ? pickup.replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)]) : pickup);
+          assert.equal(await code.inputValue(), pickup);
+          await confirmPickup.click();
           const deliveryTrip = task.getByRole("button", { name: t("Start delivery trip"), exact: true });
-          await visibleAction(page, deliveryTrip); await deliveryTrip.click();
+          await visibleAction(page, deliveryTrip);
+          assert.equal(await release.count(), 0);
+          assert.ok((await stop.innerText()).includes(current.ngoAddress));
+          assert.equal(await stop.getByRole("link", { name: t("Call the receiving NGO"), exact: true }).getAttribute("href"), "tel:" + current.ngoPhone);
+          await deliveryTrip.click();
           const confirmDelivery = task.getByRole("button", { name: t("Confirm delivery"), exact: true });
           await visibleAction(page, confirmDelivery);
           await code.fill(await issue(rescue, "DELIVERY"));
@@ -119,8 +155,26 @@ export async function runRiderMobileWorkflowChecks(h) {
           assert.equal(await progress.locator('ol > li:visible').count(), 6);
           await progress.getByRole("button", { name: t("Hide extra checkpoints"), exact: true }).click();
         }
+        if (width === 430) {
+          await release.click();
+          await confirm.getByRole("button", { name: t("Confirm release"), exact: true }).click();
+          await page.waitForURL("**/volunteer/dispatches");
+          assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: rescue.claim.id } })).volunteerProfileId, null);
+        }
         await page.goto("/volunteer/dispatches", { waitUntil: "networkidle" });
+        assert.equal(await page.getByTestId("rider-incoming-offer").count(), 0, "Offers do not obscure the dispatch list");
+        const duty = page.getByTestId("dispatch-duty").getByRole("switch", { checked: true });
+        await duty.waitFor();
+        assert.equal(await duty.isDisabled(), width === 844 || width === 1280, "Duty can only change after release or handover");
+        if (width === 430) {
+          const changed = page.waitForResponse(res => res.url().endsWith("/api/volunteer/duty") && res.request().method() === "PATCH");
+          await duty.click();
+          assert.equal((await changed).status(), 200);
+          await page.getByTestId("dispatch-duty").getByRole("switch", { checked: false }).waitFor();
+          assert.equal((await (await request("/api/volunteer/duty", { cookie: rescue.volunteer })).json()).duty.isOnDuty, false);
+        }
         const dispatchRefresh = page.getByRole("button", { name: t("Refresh dispatches"), exact: true });
+        await dispatchRefresh.click({ trial: true });
         const b = await dispatchRefresh.boundingBox(), h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
         assert.ok(b.width <= 45 && b.x > h1.x + h1.width - 1, "Dispatch refresh also sits on the right");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

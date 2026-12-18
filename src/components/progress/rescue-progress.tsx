@@ -34,7 +34,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
   }
   return <section className={`${styles.root} ${compact ? styles.compact : ""} ${collapsibleSteps ? styles.collapsible : ""} ${journey ? styles.journey : ""}`} aria-label={tx(label)} data-expanded={stepsExpanded} data-testid="rescue-progress" data-phase={model.steps[model.index].id} data-state={model.state} data-stale={stale} data-motion={moving && !paused ? "running" : "paused"}>
     <div className={styles.heading}>
-      <span className={styles.eyebrow}>{tx("Food rescue journey")}</span>
+      <span className={styles.eyebrow}>{model.scope === "rider" ? tx("Your delivery steps") : tx("Food rescue journey")}</span>
       <span className={styles.badge}><span aria-hidden="true" />{stale ? tx("Updates paused") : tx(badges[model.state])}</span>
     </div>
     <div className={styles.summary} aria-live="polite" aria-atomic="true">

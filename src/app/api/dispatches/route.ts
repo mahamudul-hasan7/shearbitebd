@@ -10,7 +10,7 @@ import type { AvailableDispatch } from "@/features/volunteer-dashboard/volunteer
 import { Prisma } from "@prisma/client";
 import { activeVolunteerMission } from "@/lib/db/rescue-access";
 import { expireOpenDonations } from "@/lib/db/rescue";
-import { volunteerDutyDto } from "@/lib/db/volunteer-duty";
+import { currentDutyMission, volunteerDutyDto } from "@/lib/db/volunteer-duty";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 
 const include = { donation: { include: { donor: { include: { user: true } }, pickupAddress: true } }, ngo: { include: { user: { include: { addresses: true } } } }, foodRequest: true } satisfies Prisma.ClaimInclude;
@@ -29,7 +29,7 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
     ngoName: row.ngo.organizationName, ngoArea: assigned ? delivery?.addressLine || row.ngo.serviceAreas.join(", ") : row.foodRequest?.deliveryArea || row.ngo.serviceAreas.join(", "),
     ngoPhone: assigned ? row.ngo.publicPhone : "", ngoContact: assigned ? row.ngo.user.displayName : "",
     isDemo: isDemoAccount(donation.donor.user.email), foodType: donation.title, quantity: `${donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
-    expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
+    safeDeadline: donation.safePickupDeadline.toISOString(), expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
     distanceKm: measuredDistance, storageCondition: donation.storageCondition, dietary: donation.dietaryTypes.join(", "), specialNote: assigned ? donation.specialInstructions || undefined : undefined };
 }
 
@@ -42,7 +42,7 @@ export async function GET() {
     const rows = await prisma.claim.findMany({ where: { status: "RESERVED", ngo:{user:{isActive:true,deletedAt:null}}, donation: { donor:{user:{isActive:true,deletedAt:null}}, status: "RESERVED", safePickupDeadline: { gt: now }, windowEnd: { gt: now } } }, include, orderBy: { reservedAt: "asc" } });
     const active = await prisma.claim.findFirst({ where: { volunteerProfileId: user.volunteerProfileId, ...activeVolunteerMission }, include });
     const profile = await prisma.volunteerProfile.findUniqueOrThrow({ where: { id: user.volunteerProfileId } });
-    return NextResponse.json({ success: true, count: rows.length, dispatches: rows.map((row) => dispatchDto(row)), activeDispatch: active ? dispatchDto(active, true) : null, duty: volunteerDutyDto(profile, Boolean(active)) });
+    return NextResponse.json({ success: true, count: rows.length, dispatches: rows.map((row) => dispatchDto(row)), activeDispatch: active ? dispatchDto(active, true) : null, duty: volunteerDutyDto(profile, active?.id) });
   } catch (error) { return apiError(error); }
 }
 
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const volunteer = await tx.volunteerProfile.findUniqueOrThrow({ where: { id: user.volunteerProfileId } });
       if (volunteer.verificationStatus !== "VERIFIED") throw new ApiError(403, "Volunteer verification is pending.");
       if (!volunteer.isOnDuty) throw new ApiError(409, "Turn duty ON before accepting a new mission.");
-      if (await tx.claim.findFirst({ where: { volunteerProfileId: volunteer.id, ...activeVolunteerMission } })) throw new ApiError(409, "Complete your active mission first.");
+      if (await currentDutyMission(tx, volunteer.id)) throw new ApiError(409, "Complete your active mission first.");
       const previous = await tx.claim.findUnique({ where: { id } });
       if (!previous) throw new ApiError(404, "Dispatch not found.");
       await tx.$queryRaw`SELECT id FROM donations WHERE id = ${previous.donationId} FOR UPDATE`;

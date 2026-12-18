@@ -1,8 +1,11 @@
 "use client";
+import { addressText } from "@/lib/locations";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useState, type FormEvent } from "react";
+import { ClipboardList, Clock3, Utensils } from "lucide-react";
+import { DashboardMetric, DashboardMetrics } from "@/components/dashboard/dashboard-ui";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -38,11 +41,11 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
       {message && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-emerald-800">{message}</p>}
       {request && <>
         <Card><CardHeader title={tx("Request progress")} description={request.id} action={<><DemoBadge show={request.isDemo} /><StatusBadge status={request.status} /></>} /><CardContent className="grid gap-5">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Metric label={tx("Meals fulfilled")} value={`${request.mealsFulfilled || 0} / ${request.mealsNeeded}`} />
-            <Metric label={tx("Meals reserved")} value={request.mealsReserved || 0} />
-            <Metric label={tx("Still to reserve")} value={request.remainingMeals ?? request.mealsNeeded} />
-          </div>
+          <DashboardMetrics columns={3}>
+            <DashboardMetric icon={Utensils} label={tx("Meals fulfilled")} value={`${request.mealsFulfilled || 0} / ${request.mealsNeeded}`} tone="success" />
+            <DashboardMetric icon={Clock3} label={tx("Meals reserved")} value={String(request.mealsReserved || 0)} tone="info" />
+            <DashboardMetric icon={ClipboardList} label={tx("Still to reserve")} value={String(request.remainingMeals ?? request.mealsNeeded)} tone="accent" />
+          </DashboardMetrics>
           <p className="text-sm">{request.purpose} · {request.recipientType} · {request.peopleToServe} {" "}{tx("planned recipients")}</p>
           <p className="text-sm">{tx("Claim করলে meals reserved হয়। Recorded distribution-এর পর fulfilled meal count বাড়ে।")}</p>
           {request.requestType === "RECURRING" && <p className="text-xs text-muted-600">{tx("Recurring program intent: এই request শুধু উল্লেখিত occurrence-এর জন্য। Future occurrence আলাদাভাবে তৈরি করুন।")}</p>}
@@ -62,7 +65,7 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
         </CardContent></Card></form>}
         <div className="grid gap-5 lg:grid-cols-2">
           <Card><CardHeader title={tx("Food requirements")} /><CardContent className="grid gap-3 text-sm"><p>{request.categories.map((c) => FOOD_CATEGORY_LABELS[c]).join(", ")}</p><p>{request.dietaryTypes.map((d) => DIETARY_TYPE_LABELS[d]).join(", ")}</p><p>{tx("Restrictions:")}{" "}{request.allergensOrRestrictions.join(", ") || "None stated"}</p><p>{request.specificPreferences}</p></CardContent></Card>
-          <Card><CardHeader title={tx("Delivery and deadline")} /><CardContent className="grid gap-3 text-sm"><p>{request.deliveryLocation.addressLine}</p><p>{request.deliveryLocation.area}, {request.deliveryLocation.city}</p><p>{request.deliveryLocation.instructions}</p><p>{tx("Needed by:")}{" "}{new Date(request.neededBy).toLocaleString(getUiLocale())}</p><p>{request.preferredTimeSlot}</p></CardContent></Card>
+          <Card><CardHeader title={tx("Delivery and deadline")} /><CardContent className="grid gap-3 text-sm"><p>{addressText(request.deliveryLocation.addressLine, request.deliveryLocation.area, request.deliveryLocation.city)}</p><p>{request.deliveryLocation.instructions}</p><p>{tx("Needed by:")}{" "}{new Date(request.neededBy).toLocaleString(getUiLocale())}</p><p>{request.preferredTimeSlot}</p></CardContent></Card>
         </div>
         {open && <RequestMatches requestId={request.id} />}
         <Card><CardHeader title={tx("Linked rescues")} description={tx("এই request-এর reserved ও distributed খাবারের history.")} /><CardContent className="grid gap-3">
@@ -76,4 +79,3 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
     </div>
   </PortalShell>;
 }
-function Metric({ label, value }: { label: string; value: string | number }) { return <div className="rounded-2xl bg-emerald-50 p-4"><p className="text-xs text-muted-600">{label}</p><p className="mt-2 text-2xl font-bold">{value}</p></div>; }

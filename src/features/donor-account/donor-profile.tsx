@@ -1,4 +1,5 @@
 "use client";
+import { addressText } from "@/lib/locations";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -367,7 +368,7 @@ export function DonorProfileView() {
                             )}
                           </div>
                           <p className="mt-1 text-sm text-ink-700">
-                            {address.addressLine}, {address.area}, {address.city}
+                            {addressText(address.addressLine, address.area, address.city)}
                           </p>
                           <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-muted-600">
                             <ShieldCheck className="size-3.5 text-emerald-600" />

@@ -1,3 +1,14 @@
+import { ROUTES } from "@/lib/routes";
+
+// Duty is synced on every rider page. The open detail card may be historical.
+export function currentMissionHref(missionId: string | null | undefined) {
+  // A click before the first sync resolves the assignment on the server.
+  if (missionId === undefined) return ROUTES.volunteer.mission("current");
+  return missionId
+    ? ROUTES.volunteer.mission(missionId)
+    : ROUTES.volunteer.dispatches + "#dispatch-duty";
+}
+
 export function selectedNavigationHref(
   items: readonly { href: string }[],
   activeHref: string,

@@ -1,4 +1,5 @@
 import type { RegistrationData, RegistrationErrors, RegistrationRole } from "@/features/auth/types";
+import { isCoordinates } from "@/lib/locations";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BANGLADESH_PHONE_PATTERN = /^(?:\+?880|0)1[3-9]\d{8}$/;
@@ -53,11 +54,13 @@ export function validateRegistrationStep({
   role,
   data,
   termsAccepted,
+  skipPassword = false,
 }: {
   step: number;
   role: RegistrationRole;
   data: RegistrationData;
   termsAccepted: boolean;
+  skipPassword?: boolean;
 }): RegistrationErrors {
   const errors: RegistrationErrors = {};
 
@@ -68,16 +71,21 @@ export function validateRegistrationStep({
     );
     errors.email = validateEmail(data.email);
     errors.phone = validateBangladeshPhone(data.phone);
-    errors.password = validatePassword(data.password);
-    errors.confirmPassword = required(data.confirmPassword, "পাসওয়ার্ডটি পুনরায় নিশ্চিত করুন।");
-    if (!errors.confirmPassword && data.password !== data.confirmPassword) {
-      errors.confirmPassword = "দুটি পাসওয়ার্ড মিলছে না।";
+    if (!skipPassword || data.password.length > 0) {
+      errors.password = validatePassword(data.password);
+      errors.confirmPassword = required(data.confirmPassword, "পাসওয়ার্ডটি পুনরায় নিশ্চিত করুন।");
+      if (!errors.confirmPassword && data.password !== data.confirmPassword) {
+        errors.confirmPassword = "দুটি পাসওয়ার্ড মিলছে না।";
+      }
     }
   }
 
   if (step === 2 && role === "donor") {
     errors.donorType = required(data.donorType, "দাতার ধরন নির্বাচন করুন।");
     errors.address = required(data.address, "খাবার পিকআপের প্রাথমিক ঠিকানা দিন।");
+    if (!isCoordinates(data.coordinates)) {
+      errors.coordinates = "মানচিত্রে আপনার অবস্থানের পিন নির্বাচন করুন (দাতা ও এনজিও নিবন্ধনের জন্য বাধ্যতামূলক)।";
+    }
   }
 
   if (step === 2 && role === "ngo") {
@@ -87,6 +95,9 @@ export function validateRegistrationStep({
     errors.city = required(data.city, "কার্যনির্বাহী শহর বা জেলার নাম লিখুন।");
     errors.address = required(data.address, "সংস্থার কেন্দ্রীয় কার্যালয়ের ঠিকানা লিখুন।");
     errors.notes = required(data.notes, "সংস্থার খাদ্য বণ্টন সক্ষমতা ও সংক্ষিপ্ত বিবরণ লিখুন।");
+    if (!isCoordinates(data.coordinates)) {
+      errors.coordinates = "মানচিত্রে আপনার অবস্থানের পিন নির্বাচন করুন (দাতা ও এনজিও নিবন্ধনের জন্য বাধ্যতামূলক)।";
+    }
   }
 
   if (step === 2 && role === "volunteer") {

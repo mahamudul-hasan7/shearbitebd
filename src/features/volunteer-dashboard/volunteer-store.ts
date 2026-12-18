@@ -32,7 +32,7 @@ export interface VolunteerStoreData {
   dutySaving: boolean;
   dutyError: string | null;
   dutyVersion: number;
-  dutyHasActiveMission: boolean;
+  dutyMissionId: string | null | undefined;
   canGoOnDuty: boolean;
   sessionStartTime: number | null;
   activeMission: VolunteerMission | null;
@@ -59,7 +59,7 @@ class VolunteerStore {
     dutySaving: false,
     dutyError: null,
     dutyVersion: -1,
-    dutyHasActiveMission: false,
+    dutyMissionId: undefined,
     canGoOnDuty: false,
     sessionStartTime: null,
     activeMission: null,
@@ -119,7 +119,7 @@ class VolunteerStore {
   private applyDuty(duty: VolunteerDuty, userId: string) {
     if (!this.isCurrentUser(userId) || duty.volunteerProfileId !== getClientSession()?.volunteerProfileId || duty.version < this.state.dutyVersion) return;
     this.state = { ...this.state, dutyStatus: duty.isOnDuty ? "online" : "offline", dutyReady: true,
-      dutyVersion: duty.version, dutyHasActiveMission: duty.hasActiveMission, canGoOnDuty: duty.canGoOnDuty, sessionStartTime: duty.startedAt ? Date.parse(duty.startedAt) : null };
+      dutyVersion: duty.version, dutyMissionId: duty.activeMissionId, canGoOnDuty: duty.canGoOnDuty, sessionStartTime: duty.startedAt ? Date.parse(duty.startedAt) : null };
   }
 
   refreshDuty = async () => {
@@ -157,7 +157,7 @@ class VolunteerStore {
   setDutyStatus = async (status: DutyStatus) => {
     const userId = this.currentUser();
     if (!this.state.dutyReady || !this.state.canGoOnDuty || this.state.dutySaving || this.state.dutyStatus === status) return;
-    if (status === "offline" && this.state.dutyHasActiveMission) return;
+    if (status === "offline" && this.state.dutyMissionId) return;
     this.state = { ...this.state, dutySaving: true, dutyError: null };
     this.notify();
     try {
@@ -321,9 +321,9 @@ class VolunteerStore {
     this.notify();
   };
 
-  releaseMission = async () => {
+  releaseMission = async (missionId: string) => {
     const mission = this.state.activeMission;
-    if (!mission?.claimId) throw new Error("No assigned mission to release.");
+    if (!mission?.claimId || mission.id !== missionId) throw new Error("No assigned mission to release.");
     if (mission.incidentPaused || mission.claimStatus !== "ASSIGNED") {
       throw new Error("Only pre-pickup missions can be released back to dispatch.");
     }
@@ -348,6 +348,7 @@ export function useVolunteerStore() {
 
   return {
     ...storeData,
+    dutyHasActiveMission: Boolean(storeData.dutyMissionId),
     resetForUser: volunteerStoreInstance.resetForUser,
     refreshDuty: volunteerStoreInstance.refreshDuty,
     setDutyStatus: volunteerStoreInstance.setDutyStatus,

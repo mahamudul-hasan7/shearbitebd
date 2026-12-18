@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/lib/constants/roles";
 import { ApiError, apiError, object, requireAuth, textField } from "@/lib/api";
-import { donationDto, donationInclude, expireOpenDonations, findVisibleDonation, positiveNumber, publishDonation, visibleDonations } from "@/lib/db/rescue";
+import { assertDonationSafety, donationDto, donationInclude, expireOpenDonations, findVisibleDonation, positiveNumber, publishDonation, visibleDonations } from "@/lib/db/rescue";
 import { refreshRequestProgress } from "@/lib/db/request-progress";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 import { validateDonationTimes } from "@/lib/validators/date-time";
@@ -33,9 +33,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { user } = await requireAuth(UserRole.DONOR);
-    const donation = await publishDonation(object(await request.json()), user);
-    emitRescueEvent("donation.created", `${donation.title} (${donation.estimatedMeals} meals) posted`);
-    return NextResponse.json({ success: true, donation: donationDto(donation, user) }, { status: 201 });
+    const { donation, created } = await publishDonation(object(await request.json()), user);
+    if (created && donation.status === "AVAILABLE") emitRescueEvent("donation.created", `${donation.title} (${donation.estimatedMeals} meals) posted`);
+    return NextResponse.json({ success: true, donation: donationDto(donation, user) }, { status: created ? 201 : 200 });
   } catch (error) { return apiError(error); }
 }
 
@@ -97,6 +97,7 @@ export async function PATCH(request: Request) {
               : "Donor verification is pending. Contact the project administrator.",
           );
         }
+        assertDonationSafety(current);
         const errors = validateDonationTimes({
           preparationTime: current.preparationTime.toISOString(),
           safePickupDeadline: current.safePickupDeadline.toISOString(),

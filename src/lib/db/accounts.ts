@@ -3,13 +3,25 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { DBUser } from "@/lib/db/database";
 import { UserRole } from "@/lib/constants/roles";
+import { hashPassword, isPasswordHashed } from "@/lib/auth/password";
+import { consumeEmailVerificationToken } from "@/lib/auth/email-otp";
+import { ApiError } from "@/lib/api";
 
-export const accountInclude = { donorProfile: true, ngoProfile: true, volunteerProfile: true, addresses: true } satisfies Prisma.UserInclude;
+export const accountInclude = {
+  donorProfile: true,
+  ngoProfile: true,
+  volunteerProfile: true,
+  addresses: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }] },
+} satisfies Prisma.UserInclude;
 export type AccountRow = Prisma.UserGetPayload<{ include: typeof accountInclude }>;
 export interface AuthAccount extends DBUser {
   donorProfileId?: string;
   ngoProfileId?: string;
   volunteerProfileId?: string;
+  googleConnected?: boolean;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
+  avatarUrl?: string;
 }
 
 export function normalizePhone(value: string) {
@@ -22,6 +34,10 @@ export function toAuthAccount(row: AccountRow): AuthAccount {
     role: row.role as UserRole, phone: row.phone ?? undefined, createdAt: row.createdAt.toISOString(),
     profile: row.registrationDetails as DBUser["profile"],
     donorProfileId: row.donorProfile?.id, ngoProfileId: row.ngoProfile?.id, volunteerProfileId: row.volunteerProfile?.id,
+    googleConnected: Boolean(row.googleSub),
+    emailVerified: Boolean(row.emailVerifiedAt),
+    hasPassword: Boolean(row.password),
+    avatarUrl: row.avatarUrl ?? undefined,
   };
 }
 
@@ -38,11 +54,79 @@ export async function findAccount(identifier: string) {
   return row ? toAuthAccount(row) : undefined;
 }
 
-export async function createAccount(input: Omit<DBUser, "id" | "createdAt"> & { id?: string; createdAt?: string; verified?: boolean }) {
+export type GoogleAccountLookup =
+  | { status: "authenticated"; user: AuthAccount }
+  | { status: "unverified_conflict" }
+  | { status: "blocked" }
+  | { status: "not_found" };
+
+export async function resolveOrLinkGoogleAccount({
+  sub,
+  email,
+  picture,
+}: {
+  sub: string;
+  email: string;
+  picture?: string;
+}): Promise<GoogleAccountLookup> {
+  const cleanEmail = email.trim().toLowerCase();
+  const bySub = await prisma.user.findUnique({ where: { googleSub: sub }, include: accountInclude });
+  if (bySub) {
+    if (!bySub.isActive || bySub.deletedAt) return { status: "blocked" };
+    if (!bySub.emailVerifiedAt) {
+      await prisma.user.update({ where: { id: bySub.id }, data: { emailVerifiedAt: new Date() } });
+    }
+    return { status: "authenticated", user: toAuthAccount(bySub) };
+  }
+
+  const byEmail = await prisma.user.findUnique({ where: { email: cleanEmail }, include: accountInclude });
+  if (!byEmail) return { status: "not_found" };
+  if (!byEmail.isActive || byEmail.deletedAt) return { status: "blocked" };
+  if (!byEmail.emailVerifiedAt) return { status: "unverified_conflict" };
+
+  const linked = await prisma.user.update({
+    where: { id: byEmail.id },
+    data: {
+      googleSub: sub,
+      ...(picture && !byEmail.avatarUrl ? { avatarUrl: picture } : {}),
+    },
+    include: accountInclude,
+  });
+  return { status: "authenticated", user: toAuthAccount(linked) };
+}
+
+export async function createAccount(
+  input: Omit<DBUser, "id" | "createdAt"> & {
+    id?: string;
+    createdAt?: string;
+    verified?: boolean;
+    googleSub?: string | null;
+    emailVerifiedAt?: Date | null;
+    avatarUrl?: string | null;
+    emailVerificationToken?: string;
+  },
+) {
   const details = input.profile ?? {};
+  const hashedPassword = input.password
+    ? isPasswordHashed(input.password)
+      ? input.password
+      : await hashPassword(input.password)
+    : null;
   return prisma.$transaction(async (tx) => {
+    let emailVerifiedAt = input.emailVerifiedAt ?? null;
+    if (input.emailVerificationToken) {
+      const consumed = await consumeEmailVerificationToken(tx, input.email, "REGISTER", input.emailVerificationToken);
+      if (!consumed) {
+        throw new ApiError(400, "ইমেইল যাচাই কোডটি সঠিক নয় বা মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার যাচাই করুন।");
+      }
+      emailVerifiedAt = new Date();
+    }
     const user = await tx.user.create({ data: {
-      id: input.id, email: input.email.trim().toLowerCase(), password: input.password,
+      id: input.id, email: input.email.trim().toLowerCase(), password: hashedPassword,
+      passwordUpdatedAt: hashedPassword ? new Date() : null,
+      googleSub: input.googleSub ?? null,
+      emailVerifiedAt,
+      avatarUrl: input.avatarUrl ?? null,
       displayName: input.displayName.trim(), role: input.role, phone: input.phone,
       normalizedPhone: input.phone ? normalizePhone(input.phone) : null,
       registrationDetails: details as Prisma.InputJsonValue,
@@ -51,6 +135,7 @@ export async function createAccount(input: Omit<DBUser, "id" | "createdAt"> & { 
     const address = await tx.address.create({ data: {
       id: `address-${randomUUID()}`, ownerId: user.id, label: "Primary address", isPrimary: true,
       addressLine: details.address || "", area: details.serviceAreas?.[0] || details.city || "Dhaka", city: details.city || "Dhaka",
+      latitude: details.coordinates?.latitude ?? null, longitude: details.coordinates?.longitude ?? null,
     } });
     const verificationStatus = input.verified ? "VERIFIED" : "PENDING";
     if (user.role === "DONOR") {

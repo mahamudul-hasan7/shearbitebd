@@ -26,7 +26,12 @@ export async function GET(request: Request) {
       if (!user.donorProfileId) throw new ApiError(403, "A donor profile is required.");
       const [donations, recordsWithNgo] = await Promise.all([
         prisma.donation.findMany({
-          where: { donorProfileId: user.donorProfileId },
+          where: {
+            donorProfileId: user.donorProfileId,
+            status: { not: "DRAFT" },
+            // Discarded drafts were never published. Older imports may lack publishedAt.
+            NOT: { status: "CANCELLED", publishedAt: null },
+          },
           select: { id: true, status: true, category: true, estimatedMeals: true },
         }),
         prisma.impactRecord.findMany({
@@ -127,13 +132,14 @@ export async function GET(request: Request) {
     if (user.role !== "NGO") throw new ApiError(403, "An NGO or donor account is required.");
     if (!user.ngoProfileId) throw new ApiError(403, "An NGO profile is required.");
 
-    const period = new URL(request.url).searchParams.get("period");
+    const period = new URL(request.url).searchParams.get("period") || "ALL";
+    if (!["ALL", "WEEK", "MONTH", "YEAR"].includes(period)) throw new ApiError(422, "Choose a valid impact period.");
     const days = period === "WEEK" ? 7 : period === "YEAR" ? 365 : 30;
-    const periodStart = new Date(Date.now() - days * 86_400_000);
+    const periodStart = period === "ALL" ? null : new Date(Date.now() - days * 86_400_000);
     const recordsWithClaim = await prisma.impactRecord.findMany({
       where: {
         ngoProfileId: user.ngoProfileId,
-        ...(period ? { recordedAt: { gte: periodStart } } : {}),
+        ...(periodStart ? { recordedAt: { gte: periodStart } } : {}),
       },
       include: {
         claim: {
@@ -142,7 +148,7 @@ export async function GET(request: Request) {
             donation: { select: { approximateArea: true } },
             distributionRecord: {
               select: {
-                distributionAddress: { select: { area: true, city: true } },
+                addressSnapshot: true,
               },
             },
           },
@@ -163,7 +169,7 @@ export async function GET(request: Request) {
     }
 
     const recentRecords = recordsWithClaim.map(({ claim, ...record }) => {
-      const distArea = claim?.distributionRecord?.distributionAddress?.area?.trim();
+      const distArea = readSnapshotArea(claim?.distributionRecord?.addressSnapshot);
       const snapshotArea = readSnapshotArea(claim?.deliveryAddressSnapshot);
       const pickupArea = claim?.donation?.approximateArea?.trim();
       const areaName = distArea || snapshotArea || pickupArea || "Dhaka";
@@ -188,8 +194,8 @@ export async function GET(request: Request) {
       foodWeightKg: recentRecords.reduce((n, r) => n + r.foodWeightKg, 0),
       completedRescues: recentRecords.length,
       recentRecords,
-      period: period || "MONTH",
-      periodStart: periodStart.toISOString(),
+      period,
+      periodStart: periodStart?.toISOString() ?? null,
       estimatedCo2PreventedKg: recentRecords.reduce((n, r) => n + r.estimatedCo2PreventedKg, 0),
       estimatedWaterSavedLitres: recentRecords.reduce((n, r) => n + (r.estimatedWaterSavedLitres || 0), 0),
       trend: [...trend.values()],

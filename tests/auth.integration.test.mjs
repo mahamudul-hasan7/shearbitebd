@@ -456,11 +456,23 @@ test("cross-site writes, including login and logout, are rejected", async () => 
 
 const registration = {
   email: "registered@example.test", password: "NewPassword123", fullName: "Registered Donor", phone: "01812345678", role: "DONOR",
-  termsAccepted: true, details: { address: "Badda, Dhaka", donorType: "individual" },
+  termsAccepted: true, details: { address: "Badda, Dhaka", donorType: "individual", coordinates: { latitude: 23.7806, longitude: 90.4074 } },
 };
 
 test("registration validates role, password, email, phone and accepted terms on the server", async () => {
-  for (const change of [{ role: "ADMIN" }, { role: "random" }, { password: "" }, { email: "bad" }, { phone: "123" }, { termsAccepted: false }, { details: [] }, { details: {} }]) {
+  for (const change of [
+    { role: "ADMIN" },
+    { role: "random" },
+    { password: "" },
+    { email: "bad" },
+    { phone: "123" },
+    { termsAccepted: false },
+    { details: [] },
+    { details: {} },
+    { details: { address: "Badda, Dhaka", donorType: "individual" } },
+    { details: { address: "Badda, Dhaka", donorType: "individual", coordinates: { latitude: 200, longitude: 90 } } },
+    { role: "NGO", organizationName: "Test NGO", details: { address: "Badda, Dhaka", registrationNumber: "NGO-TEST-002" } },
+  ]) {
     assert.equal((await request("/api/auth/register", { method: "POST", body: { ...registration, ...change } })).status, 400);
   }
 });
@@ -472,7 +484,11 @@ test("registration persists the account and creates a session; duplicate email a
   const data = await response.json();
   assert.equal(data.user.password, undefined);
   const user = await prisma.user.findUnique({ where: { email: registration.email } });
-  assert.equal(user.password, registration.password, "password hashing is intentionally deferred");
+  const primaryAddress = await prisma.address.findFirstOrThrow({ where: { ownerId: user.id, isPrimary: true } });
+  assert.equal(primaryAddress.latitude, 23.7806);
+  assert.equal(primaryAddress.longitude, 90.4074);
+  assert.notEqual(user.password, registration.password);
+  assert.ok(user.password.startsWith("scrypt$"), "Newly registered accounts must hash passwords with scrypt");
   for (const change of [{ email: registration.email.toUpperCase(), phone: "01812345679" }, { email: "another@example.test", phone: "+8801812345678" }]) {
     assert.equal((await request("/api/auth/register", { method: "POST", body: { ...registration, ...change } })).status, 409);
   }
@@ -494,11 +510,19 @@ test("NGO and volunteer registration create their own role-bound sessions", asyn
     const response = await request("/api/auth/register", { method: "POST", body: {
       ...registration, email: `new-${role.toLowerCase()}@example.test`, phone, role,
       organizationName: role === "NGO" ? "Registered NGO" : "",
-      details: { address: "Badda, Dhaka", registrationNumber: "NGO-TEST-001", transportMethod: "bicycle" },
+      details: {
+        address: "Badda, Dhaka",
+        registrationNumber: "NGO-TEST-001",
+        transportMethod: "bicycle",
+        ...(role === "NGO" ? { coordinates: { latitude: 23.7979, longitude: 90.4496 } } : {}),
+      },
     } });
     assert.equal(response.status, 201);
     const data = await response.json();
     assert.equal(data.session.role, role);
+    const savedAddress = await prisma.address.findFirstOrThrow({ where: { ownerId: data.user.id, isPrimary: true } });
+    assert.equal(savedAddress.latitude, role === "NGO" ? 23.7979 : null);
+    assert.equal(savedAddress.longitude, role === "NGO" ? 90.4496 : null);
     const cookie = response.headers.get("set-cookie").split(";")[0];
     assert.equal((await request(`/${role.toLowerCase()}/dashboard`, { cookie })).status, 200);
   }
@@ -530,7 +554,7 @@ async function newDonation(cookie, changes = {}) {
     donorProfileId: "untrusted-client-identity", title: "Test rice and vegetables", description: "Fresh prepared test meal",
     category: "COOKED_MEAL", dietaryTypes: ["HALAL"], quantity: { value: 20, unit: "MEALS", estimatedMeals: 20 },
     preparationTime: new Date(now - 60_000).toISOString(), safePickupDeadline: new Date(now + 3_600_000).toISOString(), storageCondition: "HOT_HOLDING", foodCondition: "FRESHLY_PREPARED", priority: "HIGH", status: "AVAILABLE", allergens: [],
-    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now + 60_000).toISOString(), windowEnd: new Date(now + 1_800_000).toISOString() },
+    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now - 30_000).toISOString(), windowEnd: new Date(now + 1_800_000).toISOString() },
     safetyDeclaration: { freshlyPrepared: true, properlyCovered: true, noVisibleSpoilage: true, storedAccordingToDeclaration: true, allergensDisclosed: true, pickupDeadlineConfirmed: true, donorAccuracyConfirmed: true }, ...changes,
   };
   const response = await request("/api/donations", { cookie, method: "POST", body: payload });
@@ -739,6 +763,7 @@ test("OFF blocks acceptance and stays locked from assignment until verified deli
   const readDuty = async () => (await jsonResult("/api/volunteer/duty", { cookie: rider.cookie })).duty;
   const running = await readDuty();
   assert.equal(running.hasActiveMission, true);
+  assert.equal(running.activeMissionId, `mission-${food.claim.id}`);
   assert.equal((await off()).status, 409);
   assert.deepEqual(await readDuty(), running);
   const mission = (await jsonResult("/api/missions", { cookie: rider.cookie })).activeMission;
@@ -752,6 +777,7 @@ test("OFF blocks acceptance and stays locked from assignment until verified deli
   assert.equal((await handover(rescue, rider.cookie, "verify", "DELIVERY", await issue(rescue, "DELIVERY"))).status, 200);
   assert.equal((await off()).status, 200);
   assert.equal((await readDuty()).isOnDuty, false);
+  assert.equal((await readDuty()).activeMissionId, null);
   assert.equal((await prisma.claim.findUnique({ where: { id: food.claim.id } })).status, "DELIVERED");
 });
 
@@ -981,10 +1007,9 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       const contribution = await page.getByTestId("donor-contribution").boundingBox();
       const achievements = await page.getByTestId("community-achievements").boundingBox();
       assert.ok(posts && contribution && achievements);
-      if (width < 1024) {
-        assert.ok(posts.y + posts.height <= contribution.y + 1, "The post list comes before impact on mobile");
-      } else {
-        assert.ok(posts.x + posts.width <= contribution.x + 1, "Desktop puts contribution beside the post list");
+      assert.ok(contribution.y + contribution.height <= posts.y + 1, "Contribution appears before the post list");
+      if (width >= 1024) {
+        assert.ok(posts.x + posts.width <= achievements.x + 1, "Desktop puts badges and impact summary beside the post list");
         await page.setViewportSize({ width: 1024, height: 844 });
         const metrics = page.getByTestId("donor-impact").locator("[data-stat]");
         assert.equal(await metrics.count(), 3);
@@ -1215,7 +1240,9 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const paused = await assignedRescue();
     const heldRider = await pageFor(paused.volunteer);
     await heldRider.goto("/volunteer/dashboard");
-    await heldRider.getByTestId("rescue-stage-summary").getByText(uiName("Rider assigned"), { exact: true }).waitFor();
+    const assigned = heldRider.getByTestId("rescue-stage-summary").locator("strong");
+    await assigned.filter({ hasText: uiName("Rider assigned") }).waitFor();
+    assert.equal((await assigned.innerText()).trim(), uiName("Rider assigned"));
     assert.equal((await reportIncident(paused, paused.ngo)).status, 201);
     await heldRider.goto(`/volunteer/missions/mission-${paused.claim.id}`);
     await phase(heldRider, "rider", "paused");
@@ -1573,7 +1600,7 @@ test("invalid batches and concurrent attachment never save partial photo ownersh
   assert.equal(response.status, 415);
   assert.equal(await prisma.photoAsset.count({ where: { originalName: "atomic-first.png" } }), 0);
   const photo = await uploadedPhoto(donor);
-  const results = await Promise.all([1, 2].map(() => newDonation(donor, { photoUrls: [photo.url] })));
+  const results = await Promise.all([1, 2].map(() => newDonation(donor, { submissionKey: randomUUID(), photoUrls: [photo.url] })));
   assert.deepEqual(results.map((r) => r.response.status).sort(), [201, 409]);
   const stored = await prisma.photoAsset.findUnique({ where: { id: photo.id } });
   assert.ok(stored.attachedAt);
@@ -2561,7 +2588,7 @@ async function saveMapPin(cookie, id, point) {
 async function mapDonation(cookie, address, changes = {}) {
   return newDonation(cookie, { title: "Mapped rescue " + randomUUID(), pickup: {
     addressId: address.id, approximateArea: "Badda", contact: { name: "Map donor", phone: "01712345670" },
-    windowStart: new Date(Date.now() + 60_000).toISOString(), windowEnd: new Date(Date.now() + 1_800_000).toISOString(),
+    windowStart: new Date(Date.now() - 30_000).toISOString(), windowEnd: new Date(Date.now() + 1_800_000).toISOString(),
     coordinates: { latitude: 1, longitude: 2 }, distanceKm: 999, ...changes.pickup,
   }, ...Object.fromEntries(Object.entries(changes).filter(([key]) => key !== "pickup")) });
 }
@@ -2921,7 +2948,7 @@ test("browser demo cleanup uses real identity counts photos notifications langua
     await volunteer.getByRole("button", { name: uiName("Open mobile navigation menu"), exact: true }).click();
     const navigation = volunteer.getByRole("dialog", { name: uiName("Account navigation"), exact: true });
     assert.equal(await navigation.locator('a[href*="mission-uiu-mastul"]').count(), 0);
-    assert.equal(await navigation.getByRole("link", { name: uiName("বর্তমান মিশন"), exact: true }).getAttribute("href"), "/volunteer/dashboard#active-mission");
+    assert.equal(await navigation.getByRole("link", { name: uiName("বর্তমান মিশন"), exact: true }).getAttribute("href"), "/volunteer/dispatches#dispatch-duty");
     await volunteer.getByRole("button", { name: uiName("Close navigation"), exact: true }).click();
     await volunteer.screenshot({ path: screenshots + "/volunteer-profile-mobile.png", fullPage: true });
     await volunteer.getByRole("button", { name: uiName("Open account menu"), exact: true }).click();
@@ -3524,6 +3551,15 @@ test("mission chat stores one copy per retry and scopes membership, history and 
   await jsonResult("/api/missions", { cookie: rescue.volunteer, method: "PATCH", body: { action: "release", claimId: rescue.claim.id } });
   assert.equal((await request(route, { cookie: rescue.volunteer })).status, 404);
   assert.equal((await request(route, { ...send, cookie: rescue.volunteer })).status, 404);
+  for (const terminalStatus of ["DISTRIBUTED", "CANCELLED", "EXPIRED"]) {
+    await prisma.claim.update({ where: { id: rescue.claim.id }, data: { status: terminalStatus } });
+    const closedSummary = await jsonResult(route + "?summary=1", ngo);
+    assert.equal(closedSummary.closed, true, terminalStatus);
+    const closedFeed = await jsonResult(route, donor);
+    assert.equal(closedFeed.closed, true, terminalStatus);
+    assert.equal(closedFeed.messages.length, 50, terminalStatus);
+    assert.equal((await request(route, { ...donor, method: "POST", body: { body: "Late message", requestId: randomUUID() } })).status, 409, terminalStatus);
+  }
 });
 
 test("browser mission chat exchanges messages on mobile and desktop and restores history", { skip: process.env.RUN_MISSION_CHAT_BROWSER !== "1", timeout: 120000 }, async () => {
@@ -3578,5 +3614,182 @@ test("browser mission chat exchanges messages on mobile and desktop and restores
     await rider.locator("header").getByRole("button", { name: "বাংলা", exact: true }).click();
     await rider.getByRole("button", { name: "মিশন চ্যাট", exact: true }).waitFor();
     assert.equal(await rider.getByRole("link", { name: "SMS পাঠান", exact: true }).count(), 2);
+    await prisma.claim.update({ where: { id: rescue.claim.id }, data: { status: "DISTRIBUTED" } });
+    await donor.reload({ waitUntil: "networkidle" });
+    await donor.getByRole("button", { name: /^Mission chat.*Chat closed$/ }).click();
+    await chat(donor).getByText("I am at the gate.").waitFor();
+    await chat(donor).getByText("Mission chat is closed. Previous messages stay read-only.").waitFor();
+    assert.equal(await chat(donor).getByRole("textbox").count(), 0);
   } finally { await browser.close(); }
+});
+
+test("pickup window prevents early code creation and both early handover methods", async () => {
+  const r = await assignedRescue();
+  const proof = await jsonResult("/api/handovers", {
+    cookie: r.donor, method: "POST", body: { claimId: r.claim.id, action: "issue", kind: "PICKUP" },
+  });
+  const where = { id: r.donation.id };
+  const windowStart = new Date(Date.now() + 20 * 60_000);
+  await prisma.donation.update({ where, data: { windowStart } });
+  const state = await jsonResult("/api/handovers?claimId=" + r.claim.id, { cookie: r.donor });
+  const pickup = state.challenges.find(c => c.kind === "PICKUP");
+  assert.equal(pickup.canIssue, false);
+  assert.equal(pickup.opensAt, windowStart.toISOString());
+  assert.equal((await handover(r, r.donor, "issue", "PICKUP")).status, 409);
+  assert.equal((await handover(r, r.volunteer, "verify", "PICKUP", proof.code)).status, 409);
+  const qr = () => request("/api/handovers", { cookie: r.volunteer, method: "POST",
+    body: { claimId: r.claim.id, action: "verify", kind: "PICKUP", qrPayload: proof.qrPayload } });
+  assert.equal((await qr()).status, 409);
+  // Legacy inconsistent timestamps must never allow pickup before food preparation.
+  await prisma.donation.update({ where, data: { windowStart: new Date(), preparationTime: new Date(Date.now() + 60_000) } });
+  assert.equal((await qr()).status, 409);
+  await prisma.donation.update({ where, data: { preparationTime: new Date(Date.now() - 60_000) } });
+  assert.equal((await qr()).status, 200);
+});
+
+test("partial receipt permits all 29 of 100 meals, without rounding up an extra meal", async () => {
+  const r = await deliveredRescue();
+  await prisma.donation.update({ where: { id: r.donation.id }, data: { quantityValue: 100, estimatedMeals: 100 } });
+  await saveReceipt(r, { actualQuantity: 29, quantityMismatchConfirmed: true });
+  assert.equal((await distribute(r, await distributionInput(r, { mealsDistributed: 30 }))).status, 422);
+  assert.equal((await distribute(r, await distributionInput(r, { mealsDistributed: 29 }))).status, 201);
+  assert.equal((await prisma.impactRecord.findUniqueOrThrow({ where: { claimId: r.claim.id } })).mealsRescued, 29);
+});
+
+test("donation retries save one post per submission even under concurrent requests", async () => {
+  const { cookie } = await login();
+  const initial = await newDonation(cookie, { sampleImageId: "packed-meals" });
+  const post = body => request("/api/donations", { cookie, method: "POST", body });
+  const legacy = await post(initial.payload);
+  assert.equal(legacy.status, 200);
+  assert.equal((await legacy.json()).donation.id, initial.body.donation.id);
+  const input = { ...initial.payload, title: randomUUID(), submissionKey: randomUUID() };
+  const results = await Promise.all([post(input), post(input)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 201]);
+  const [a, b] = await Promise.all(results.map(r => r.json()));
+  assert.equal(a.donation.id, b.donation.id);
+  assert.equal(await prisma.donation.count({ where: { title: input.title } }), 1);
+  assert.equal(await prisma.notification.count({ where: { href: "/donor/donations/" + a.donation.id, title: "Donation saved" } }), 1);
+  assert.equal((await post({ ...input, title: "Changed meal" })).status, 409);
+  assert.equal((await post({ ...input, submissionKey: randomUUID() })).status, 201);
+});
+
+test("incomplete drafts cannot publish or count as donor activity", async () => {
+  const id = randomUUID(), email = id + "@example.test";
+  await seedUser({ id, role: "DONOR", email, password: fixturePassword, displayName: "Draft donor", phone: null, normalizedPhone: null });
+  const session = await request("/api/auth/login", { method: "POST", body: { email, password: fixturePassword } });
+  const cookie = session.headers.get("set-cookie").split(";")[0];
+  const draft = await newDonation(cookie, { status: "DRAFT", safetyDeclaration: { freshlyPrepared: true } });
+  const publish = id => request("/api/donations", { cookie, method: "PATCH", body: { id, action: "publish" } });
+  assert.equal((await publish(draft.body.donation.id)).status, 422);
+  const stats = await jsonResult("/api/impact", { cookie });
+  assert.equal(stats.totalDonations, 0);
+  assert.equal(stats.donorScore, 0);
+  const complete = await newDonation(cookie, { status: "DRAFT" });
+  assert.equal((await publish(complete.body.donation.id)).status, 200);
+  assert.equal((await jsonResult("/api/impact", { cookie })).totalDonations, 1);
+});
+
+test("distribution history keeps the original area and refuses removal of a used address", async () => {
+  const r = await deliveredRescue();
+  const site = await mapAddress(r.ngo, "Distribution " + randomUUID(), null);
+  await saveReceipt(r);
+  assert.equal((await distribute(r, await distributionInput(r, { addressId: site.id }))).status, 201);
+  const change = (action, input) => request("/api/profile", { cookie: r.ngo, method: "POST", body: { action, id: site.id, input } });
+  assert.equal((await change("updateAddress", { ...site, area: "Mirpur", addressLine: "New address" })).status, 200);
+  const stats = await jsonResult("/api/impact", { cookie: r.ngo });
+  assert.equal(stats.recentRecords.find(row => row.claimId === r.claim.id).area, site.area);
+  assert.equal((await change("removeAddress")).status, 409);
+});
+
+test("duty OFF expires missed pickups immediately but keeps food in transit locked", async () => {
+  const expire = r => prisma.donation.update({ where: { id: r.donation.id }, data: {
+    windowEnd: new Date(Date.now() - 2000), safePickupDeadline: new Date(Date.now() - 1000),
+  } });
+  const off = r => request("/api/volunteer/duty", { cookie: r.volunteer, method: "PATCH", body: { isOnDuty: false } });
+  const missed = await assignedRescue();
+  await expire(missed);
+  const result = await off(missed);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).duty.activeMissionId, null);
+  assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: missed.claim.id } })).status, "EXPIRED");
+  const carrying = await assignedRescue();
+  assert.equal((await handover(carrying, carrying.volunteer, "verify", "PICKUP", await issue(carrying, "PICKUP"))).status, 200);
+  await expire(carrying);
+  assert.equal((await off(carrying)).status, 409);
+});
+
+test("NGO all-time impact stays distinct from the last 30 days", async () => {
+  const r = await deliveredRescue();
+  await saveReceipt(r);
+  assert.equal((await distribute(r, await distributionInput(r))).status, 201);
+  await prisma.impactRecord.update({ where: { claimId: r.claim.id }, data: { recordedAt: new Date(Date.now() - 65 * 86_400_000) } });
+  const all = await jsonResult("/api/impact", { cookie: r.ngo });
+  const month = await jsonResult("/api/impact?period=MONTH", { cookie: r.ngo });
+  assert.equal(all.period, "ALL");
+  assert.equal(all.periodStart, null);
+  assert.equal(month.period, "MONTH");
+  assert.ok(all.recentRecords.some(row => row.claimId === r.claim.id));
+  assert.ok(!month.recentRecords.some(row => row.claimId === r.claim.id));
+});
+
+test("security endpoints upgrade legacy plaintext hashes, rotate passwords, and manage active sessions", async () => {
+  const email = "security-center@example.test";
+  const phone = "01799000123";
+  const reg = await request("/api/auth/register", {
+    method: "POST",
+    body: { ...registration, email, phone },
+  });
+  assert.equal(reg.status, 201);
+  const firstCookie = reg.headers.get("set-cookie").split(";")[0];
+
+  const secondLogin = await request("/api/auth/login", {
+    method: "POST",
+    body: { email, password: registration.password },
+  });
+  assert.equal(secondLogin.status, 200);
+  const secondCookie = secondLogin.headers.get("set-cookie").split(";")[0];
+
+  const list = await jsonResult("/api/auth/sessions", { cookie: secondCookie });
+  assert.equal(list.sessions.length, 2);
+  assert.equal(list.security.hasPassword, true);
+
+  assert.equal((await request("/api/auth/change-password", {
+    cookie: secondCookie,
+    method: "POST",
+    body: { currentPassword: "WrongPassword1", newPassword: "UpdatedPassword2" },
+  })).status, 401);
+
+  assert.equal((await request("/api/auth/change-password", {
+    cookie: secondCookie,
+    method: "POST",
+    body: { currentPassword: registration.password, newPassword: "UpdatedPassword2" },
+  })).status, 200);
+
+  // Changing password revokes all other sessions while keeping the current one alive.
+  const listAfter = await jsonResult("/api/auth/sessions", { cookie: secondCookie });
+  assert.equal(listAfter.sessions.length, 1);
+  assert.equal((await (await request("/api/auth/session", { cookie: firstCookie })).json()).session, null);
+  assert.equal((await request("/api/auth/login", {
+    method: "POST",
+    body: { email, password: "UpdatedPassword2" },
+  })).status, 200);
+
+  // Fresh legacy plaintext users automatically upgrade to scrypt on first login.
+  const legacyUser = await prisma.user.create({
+    data: {
+      email: "legacy-upgrade@example.test",
+      password: "LegacyPassword1",
+      displayName: "Legacy Upgrade User",
+      role: "DONOR",
+    },
+  });
+  assert.equal(legacyUser.password.startsWith("scrypt$"), false);
+  const legacyLogin = await request("/api/auth/login", {
+    method: "POST",
+    body: { email: "legacy-upgrade@example.test", password: "LegacyPassword1" },
+  });
+  assert.equal(legacyLogin.status, 200);
+  const donorAfter = await prisma.user.findUniqueOrThrow({ where: { id: legacyUser.id } });
+  assert.ok(donorAfter.password.startsWith("scrypt$"));
 });

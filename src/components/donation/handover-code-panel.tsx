@@ -246,9 +246,9 @@ export function HandoverCodePanel({
             )}
             {challenge && !challenge.canIssue && (
               <p>
-                {tx(
-                  "This handover is not ready. Check the rescue stage and collection deadline.",
-                )}
+                {challenge.opensAt
+                  ? tx("Pickup opens at {0}. You can create the code then.", new Date(challenge.opensAt).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { dateStyle: "medium", timeStyle: "short" }))
+                  : tx("This handover is not ready. Check the rescue stage and collection deadline.")}
               </p>
             )}
             {challenge?.issuedAt && !code && (

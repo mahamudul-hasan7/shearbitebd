@@ -82,7 +82,9 @@ export async function runCoordinationBrowserChecks({
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`/${role}/dashboard`, { waitUntil: "domcontentloaded" });
       const summary = page.getByTestId("rescue-stage-summary");
-      await summary.getByText("Rider assigned", { exact: true }).waitFor();
+      // The rider card includes a desktop-only prefix in its DOM. Check the mobile text as rendered.
+      await summary.getByText("Rider assigned").waitFor();
+      assert.equal((await summary.locator("strong").innerText()).trim(), "Rider assigned");
       assert.equal(await summary.getAttribute("data-phase"), "rider");
       assert.match(await summary.innerText(), /Step 3 of 6/);
       const action = page.getByRole("link", { name: {

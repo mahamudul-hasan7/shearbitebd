@@ -28,9 +28,9 @@ import type { PortalRole } from "@/types/navigation";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { usePathname } from "next/navigation";
 import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-store";
-import { ROUTES } from "@/lib/routes";
 import {
   missionNavigation,
+  currentMissionHref,
   selectedNavigationHref,
 } from "@/components/navigation/navigation-state";
 import { NavigationFeedback } from "@/components/navigation/navigation-feedback";
@@ -55,7 +55,7 @@ export function AppHeader({
 }) {
   const tx = useUiText();
   const pathname = usePathname();
-  const { activeMission } = useVolunteerStore();
+  const { dutyMissionId } = useVolunteerStore();
   const { session } = useMockAuth();
   const { language } = useLanguage();
   const isBn = language === "bn";
@@ -71,9 +71,7 @@ export function AppHeader({
   const drawerId = useId();
   const items = missionNavigation(
     getNavigation(role) as DesktopNavItem[],
-    role === "volunteer" && activeMission
-      ? ROUTES.volunteer.mission(activeMission.id)
-      : undefined,
+    role === "volunteer" ? currentMissionHref(dutyMissionId) : undefined,
   );
   const selected = selectedNavigationHref(
     items,
@@ -113,7 +111,9 @@ export function AppHeader({
     setQuery("");
   }
   const filtered = items.filter((item) =>
-    tx(item.label).toLowerCase().includes(query.trim().toLowerCase()),
+    [tx(item.label), item.label].some((label) =>
+      label.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
   );
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -183,7 +183,7 @@ export function AppHeader({
     <header
       className={`${theme.header} sticky top-0 z-50`}
     >
-      <div className="mx-auto flex h-16 min-w-0 items-center justify-between gap-1 px-2 min-[375px]:gap-2 min-[375px]:px-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-2 min-[375px]:gap-2 min-[375px]:px-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
           <button
             ref={menuButton}
@@ -235,7 +235,7 @@ export function AppHeader({
             {searchOpen && (
               <nav
                 aria-label={tx("Page search results")}
-                className="absolute left-0 top-12 z-50 grid max-h-80 w-72 gap-1 overflow-y-auto rounded-2xl border border-white/85 bg-white/92 p-2 shadow-2xl backdrop-blur-2xl backdrop-saturate-180"
+                className="absolute left-0 top-12 z-50 grid max-h-80 w-72 gap-1 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl"
               >
                 <p className="px-3 py-2 text-xs text-muted-600">
                   {isBn
@@ -320,7 +320,7 @@ export function AppHeader({
             <aside
               className={cn(
                 theme.mobileDrawerPanel,
-                "liquid-glass-card relative flex h-full w-[min(86vw,22rem)] flex-col rounded-r-3xl border-r border-white/85 p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
+                "relative flex h-full w-[min(86vw,22rem)] flex-col rounded-r-3xl border-r border-slate-200/90 bg-white p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
               )}
             >
               <div className="mb-4 flex shrink-0 items-center justify-between border-b border-white/60 pb-3">

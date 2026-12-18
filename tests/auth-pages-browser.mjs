@@ -198,6 +198,33 @@ export async function runAuthPageBrowserChecks({ base, prisma }) {
           .fill("Test distribution capacity.");
       }
       await form.locator('[name="address"]').fill("Test address in Dhaka");
+      if (role === "volunteer") {
+        assert.equal(await form.getByTestId("location-picker").count(), 0);
+      } else {
+        await form.getByRole("button").last().click();
+        assert.equal(await form.locator('input[name="terms"]').count(), 0);
+        await form.getByTestId("location-picker").getByRole("alert").waitFor();
+        assert.equal(submissions, 0);
+        await form.getByLabel(uiLabel("Latitude", language)).fill("23.7979");
+        await form.getByLabel(uiLabel("Longitude", language)).fill("90.4496");
+        await form
+          .getByRole("button", {
+            name: uiLabel("Apply coordinates", language),
+            exact: true,
+          })
+          .click();
+        assert.equal(
+          await form.getByTestId("location-picker").getByRole("alert").count(),
+          0,
+        );
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth > innerWidth,
+          ),
+          false,
+          `${width}-${language}-${role}-step2`,
+        );
+      }
       await form.getByRole("button").last().click();
       await form.locator('input[name="terms"]').waitFor();
       assert.equal(
@@ -278,10 +305,13 @@ export async function runAuthPageBrowserChecks({ base, prisma }) {
           donorProfile: true,
           ngoProfile: true,
           volunteerProfile: true,
+          addresses: { where: { isPrimary: true } },
         },
       });
       assert.ok(row);
       assert.equal(row.role, role.toUpperCase());
+      assert.equal(row.addresses[0]?.latitude ?? null, role === "volunteer" ? null : 23.7979);
+      assert.equal(row.addresses[0]?.longitude ?? null, role === "volunteer" ? null : 90.4496);
       if (role === "donor")
         assert.equal(row.donorProfile.donorType, "EVENT_ORGANIZER");
       assert.equal((row.donorProfile || row.ngoProfile || row.volunteerProfile).verificationStatus, "PENDING");

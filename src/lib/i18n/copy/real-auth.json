@@ -1,0 +1,93 @@
+[
+  ["Or continue with", "অথবা Google দিয়ে চালিয়ে যান"],
+  ["Continue with Google", "Google দিয়ে এগিয়ে যান"],
+  ["Sign in with Google", "Google দিয়ে লগইন করুন"],
+  ["Register with Google", "Google দিয়ে রেজিস্ট্রেশন করুন"],
+  ["Google Sign-In is not configured yet", "Google লগইন এখনো কনফিগার করা হয়নি"],
+  [
+    "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local with redirect URI /api/auth/google/callback to enable Google Sign-In.",
+    "Google লগইন চালু করতে .env.local-এ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ও /api/auth/google/callback রিডাইরেক্ট URI যোগ করুন।"
+  ],
+  [
+    "Google sign-in was cancelled. You can try again or use your email and password.",
+    "Google লগইন বাতিল করা হয়েছে। আবার চেষ্টা করুন অথবা ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।"
+  ],
+  [
+    "Google sign-in session expired or could not be verified. Please try again.",
+    "Google লগইন সেশনটির মেয়াদ শেষ হয়েছে বা যাচাই করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+  ],
+  [
+    "Could not complete Google sign-in. Please verify configuration or try email login.",
+    "Google লগইন সম্পন্ন করা যায়নি। সেটিংস যাচাই করুন অথবা ইমেইল দিয়ে লগইন করুন।"
+  ],
+  [
+    "An unverified account with this Gmail already exists. Verify your email or sign in with your password.",
+    "এই Gmail দিয়ে একটি অযাচাইকৃত অ্যাকাউন্ট আগেই খোলা রয়েছে। নিরাপত্তার জন্য আগে পাসওয়ার্ড দিয়ে লগইন করে ইমেইল যাচাই করুন।"
+  ],
+  [
+    "This account is disabled or deleted and cannot sign in with Google.",
+    "এই অ্যাকাউন্টটি বন্ধ বা মুছে ফেলা হয়েছে এবং Google দিয়ে লগইন করা যাবে না।"
+  ],
+  ["Gmail verified via Google", "Google দিয়ে Gmail যাচাইকৃত"],
+  ["Use another Google account", "অন্য Google অ্যাকাউন্ট ব্যবহার করুন"],
+  [
+    "Your verified Gmail identity is linked. Complete your role, mobile number, and location to finish.",
+    "আপনার যাচাইকৃত Gmail সংযুক্ত হয়েছে। অ্যাকাউন্ট সম্পন্ন করতে ভূমিকা, মোবাইল ও ম্যাপ অবস্থান দিন।"
+  ],
+  ["Email verification (6-digit OTP)", "ইমেইল যাচাই (৬ সংখ্যার OTP)"],
+  [
+    "Send a 6-digit verification code to confirm real ownership of your Gmail or email address.",
+    "আপনার আসল Gmail বা ইমেইলের মালিকানা নিশ্চিত করতে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠান।"
+  ],
+  ["Send verification code", "যাচাই কোড পাঠান"],
+  ["Sending code...", "কোড পাঠানো হচ্ছে..."],
+  ["Resend code", "আবার কোড পাঠান"],
+  ["Wait {0}s to resend", "আবার পাঠাতে {0} সেকেন্ড অপেক্ষা করুন"],
+  ["6-digit verification code", "৬ ডিজিটের যাচাই কোড"],
+  ["Verify code", "কোড যাচাই করুন"],
+  ["Verifying...", "যাচাই হচ্ছে..."],
+  ["Email verified", "ইমেইল যাচাইকৃত"],
+  ["Verify the 6-digit code sent to your email before creating the account.", "অ্যাকাউন্ট খোলার আগে আপনার ইমেইলে পাঠানো ৬ ডিজিটের কোড যাচাই করুন।"],
+  ["Verification code sent to your inbox.", "আপনার ইমেইল ইনবক্সে যাচাই কোড পাঠানো হয়েছে।"],
+  ["Email OTP verified successfully.", "ইমেইল OTP সফলভাবে যাচাই হয়েছে।"],
+  [
+    "Email OTP delivery requires Gmail SMTP or Resend keys in .env.local. Password will still be encrypted securely with scrypt.",
+    "লাইভ ইনবক্সে OTP কোড পাঠাতে .env.local-এ Gmail SMTP বা Resend কনফিগার করুন। আপনার পাসওয়ার্ড নিরাপদ scrypt হ্যাশে সংরক্ষিত হবে।"
+  ],
+  ["Email verified via Google Sign-In", "Google সাইন-ইন দিয়ে ইমেইল স্বয়ংক্রিয়ভাবে যাচাই হয়েছে"],
+  ["Reset password with Email OTP", "ইমেইল OTP দিয়ে পাসওয়ার্ড রিসেট"],
+  ["Ask administrator for help", "অ্যাডমিনের সহায়তা চান"],
+  ["Send reset code", "রিসেট কোড পাঠান"],
+  ["Enter 6-digit OTP code", "৬ ডিজিটের OTP কোড লিখুন"],
+  ["New password", "নতুন পাসওয়ার্ড"],
+  ["Confirm new password", "নতুন পাসওয়ার্ড আবার লিখুন"],
+  ["Update password", "পাসওয়ার্ড আপডেট করুন"],
+  ["Updating password...", "পাসওয়ার্ড আপডেট হচ্ছে..."],
+  ["Password updated successfully", "পাসওয়ার্ড সফলভাবে আপডেট হয়েছে"],
+  ["Your password has been updated and older sessions were signed out. Sign in with your new password.", "আপনার পাসওয়ার্ড পরিবর্তন করা হয়েছে এবং আগের সব সেশন লগআউট করা হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।"],
+  ["Sign in now", "এখনই লগইন করুন"],
+  ["Account security & active sessions", "অ্যাকাউন্ট নিরাপত্তা ও সক্রিয় সেশন"],
+  ["Manage email verification, Google Sign-In linking, password hashing, and logged-in devices.", "ইমেইল যাচাই, Google সাইন-ইন, পাসওয়ার্ড নিরাপত্তা ও সক্রিয় ডিভাইস নিয়ন্ত্রণ করুন।"],
+  ["Unverified email", "অযাচাইকৃত ইমেইল"],
+  ["Verify email now", "এখনই ইমেইল যাচাই করুন"],
+  ["Google Sign-In linked", "Google সাইন-ইন সংযুক্ত"],
+  ["Google Sign-In links automatically when signing in with a verified Gmail address.", "যাচাইকৃত Gmail দিয়ে Google সাইন-ইন করলে অ্যাকাউন্টটি স্বয়ংক্রিয়ভাবে যুক্ত হয়।"],
+  ["Password protected (scrypt)", "পাসওয়ার্ড সুরক্ষিত (scrypt হ্যাশ)"],
+  ["Google-only sign-in (no password set)", "শুধু Google লগইন (পাসওয়ার্ড সেট নেই)"],
+  ["Change or set backup password", "পাসওয়ার্ড পরিবর্তন বা সেট করুন"],
+  ["Current password", "বর্তমান পাসওয়ার্ড"],
+  ["Set backup password", "ব্যাকআপ পাসওয়ার্ড সেট করুন"],
+  ["Change password", "পাসওয়ার্ড পরিবর্তন করুন"],
+  ["Password updated and other devices logged out.", "পাসওয়ার্ড আপডেট হয়েছে এবং অন্য ডিভাইস থেকে লগআউট করা হয়েছে।"],
+  ["Active sessions & devices", "সক্রিয় সেশন ও ডিভাইসসমূহ"],
+  ["Current device", "বর্তমান ডিভাইস"],
+  ["Log out other devices", "অন্য সব ডিভাইস লগআউট করুন"],
+  ["Log out this session", "সেশনটি বন্ধ করুন"],
+  ["All other active sessions have been signed out.", "অন্য সব সক্রিয় ডিভাইস থেকে লগআউট করা হয়েছে।"],
+  ["Selected session has been signed out.", "নির্বাচিত ডিভাইসের সেশন বন্ধ করা হয়েছে।"],
+  ["Loading security status...", "নিরাপত্তার তথ্য লোড হচ্ছে..."],
+  ["এই অ্যাকাউন্টটি Google দিয়ে খোলা হয়েছে। 'Continue with Google' বাটনে ক্লিক করে লগইন করুন।", "This account uses Google Sign-In. Click 'Continue with Google' to sign in."],
+  ["Completing Google sign-in in the popup window...", "পপআপ উইন্ডোতে Google যাচাই সম্পন্ন হচ্ছে..."],
+  ["Bring popup forward", "পপআপ সামনে আনুন"],
+  ["Continue in this tab instead", "এই ট্যাবেই চালিয়ে যান"]
+]

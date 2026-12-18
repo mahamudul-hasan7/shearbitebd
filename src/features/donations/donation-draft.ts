@@ -18,11 +18,13 @@ function localDateTime(date: Date) {
 export function createInitialDonationDraft(now = new Date()): DonationDraft {
   const preparation = new Date(now);
   preparation.setMinutes(Math.floor(preparation.getMinutes() / 5) * 5, 0, 0);
-  const pickupStart = new Date(preparation.getTime() + 45 * 60_000);
+  const pickupStart = new Date(now);
   const pickupEnd = new Date(preparation.getTime() + 150 * 60_000);
   const deadline = new Date(preparation.getTime() + 180 * 60_000);
 
   return {
+    submissionKey: "",
+    submittedAt: "",
     sampleImageId: "",
     preferredNgoProfileId: "",
     title: "",

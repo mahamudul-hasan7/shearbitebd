@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { receivedMealCapacity } from "../src/lib/meal-capacity";
 import { localDistributionTime, validateDistributionForm } from "../src/features/distribution/distribution-validation";
 
 const now = Date.parse("2026-11-14T06:00:01.500Z");
@@ -28,4 +29,12 @@ test("counts, received meal capacity, location and consent are validated", () =>
   assert.ok(validateDistributionForm({ ...valid(), adults: "-1" }, context).breakdown);
   assert.ok(validateDistributionForm({ ...valid(), consent: false }, context).beneficiaryConsentConfirmed);
   assert.ok(validateDistributionForm({ ...valid(), addressId: "" }, context).addressId);
+});
+
+test("meal capacity uses the exact received share for whole and decimal quantities", () => {
+  for (let n = 0; n <= 100; n++) assert.equal(receivedMealCapacity(100, n, 100), n);
+  assert.equal(receivedMealCapacity(100, 0.29, 1), 29);
+  assert.equal(receivedMealCapacity(100, 0.28999, 1), 28);
+  assert.equal(receivedMealCapacity(7, 8.1, 2.7), 7);
+  assert.equal(receivedMealCapacity(100, 2.9e-7, 1e-6), 29);
 });

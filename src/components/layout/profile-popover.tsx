@@ -184,7 +184,7 @@ export function ProfilePopover({
           className={cn(
             theme.profilePopoverPanel,
             closing && theme.profilePopoverClosing,
-            "fixed inset-x-3 top-16 z-50 grid max-h-[calc(100dvh-5rem)] gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-white/85 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl backdrop-saturate-180 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80",
+            "fixed right-3 top-[4.25rem] z-50 grid max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-1.5rem))] gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_20px_48px_-14px_rgba(15,23,42,0.28)] sm:absolute sm:right-0 sm:top-12 sm:w-76 sm:p-4",
           )}
         >
           <div className={theme.profilePopoverItem} style={nextItemStyle()}>
@@ -208,7 +208,7 @@ export function ProfilePopover({
             <p
               className={cn(
                 theme.profilePopoverItem,
-                "liquid-glass-tile rounded-xl p-3 text-xs",
+                "rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2.5 text-xs text-slate-700",
               )}
               style={nextItemStyle()}
             >
@@ -230,7 +230,7 @@ export function ProfilePopover({
             onClick={closeImmediate}
             className={cn(
               theme.profilePopoverItem,
-              "liquid-glass-tile rounded-xl p-3 text-sm font-semibold transition-transform duration-150 hover:bg-white/95 active:scale-[0.98]",
+              "rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2.5 text-sm font-semibold text-ink-900 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98]",
             )}
             style={nextItemStyle()}
           >
@@ -242,7 +242,7 @@ export function ProfilePopover({
               onClick={closeImmediate}
               className={cn(
                 theme.profilePopoverItem,
-                "liquid-glass-tile rounded-xl p-3 text-sm font-semibold transition-transform duration-150 hover:bg-white/95 active:scale-[0.98]",
+                "rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2.5 text-sm font-semibold text-ink-900 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98]",
               )}
               style={nextItemStyle()}
             >

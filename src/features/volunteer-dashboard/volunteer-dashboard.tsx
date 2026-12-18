@@ -1,4 +1,6 @@
 "use client";
+import { addressText } from "@/lib/locations";
+import Link from "next/link";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { useClock } from "@/lib/hooks/use-clock";
 import { LiveIcon } from "@/components/motion/live-icon";
@@ -11,15 +13,12 @@ import {
   AlertTriangle,
   Bike,
   CheckCircle2,
-  Clock,
-  MapPin,
   Navigation,
   PackageOpen,
   QrCode,
   ShieldCheck,
 } from "lucide-react";
 import { RiderMissionFocus } from "./rider-mission-focus";
-import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RiderDashboardOverview } from "./rider-dashboard-overview";
 import { DashboardFeedback } from "@/components/dashboard/dashboard-ui";
@@ -33,7 +32,9 @@ import { SosModal } from "@/features/volunteer-dashboard/sos-modal";
 import { CommunityAchievements } from "@/features/achievements/community-achievements";
 import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-store";
 import { useMockAuth } from "@/features/auth/mock-auth";
-import type { AvailableDispatch } from "@/features/volunteer-dashboard/volunteer-types";
+import { RiderDispatchCard } from "./rider-dispatch-card";
+import { ReleaseMissionButton } from "./release-mission-button";
+import { VolunteerDutySwitch } from "./volunteer-duty-switch";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,6 @@ export function VolunteerDashboard() {
   } = useVolunteerStore();
   const acceptanceLock=useRef(false);
   const [progressStale, setProgressStale] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [releasingMission, setReleasingMission] = useState(false);
 
   useEffect(() => {
@@ -113,20 +113,12 @@ export function VolunteerDashboard() {
       new Date(activeMission.safeDeadline).getTime() <= now,
   );
 
-  async function refreshDashboard() {
-    if (refreshing) return;
-    setRefreshing(true);
-    try { await fetchDispatches(); setProgressStale(false); }
-    catch { setProgressStale(true); }
-    finally { setRefreshing(false); }
-  }
-
   async function handleReleaseMission() {
     if (!activeMission || releasingMission || progressStale) return;
     setReleasingMission(true);
     setPinNotice(null);
     try {
-      await releaseMission();
+      await releaseMission(activeMission.id);
       setAcceptedNotice("মিশনটি সফলভাবে ডিসপ্যাচে ফিরিয়ে দেওয়া হয়েছে।");
       setTimeout(() => setAcceptedNotice(null), 4000);
     } catch (error) {
@@ -172,8 +164,8 @@ export function VolunteerDashboard() {
       profileDescription={`${profile.squadRank} · ${profile.universityAffiliation}`}
       avatarInitials={volunteerInitials}
       compactHeader={hasCurrentMission}
-      headerClassName={mobile.header}
-      actions={<RiderRefreshButton onClick={() => void refreshDashboard()} disabled={refreshing} />}
+      headerClassName={cn(mobile.header, mobile.dutyHeader)}
+      actions={<VolunteerDutySwitch placement="header" />}
     >
       <div className={cn(ui.stack, mobile.dashboard)}>
         {/* SOS Delay Banner if Active */}
@@ -216,8 +208,8 @@ export function VolunteerDashboard() {
         {progressStale && <DashboardFeedback stale message={tx("Saved mission details may be out of date. Refresh before taking action.")} onRetry={()=>void fetchDispatches().then(()=>setProgressStale(false)).catch(()=>setProgressStale(true))}/>}
 
         {/* Command View Switcher */}
-        <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto">
+        <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+          <div className={cn(mobile.commandTabs, "liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto lg:flex-wrap lg:overflow-visible")}>
             <button
               type="button"
               onClick={() => setActiveTab("all")}
@@ -229,11 +221,17 @@ export function VolunteerDashboard() {
               )}
             >
               {tx("কমান্ড সেন্টার (সব)")}</button>
+            {activeMission && (
+              <Link href={ROUTES.volunteer.mission(activeMission.id)}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3.5 text-xs font-bold text-ink-700 hover:bg-white/60 lg:hidden">
+                {tx(isDisputedHold ? "Under review" : "Mission progress")}
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab("active")}
               className={cn(
-                "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
+                "hidden lg:block shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
                 activeTab === "active"
                   ? "bg-[var(--role-accent)] text-white shadow-sm font-semibold"
                   : "text-ink-700 hover:text-ink-900 hover:bg-white/60"
@@ -279,7 +277,7 @@ export function VolunteerDashboard() {
               {tx("Rescue achievements")}</button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lg:hidden xl:flex">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--role-ink)]">
               <span className="size-2 rounded-full bg-[var(--role-accent)]" />
               {tx("আপনার account-এর rescue কার্যক্রম")}</span>
@@ -306,14 +304,8 @@ export function VolunteerDashboard() {
                       {tx("সম্পন্ন কার্ড লুকান")}
                     </button>
                   ) : activeMission.claimStatus === "ASSIGNED" ? (
-                    <button
-                      type="button"
-                      disabled={releasingMission || progressStale}
-                      onClick={() => void handleReleaseMission()}
-                      className="rounded-xl border border-rose-300 bg-rose-50/85 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 transition-colors cursor-pointer"
-                    >
-                      {releasingMission ? tx("ছাড়া হচ্ছে…") : tx("দায়িত্ব ছেড়ে দিন")}
-                    </button>
+                    <ReleaseMissionButton key={activeMission.id} title={activeMission.foodTitle}
+                      disabled={releasingMission || progressStale} onConfirm={handleReleaseMission} />
                   ) : null}
                   <ButtonLink
                     href={ROUTES.volunteer.mission(activeMission.id)}
@@ -369,7 +361,7 @@ export function VolunteerDashboard() {
                               <p className="text-sm font-bold text-ink-900 sm:text-base">
                                 {activeMission.donorName}
                               </p>
-                              <p className="text-xs text-muted-600">{activeMission.donorAddress}</p>
+                              <p className="text-xs text-muted-600">{addressText(activeMission.donorAddress, activeMission.donorArea)}</p>
                             </div>
 
                             <div>
@@ -382,7 +374,7 @@ export function VolunteerDashboard() {
                               <p className="text-sm font-bold text-ink-900 sm:text-base">
                                 {activeMission.ngoName}
                               </p>
-                              <p className="text-xs text-muted-600">{activeMission.ngoAddress}</p>
+                              <p className="text-xs text-muted-600">{addressText(activeMission.ngoAddress, activeMission.ngoArea)}</p>
                             </div>
                           </div>
                         </div>
@@ -511,56 +503,14 @@ export function VolunteerDashboard() {
                 {tx("সব ডিসপ্যাচ পেজ খুলুন →")}</ButtonLink>
             </div>
 
+            {dutyReady && !progressStale && !dispatches.length && (
+              <p className="py-3 text-center text-sm text-muted-600">{tx("এখন কোনো available dispatch নেই। NGO claim করলে এখানে দেখা যাবে।")}</p>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {dispatches.map((dispatch: AvailableDispatch) => (
-                <Card
-                  key={dispatch.id}
-                  className="flex flex-col justify-between p-5 shadow-sm transition-all"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-50/75 px-2.5 py-0.5 text-xs font-black text-rose-700 border border-rose-200/80 backdrop-blur-xs">
-                        <Clock className="size-3 shrink-0" />
-                        <span>{tx("বাকি")} {dispatch.expiresInMins} {tx("মিনিট")}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-600">
-                        <MapPin className="size-3.5 shrink-0" />
-                        <span>{dispatch.distanceKm > 0 ? tx("{0} কিমি সরাসরি দূরত্ব", dispatch.distanceKm) : tx("দূরত্ব মাপা হয়নি")}</span>
-                      </span>
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-[var(--role-ink)]">
-                        {dispatch.donorName}
-                      </p>
-                      <h3 className="mt-1 text-base font-black text-ink-900">{dispatch.foodType}</h3>
-                      <p className="mt-0.5 text-xs text-muted-600">{localizeQuantityText(dispatch.quantity)}</p>
-                    </div>
-
-                    <div className="liquid-glass-tile rounded-xl p-3 text-xs leading-relaxed space-y-1">
-                      <p>
-                        <strong className="text-ink-800">{tx("পিকআপ:")}</strong> {dispatch.donorArea}
-                      </p>
-                      <p>
-                        <strong className="text-ink-800">{tx("গন্তব্য:")}</strong> {dispatch.ngoName} (
-                        {dispatch.ngoArea})
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-white/55 flex items-center justify-between gap-2">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      leftIcon={<LiveIcon icon={Navigation} motion="interaction" className="size-4" />}
-                      onClick={() => handleAcceptDispatch(dispatch.id)}
-                      disabled={progressStale || !dutyReady || dutyStatus !== "online" || dutySaving || !canGoOnDuty || Boolean(acceptingDispatchId) || Boolean(activeMission && activeMission.currentStage !== "completed")}
-                      className="w-full justify-center font-semibold"
-                    >
-                      {acceptingDispatchId === dispatch.id ? tx("Assigning…") : tx("মিশন গ্রহণ করুন (Accept Mission)")}</Button>
-                  </div>
-                </Card>
+              {dispatches.map((dispatch) => (
+                <RiderDispatchCard key={dispatch.id} dispatch={dispatch} onAccept={handleAcceptDispatch}
+                  accepting={acceptingDispatchId === dispatch.id}
+                  disabled={progressStale || !dutyReady || dutyStatus !== "online" || dutySaving || !canGoOnDuty || Boolean(acceptingDispatchId) || hasCurrentMission} />
               ))}
             </div>
           </section>

@@ -10,5 +10,8 @@
   ["Write a message", "মেসেজ লিখুন"],
   ["Send message", "মেসেজ পাঠান"],
   ["Chat could not update. Reconnecting…", "মেসেজ আপডেট হয়নি। আবার সংযোগ করা হচ্ছে…"],
-  ["Message could not be sent. Try sending again.", "মেসেজ পাঠানো যায়নি। আবার পাঠান।"]
+  ["Message could not be sent. Try sending again.", "মেসেজ পাঠানো যায়নি। আবার পাঠান।"],
+  ["Chat closed", "চ্যাট বন্ধ"],
+  ["Mission chat is closed. Previous messages stay read-only.", "মিশন শেষ বা বাতিল হওয়ায় চ্যাট এখন বন্ধ। আগের মেসেজগুলো শুধু পড়া যাবে।"],
+  ["No messages were recorded during this mission.", "এই মিশনে কোনো মেসেজ আদান-প্রদান হয়নি।"]
 ]

@@ -354,7 +354,7 @@ export async function deletion(h) {
       phone: "019" + String(Math.floor(10000000 + Math.random() * 90000000)),
       role: "DONOR",
       termsAccepted: true,
-      details: { address: "Badda, Dhaka" },
+      details: { address: "Badda, Dhaka", coordinates: { latitude: 23.7806, longitude: 90.4074 } },
     },
   });
   assert.equal(

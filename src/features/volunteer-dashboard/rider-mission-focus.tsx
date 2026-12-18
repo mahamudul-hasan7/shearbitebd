@@ -36,7 +36,7 @@ export function RiderMissionFocus({ mission, stale, expired, onDismiss }: { miss
   return <Card id="active-mission" data-testid="rider-mission-focus" className={styles.focus}>
     <h2 title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
     <p className={styles.route}>{mission.donorName} → {mission.ngoName}</p>
-    <RescueStageSummary input={{
+    <RescueStageSummary label={tx("Overall food journey")} input={{
       status, routeStage: mission.currentStage, assignedAt: mission.assignedAt,
       pickedUpAt: mission.pickedUpAt, deliveredAt: mission.deliveredAt,
     }} />

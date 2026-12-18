@@ -1,6 +1,6 @@
 .switcher {
-  /* Leave a gap above the mobile navigation and the device safe area. */
-  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 82px);
+  /* Float 10px above the 76px dock on phones. */
+  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 86px);
   position: fixed;
   z-index: 40;
   right: max(12px, env(safe-area-inset-right));
@@ -75,10 +75,10 @@
   }
 }
 
-/* The mobile dock stops growing at 520px. Use the space beside it on wider screens. */
+/* The capped 520px dock leaves a separate corner on wide screens. */
 @media (min-width: 660px) and (max-width: 1023.98px) {
   .switcher {
-    --offset: calc(max(14px, env(safe-area-inset-bottom)) + 14px);
+    --offset: calc(max(14px, env(safe-area-inset-bottom)) + 16px);
   }
 }
 

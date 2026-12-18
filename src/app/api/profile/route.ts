@@ -88,6 +88,8 @@ export async function POST(request: Request) {
           await tx.address.updateMany({ where: { ownerId: user.id }, data: { isPrimary: false } });
           await tx.address.update({ where: { id }, data: { isPrimary: true } });
         } else if (body.action === "removeAddress") {
+          await tx.$queryRaw`SELECT id FROM addresses WHERE id = ${id} FOR UPDATE`;
+          if (await tx.distributionRecord.count({ where: { addressId: id } })) throw new ApiError(409, "This address is part of the distribution history and cannot be removed.");
           if (await tx.donation.count({ where: { pickupAddressId: id } })) throw new ApiError(409, "This address is used by a donation and cannot be removed.");
           if (await tx.foodRequest.count({ where: { deliveryAddressId: id } })) throw new ApiError(409, "This address is used by a food request and cannot be removed.");
           if (await tx.address.count({ where: { ownerId: user.id } }) <= 1) throw new ApiError(409, "Keep at least one address on your profile.");

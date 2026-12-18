@@ -1,4 +1,6 @@
 import {
+  ChartNoAxesCombined,
+  ListChecks,
   CircleAlert,
   Users,
   Bell,
@@ -49,7 +51,9 @@ export const ngoDesktopNavigation: DesktopNavItem[] = [
   { label: "উদ্বৃত্ত খাদ্য অনুসন্ধান", href: ROUTES.ngo.discover, icon: Search, category: "operations", badge: "কাছাকাছি" },
   { label: "রেসকিউ ম্যাপ", href: ROUTES.ngo.discoverMap, icon: Compass, category: "operations" },
   { label: "ক্লেইমকৃত উদ্ধারসমূহ", href: ROUTES.ngo.claims, icon: ClipboardList, category: "operations", badge: "সক্রিয়" },
-  { label: "খাদ্য চাহিদা দাখিল", href: ROUTES.ngo.newRequest, icon: Plus, category: "operations", isPrimary: true },
+  { label: "My food requests", href: ROUTES.ngo.requests, icon: ListChecks, category: "operations" },
+  { label: "New food request", href: ROUTES.ngo.newRequest, icon: Plus, category: "operations", isPrimary: true },
+  { label: "Impact analytics", href: ROUTES.ngo.impact, icon: ChartNoAxesCombined, category: "operations" },
   { label: "নোটিফিকেশন", href: ROUTES.ngo.notifications, icon: Bell, category: "system" },
   { label: "ডেলিভারি ঠিকানা ও ম্যাপ pin", href: ROUTES.ngo.addresses, icon: MapPin, category: "operations" },
   { label: "এনজিও ভেরিফিকেশন ও প্রোফাইল", href: ROUTES.ngo.profile, icon: ShieldCheck, category: "system" },
@@ -68,7 +72,7 @@ export const volunteerDesktopNavigation: DesktopNavItem[] = [
 
 // Fallback for legacy mobile nav if referenced anywhere
 export const donorNavigation = donorDesktopNavigation.slice(0, 5);
-export const ngoNavigation = ngoDesktopNavigation.slice(0, 5);
+export const ngoNavigation = ngoDesktopNavigation.filter(item => item.href !== ROUTES.ngo.requests).slice(0, 5);
 export const volunteerNavigation = volunteerDesktopNavigation.slice(0, 5);
 
 export const roleMeta: Record<PortalRole, { label: string; description: string }> = {

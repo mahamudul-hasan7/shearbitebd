@@ -31,6 +31,7 @@ import { LiveIcon } from "@/components/motion/live-icon";
 import styles from "./mobile-bottom-nav.module.css";
 import { NAVIGATION_MOTION } from "./navigation-motion";
 import { NavigationFeedback } from "./navigation-feedback";
+import { currentMissionHref } from "./navigation-state";
 
 // Visual tab positions only; no account information is retained here.
 const lastSelection = new Map<PortalRole, number>();
@@ -48,7 +49,19 @@ interface MobileTabItem {
   isNotification?: boolean;
 }
 
-function getMobileTabs(role: PortalRole): MobileTabItem[] {
+// Short alternatives keep the five links readable beside Quick Switch.
+const compactLabels: Record<string, { bn: string; en: string }> = {
+  "হোম": { bn: "মূল পাতা", en: "Home" },
+  "কমান্ড": { bn: "মূল পাতা", en: "Home" },
+  "অনুদান": { bn: "অনুদান", en: "Posts" },
+  "খাদ্য খুঁজুন": { bn: "খুঁজুন", en: "Find" },
+  "ক্লেইম": { bn: "ক্লেইম", en: "Claims" },
+  "ডিসপ্যাচ": { bn: "ডিসপ্যাচ", en: "Jobs" },
+  "মিশন": { bn: "মিশন", en: "Mission" },
+  "আইডি কার্ড": { bn: "আইডি", en: "ID card" },
+};
+
+function getMobileTabs(role: PortalRole, missionHref: string): MobileTabItem[] {
   switch (role) {
     case "donor":
       return [
@@ -101,7 +114,7 @@ function getMobileTabs(role: PortalRole): MobileTabItem[] {
         },
         {
           label: "মিশন",
-          href: ROUTES.volunteer.dashboard + "#active-mission",
+          href: missionHref,
           icon: Bike,
           isPrimary: true,
         },
@@ -125,18 +138,12 @@ export function MobileBottomNavigation({
 }) {
   const tx = useUiText();
   const { language } = useLanguage();
-  const { activeMission } = useVolunteerStore();
+  const { dutyMissionId } = useVolunteerStore();
   const feed = useNotificationFeed();
   const unreadNotifications = feed.notifications.filter(
     (item) => !item.read,
   ).length;
-  const items = getMobileTabs(role).map((item) =>
-    role === "volunteer" &&
-    item.href.endsWith("#active-mission") &&
-    activeMission
-      ? { ...item, href: ROUTES.volunteer.mission(activeMission.id) }
-      : item,
-  );
+  const items = getMobileTabs(role, currentMissionHref(dutyMissionId));
   const isTabActive = (href: string) =>
     href === activeHref ||
     (!dashboardHrefs.has(href) && activeHref.startsWith(href));
@@ -208,35 +215,29 @@ export function MobileBottomNavigation({
         {items.map((item) => {
           const Icon = item.icon;
           const isActive = isTabActive(item.href);
+          const label = compactLabels[item.label]?.[language] ?? tx(item.label);
 
-          // 1. Center Floating Action Button (FAB)
           if (item.isPrimary) {
             return (
-              <div key={item.label} className={styles.primaryItem}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={styles.primaryAction}
-                  aria-label={tx(item.label)}
-                  data-testid={
-                    role === "donor" ? "donor-mobile-post-action" : undefined
-                  }
-                >
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={styles.primaryItem}
+                data-testid={
+                  role === "donor" ? "donor-mobile-post-action" : undefined
+                }
+                data-primary-action
+              >
+                <span className={styles.primaryAction}>
                   <LiveIcon icon={Icon} className={styles.primaryIcon} />
                   <NavigationFeedback />
-                </Link>
-                <span className={styles.primaryLabel}>
-                  {item.label === "মিশন"
-                    ? language === "bn"
-                      ? "মিশন"
-                      : "Mission"
-                    : tx(item.label)}
                 </span>
-              </div>
+                <span className={styles.primaryLabel}>{label}</span>
+              </Link>
             );
           }
 
-          // 2. Standard Mobile Bottom App Tab
           return (
             <Link
               key={item.label}
@@ -259,13 +260,7 @@ export function MobileBottomNavigation({
                   </span>
                 )}
               </div>
-              <span className={styles.label}>
-                {item.label === "ডিসপ্যাচ"
-                  ? language === "bn"
-                    ? "ডিসপ্যাচ"
-                    : "Dispatches"
-                  : tx(item.label)}
-              </span>
+              <span className={styles.label}>{label}</span>
               <NavigationFeedback />
             </Link>
           );

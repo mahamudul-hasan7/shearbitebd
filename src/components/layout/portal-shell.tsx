@@ -2,7 +2,7 @@
 
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
-import { PortalFrameContext } from "./portal-frame";
+import { focusedPortalPath, PortalFrameContext } from "./portal-frame";
 import { usePageEntrance } from "@/components/navigation/navigation-motion";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -34,7 +34,7 @@ export function PortalShell({
   avatarInitials,
   notificationHref,
   unreadNotifications,
-  compactHeader = false,
+  compactHeader = true,
   titleClassName,
   children,
 }: {
@@ -86,8 +86,7 @@ export function PortalShell({
   ]);
   const shouldHideMobileNav =
     hideMobileNav ||
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    pathname.includes("/missions/") ||
+    focusedPortalPath(pathname) ||
     activeHref.endsWith("/new") ||
     activeHref.includes("/tracking") ||
     activeHref.includes("/confirm-delivery") ||
@@ -120,7 +119,7 @@ export function PortalShell({
         <div
           className={cn(
             compactHeader
-              ? "mb-5 flex flex-col gap-3 sm:mb-8"
+              ? "mb-4 flex flex-col gap-2.5 sm:mb-8 sm:gap-4"
               : "mb-8 flex flex-col gap-4",
             "sm:flex-row sm:items-center sm:justify-between",
             headerClassName,
@@ -144,7 +143,9 @@ export function PortalShell({
             </div>
             <h1
               className={cn(
-                "mt-2 text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
+                compactHeader
+                  ? "mt-0 text-xl font-black tracking-tight text-ink-900 sm:mt-2 sm:text-3xl lg:text-4xl"
+                  : "mt-2 text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
                 titleClassName,
               )}
             >

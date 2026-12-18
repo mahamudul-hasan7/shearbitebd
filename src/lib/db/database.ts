@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dataFile, writeJsonFile } from "@/lib/db/json-file";
 import { UserRole } from "@/lib/constants/roles";
+import type { Coordinates } from "@/types/domain";
 
 export interface DBUser {
   id: string;
@@ -19,6 +20,7 @@ export interface DBUser {
     capacityMealsPerDay?: number;
     transportMethod?: string;
     address?: string;
+    coordinates?: Coordinates | null;
     bfsaCertNumber?: string;
     studentId?: string;
     city?: string;

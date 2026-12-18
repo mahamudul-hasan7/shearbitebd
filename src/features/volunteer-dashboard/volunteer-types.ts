@@ -27,6 +27,7 @@ export interface AvailableDispatch {
   quantity: string;
   servings: number;
   expiresInMins: number;
+  safeDeadline?: string;
   urgency: "critical" | "high" | "normal";
   distanceKm: number;
   storageCondition: string;

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
@@ -92,58 +93,66 @@ export async function expireOpenDonations() {
       },
     },
     select: { id: true, donationId: true },
+    orderBy: { donationId: "asc" },
     take: 50,
   });
   if (!staleClaims.length) return;
 
-  await prisma.$transaction(async (tx) => {
-    const requestIds = new Set<string>();
-    for (const item of staleClaims) {
-      await tx.$queryRaw`SELECT id FROM donations WHERE id = ${item.donationId} FOR UPDATE`;
-      const claim = await tx.claim.findUnique({
-        where: { id: item.id },
-        include: { donation: { include: { donor: true } }, ngo: true, volunteer: true },
-      });
-      if (
-        !claim ||
-        !["RESERVED", "ASSIGNED"].includes(claim.status) ||
-        !["RESERVED", "ASSIGNED"].includes(claim.donation.status) ||
-        (claim.donation.safePickupDeadline.getTime() > now.getTime() &&
-          claim.donation.windowEnd.getTime() > now.getTime())
-      ) {
-        continue;
-      }
-      await tx.claim.update({ where: { id: claim.id }, data: { status: "EXPIRED" } });
-      await tx.donation.update({ where: { id: claim.donationId }, data: { status: "EXPIRED" } });
-      await tx.handoverChallenge.updateMany({
-        where: { claimId: claim.id, consumedAt: null },
-        data: { expiresAt: now },
-      });
-      const notifyIds = [
-        claim.donation.donor.userId,
-        claim.ngo.userId,
-        ...(claim.volunteer ? [claim.volunteer.userId] : []),
-      ];
-      await tx.notification.createMany({
-        data: notifyIds.map((userId) => ({
-          userId,
-          type: "SYSTEM",
-          title: "Rescue expired",
-          message: `${claim.donation.title}: Pickup window expired before handover.`,
-          href:
-            userId === claim.donation.donor.userId
-              ? `/donor/donations/${claim.donationId}`
-              : userId === claim.ngo.userId
-                ? `/ngo/claims/${claim.id}`
-                : "/volunteer/dashboard",
-        })),
-      });
-      if (claim.foodRequestId) requestIds.add(claim.foodRequestId);
+  await prisma.$transaction((tx) => expirePendingPickups(tx, staleClaims, now));
+}
+
+// Recheck status after locking. Never expire a picked-up or paused mission here.
+export async function expirePendingPickups(
+  tx: Prisma.TransactionClient,
+  staleClaims: { id: string; donationId: string }[],
+  now: Date,
+) {
+  const requestIds = new Set<string>();
+  for (const item of staleClaims) {
+    await tx.$queryRaw`SELECT id FROM donations WHERE id = ${item.donationId} FOR UPDATE`;
+    const claim = await tx.claim.findUnique({
+      where: { id: item.id },
+      include: { donation: { include: { donor: true } }, ngo: true, volunteer: true },
+    });
+    if (
+      !claim ||
+      !["RESERVED", "ASSIGNED"].includes(claim.status) ||
+      !["RESERVED", "ASSIGNED"].includes(claim.donation.status) ||
+      (claim.donation.safePickupDeadline.getTime() > now.getTime() &&
+        claim.donation.windowEnd.getTime() > now.getTime())
+    ) {
+      continue;
     }
-    for (const requestId of [...requestIds].sort()) {
-      await refreshRequestProgress(tx, requestId);
-    }
-  });
+    await tx.claim.update({ where: { id: claim.id }, data: { status: "EXPIRED" } });
+    await tx.donation.update({ where: { id: claim.donationId }, data: { status: "EXPIRED" } });
+    await tx.handoverChallenge.updateMany({
+      where: { claimId: claim.id, consumedAt: null },
+      data: { expiresAt: now },
+    });
+    const notifyIds = [
+      claim.donation.donor.userId,
+      claim.ngo.userId,
+      ...(claim.volunteer ? [claim.volunteer.userId] : []),
+    ];
+    await tx.notification.createMany({
+      data: notifyIds.map((userId) => ({
+        userId,
+        type: "SYSTEM",
+        title: "Rescue expired",
+        message: `${claim.donation.title}: Pickup window expired before handover.`,
+        href:
+          userId === claim.donation.donor.userId
+            ? `/donor/donations/${claim.donationId}`
+            : userId === claim.ngo.userId
+              ? `/ngo/claims/${claim.id}`
+              : "/volunteer/dashboard",
+      })),
+    });
+    if (claim.foodRequestId) requestIds.add(claim.foodRequestId);
+  }
+  for (const requestId of [...requestIds].sort()) {
+    await refreshRequestProgress(tx, requestId);
+  }
 }
 
 export function visibleDonations(user: AuthAccount): Prisma.DonationWhereInput {
@@ -159,15 +168,57 @@ export async function findVisibleDonation(id: string, user: AuthAccount) {
   return row;
 }
 
+function safetyFields(input: Record<string, unknown>) {
+  return {
+    safetyFreshlyPrepared: input.freshlyPrepared === true,
+    safetyProperlyCovered: input.properlyCovered === true,
+    safetyNoSpoilage: input.noVisibleSpoilage === true,
+    safetyStoredCorrectly: input.storedAccordingToDeclaration === true,
+    safetyAllergensDisclosed: input.allergensDisclosed === true,
+    safetyDeadlineConfirmed: input.pickupDeadlineConfirmed === true,
+    safetyAccuracyConfirmed: input.donorAccuracyConfirmed === true,
+  };
+}
+
+export function assertDonationSafety(row: ReturnType<typeof safetyFields>) {
+  if (!row.safetyFreshlyPrepared || !row.safetyProperlyCovered || !row.safetyNoSpoilage ||
+      !row.safetyStoredCorrectly || !row.safetyAllergensDisclosed || !row.safetyDeadlineConfirmed ||
+      !row.safetyAccuracyConfirmed) throw new ApiError(422, "Confirm every food safety declaration.");
+}
+
+function donationSubmission(body: Record<string, unknown>) {
+  const payload = { ...body };
+  delete payload.submissionKey;
+  delete payload.donorProfileId;
+  const canonical = JSON.stringify(payload, (_, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value);
+  const submissionHash = createHash("sha256").update(canonical).digest("hex");
+  // Older clients have no key. Only exact retries (including timestamps) match.
+  if (body.submissionKey === undefined) return { submissionHash, submissionKey: "legacy:" + submissionHash };
+  const submissionKey = textField(body.submissionKey, "submissionKey", 100);
+  if (!/^[a-zA-Z0-9_-]{16,100}$/.test(submissionKey)) throw new ApiError(422, "Use a valid request submission key.");
+  return { submissionKey, submissionHash };
+}
+
 export async function publishDonation(body: Record<string, unknown>, user: AuthAccount) {
   if (!user.donorProfileId) throw new ApiError(403, "A donor profile is required.");
+  const { submissionKey, submissionHash } = donationSubmission(body);
+  const where = { donorProfileId_submissionKey: { donorProfileId: user.donorProfileId, submissionKey } };
+  function replay(donation: DonationRow) {
+    if (donation.submissionHash !== submissionHash) throw new ApiError(409, "This submission key was used for a different food post.");
+    return { donation, created: false };
+  }
+  // A successful response can be lost even if the retry arrives after the deadline.
+  const saved = await prisma.donation.findUnique({ where, include: donationInclude });
+  if (saved) return replay(saved);
   const sampleImageId = textField(body.sampleImageId, "sampleImageId", 80, true) || null;
   if (sampleImageId && !sampleDonationImage(sampleImageId)) throw new ApiError(422, "Choose an available sample image.");
   if (sampleImageId && Array.isArray(body.photoUrls) && body.photoUrls.length) throw new ApiError(422, "Choose either an uploaded food photo or a sample image.");
   const quantity = object(body.quantity), pickup = object(body.pickup), contact = object(pickup.contact), safety = object(body.safetyDeclaration);
   const status = enumField(body.status ?? "AVAILABLE", ["AVAILABLE", "DRAFT"], "status");
-  const declarationKeys = ["freshlyPrepared", "properlyCovered", "noVisibleSpoilage", "storedAccordingToDeclaration", "allergensDisclosed", "pickupDeadlineConfirmed", "donorAccuracyConfirmed"];
-  if (status === "AVAILABLE" && declarationKeys.some((key) => safety[key] !== true)) throw new ApiError(422, "Confirm every food safety declaration.");
+  const declaration = safetyFields(safety);
+  if (status === "AVAILABLE") assertDonationSafety(declaration);
   const preparationTime = textField(body.preparationTime, "preparationTime", 100);
   const safePickupDeadline = textField(body.safePickupDeadline, "safePickupDeadline", 100);
   const windowStart = textField(pickup.windowStart, "pickupWindowStart", 100);
@@ -186,6 +237,8 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
   if (preferredNgoProfileId && !await prisma.nGOProfile.findFirst({ where: { id: preferredNgoProfileId, verificationStatus: "VERIFIED", user: {isActive:true,deletedAt:null} } })) throw new ApiError(422, "Select an available verified NGO.");
   return prisma.$transaction(async (tx) => {
     await lockActiveAccount(tx, user.id);
+    const concurrent = await tx.donation.findUnique({ where, include: donationInclude });
+    if (concurrent) return replay(concurrent);
     const donor = await tx.donorProfile.findUniqueOrThrow({ where: { id: user.donorProfileId! } });
     if (status === "AVAILABLE" && donor.verificationStatus !== "VERIFIED") {
       throw new ApiError(
@@ -196,6 +249,7 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
       );
     }
     const donation = await tx.donation.create({ data: {
+      submissionKey, submissionHash,
       donorProfileId: user.donorProfileId!, pickupAddressId: addressId, preferredNgoProfileId,
       pickupLatitude: pickupAddress.latitude, pickupLongitude: pickupAddress.longitude,
       title: textField(body.title, "title", 160), description: textField(body.description, "description", 2000, true),
@@ -206,9 +260,7 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
       priority: enumField(body.priority, Object.values(PriorityLevel), "priority"), status, approximateArea: textField(pickup.approximateArea, "approximateArea", 200),
       contactName: textField(contact.name, "contactPerson", 120), contactPhone: phone, contactEmail: user.email,
       allergens, photoUrls: [], sampleImageId, specialInstructions: textField(body.specialInstructions, "specialInstructions", 1000, true), directions: textField(pickup.directions, "directions", 1000, true),
-      safetyFreshlyPrepared: safety.freshlyPrepared === true, safetyProperlyCovered: safety.properlyCovered === true, safetyNoSpoilage: safety.noVisibleSpoilage === true,
-      safetyStoredCorrectly: safety.storedAccordingToDeclaration === true, safetyAllergensDisclosed: safety.allergensDisclosed === true, safetyDeadlineConfirmed: safety.pickupDeadlineConfirmed === true,
-      safetyAccuracyConfirmed: safety.donorAccuracyConfirmed === true, publishedAt: status === "AVAILABLE" ? new Date() : null,
+      ...declaration, publishedAt: status === "AVAILABLE" ? new Date() : null,
     }, include: donationInclude });
     const photos = await attachPhotos(tx, body.photoUrls, user, "DONATION", { donationId: donation.id });
     if (photos.urls.length) {
@@ -219,7 +271,7 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
       await tx.donorProfile.update({ where: { id: user.donorProfileId }, data: { totalDonations: { increment: 1 } } });
     }
     await tx.notification.create({ data: { userId: user.id, type: "SYSTEM", title: "Donation saved", message: donation.title, href: `/donor/donations/${donation.id}` } });
-    return donation;
+    return { donation, created: true };
   });
 }
 

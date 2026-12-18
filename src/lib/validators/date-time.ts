@@ -55,7 +55,7 @@ export function validateDonationTimes({
   if (
     pickupStart !== undefined &&
     pickupEnd !== undefined &&
-    pickupStart > pickupEnd
+    pickupStart >= pickupEnd
   ) {
     errors.pickupWindowEnd = "পিকআপ শেষের সময় অবশ্যই শুরুর সময়ের পরে হতে হবে।";
   }

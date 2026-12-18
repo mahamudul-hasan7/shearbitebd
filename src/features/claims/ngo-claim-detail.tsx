@@ -17,6 +17,7 @@ import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import { STORAGE_CONDITION_LABELS } from "@/lib/constants/domain";
+import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import { useNgoClaim } from "./use-ngo-claims";
 import { ClaimRoutePreview } from "./claim-route-preview";
@@ -63,6 +64,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
       profileName={session?.displayName || "NGO"}
       notificationHref={ROUTES.ngo.notifications}
       backHref={ROUTES.ngo.claims}
+      backClassName={styles.rescueBack}
       backLabel={tx("Back to claims")}
       compactHeader
       headerClassName={styles.rescueHeader}
@@ -116,7 +118,13 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                 <p>{details.donorOrganization}</p>
               </div>
               {session && (
-                <MissionChat key={`${session.id}:${claim.id}`} userId={session.id} claimId={claim.id} title={details.donation.title} />
+                <MissionChat
+                  key={`${session.id}:${claim.id}`}
+                  userId={session.id}
+                  claimId={claim.id}
+                  title={details.donation.title}
+                  closed={isMissionChatClosed(claim.status)}
+                />
               )}
             </div>
             <RescueJourneyLayout

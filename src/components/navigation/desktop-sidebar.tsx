@@ -10,13 +10,12 @@ import { getNavigation, type DesktopNavItem } from "@/lib/navigation";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import { useNotificationFeed } from "@/lib/notifications/use-notification-feed";
 import { useVolunteerStore } from "@/features/volunteer-dashboard/volunteer-store";
-import { ROUTES } from "@/lib/routes";
 import type { PortalRole } from "@/types/navigation";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useNavigationSelection } from "./navigation-motion";
-import { missionNavigation, selectedNavigationHref } from "./navigation-state";
+import { currentMissionHref, missionNavigation, selectedNavigationHref } from "./navigation-state";
 import { NavigationFeedback } from "./navigation-feedback";
 
 export function DesktopSidebar({
@@ -35,14 +34,12 @@ export function DesktopSidebar({
   const navigation = useRef<HTMLElement>(null);
   const selection = useRef<HTMLSpanElement>(null);
   const { session, signOut } = useMockAuth();
-  const { activeMission } = useVolunteerStore();
+  const { dutyMissionId } = useVolunteerStore();
   const feed = useNotificationFeed();
   const unread = feed.notifications.filter((item) => !item.read).length;
   const items = missionNavigation(
     getNavigation(role) as DesktopNavItem[],
-    role === "volunteer" && activeMission
-      ? ROUTES.volunteer.mission(activeMission.id)
-      : undefined,
+    role === "volunteer" ? currentMissionHref(dutyMissionId) : undefined,
   );
   const selected = selectedNavigationHref(items, activeHref, pathname);
   useNavigationSelection(navigation, selection, selected);

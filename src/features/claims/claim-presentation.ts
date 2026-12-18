@@ -1,5 +1,6 @@
 import { getUiLocale, displayUiText } from "@/lib/i18n/locale";
 import { ClaimStatus, CLAIM_LIFECYCLE } from "@/lib/constants/statuses";
+import { addressText } from "@/lib/locations";
 import type { Address, Claim } from "@/types/domain";
 
 export function formatClaimDateTime(value?: string) {
@@ -29,7 +30,7 @@ export function formatClaimDateTimeBn(value?: string) {
 
 export function formatAddress(address?: Address) {
   if (!address) return "ঠিকানা উন্মুক্ত নয়";
-  return [address.addressLine, address.area, address.city, address.postalCode].filter(Boolean).join(", ");
+  return addressText(address.addressLine, address.area, address.city, address.postalCode);
 }
 
 export function claimLifecycleIndex(status: ClaimStatus) {

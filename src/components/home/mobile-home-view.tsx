@@ -58,8 +58,8 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
   const closing = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const accountHref = session ? getRoleLandingRoute(session.role) : ROUTES.auth.login;
-  const primaryHref = session ? accountHref : ROUTES.auth.roleSelection;
-  const primaryLabel = session ? "Continue to dashboard" : "Join ShareBite";
+  const primaryHref = accountHref;
+  const primaryLabel = session ? "Continue to dashboard" : "Sign in";
   const foodHref = session?.role === "NGO" ? ROUTES.ngo.discover : session ? ROUTES.auth.registerNgo : `${ROUTES.auth.login}?next=${encodeURIComponent(ROUTES.ngo.discover)}`;
 
   async function closeMenu() {
@@ -152,8 +152,10 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
         aria-labelledby="mobile-home-title"
       >
         <HeroStoryMedia className={styles.heroMedia} imageClassName={styles.heroImage} />
-        <div className={styles.heroContent}>
+        <div className={styles.heroTop}>
           <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
+        </div>
+        <div className={styles.heroContent}>
           <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><span>{tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}</span></h1>
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
           <div className={styles.heroActions}>

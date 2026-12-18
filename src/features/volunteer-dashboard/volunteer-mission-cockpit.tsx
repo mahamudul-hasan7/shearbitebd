@@ -5,13 +5,14 @@ import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHan
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
+import { ReleaseMissionButton } from "./release-mission-button";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ChevronDown, ImageUp, LocateFixed, Navigation, Phone, QrCode, Radio } from "lucide-react";
+import { Camera, ChevronDown, Clock3, ImageUp, LocateFixed, MapPin, Navigation, Phone, QrCode, Radio } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useMockAuth } from "@/features/auth/mock-auth";
@@ -20,7 +21,7 @@ import { RescueProgress } from "@/components/progress/rescue-progress";
 import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
-import { navigationUrl } from "@/lib/locations";
+import { addressText, navigationUrl } from "@/lib/locations";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -28,13 +29,10 @@ import { Input } from "@/components/ui/input";
 import { useVolunteerStore } from "./volunteer-store";
 import type { MissionStage } from "./volunteer-types";
 import { IncidentPanel } from "@/features/incidents/incident-panel";
+import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import styles from "@/components/rescue/rescue-coordination.module.css";
-const ACTIONS: Partial<Record<MissionStage, string>> = {
-  en_route_pickup: "Start pickup trip",
-  at_pickup: "I have arrived at pickup",
-  en_route_dropoff: "Start delivery trip",
-};
+import { RIDER_STAGE_ACTIONS } from "./rider-stage-actions";
 export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const tx = useUiText(),
     { language } = useLanguage(),
@@ -157,7 +155,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     qrImageRead.current?.abort();
     qrImageRead.current = null;
   }, [pinKey]);
-  const stageAction = Object.keys(ACTIONS).includes(model.action || "")
+  const stageAction = Object.keys(RIDER_STAGE_ACTIONS).includes(model.action || "")
     ? (model.action as MissionStage)
     : undefined;
   const codeAction = handoverKind !== undefined;
@@ -246,18 +244,26 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
-  const target =
-    mission &&
-    (mission.claimStatus === "PICKED_UP"
-      ? mission.dropoffCoordinates
-      : mission.pickupCoordinates);
-  const routeHref = target ? navigationUrl(target, mission?.claimStatus === "PICKED_UP" ? mission.pickupCoordinates : undefined) : undefined;
-  const handoverPhone = handoverKind === "PICKUP" ? mission?.donorPhone : mission?.ngoPhone;
-  const callLabel = tx(handoverKind === "PICKUP" ? "Call the donor" : "Call the receiving NGO");
-  const routeLabel = tx(mission?.claimStatus === "PICKED_UP" ? "Navigate to NGO" : "Navigate to pickup");
+  const delivering = mission?.claimStatus === "PICKED_UP";
+  const target = delivering ? mission?.dropoffCoordinates : mission?.pickupCoordinates;
+  const street = delivering ? mission?.ngoAddress : mission?.donorAddress;
+  const handoverPhone = delivering ? mission?.ngoPhone : mission?.donorPhone;
+  const callLabel = tx(delivering ? "Call the receiving NGO" : "Call the donor");
   const locale = language === "bn" ? "bn-BD" : "en-BD";
-  const pickupLabel = [mission?.donorAddress, mission?.donorArea].filter(Boolean).join(", ");
-  const deliveryLabel = [mission?.ngoAddress, mission?.ngoArea].filter(Boolean).join(", ");
+  const pickupLabel = addressText(mission?.donorAddress, mission?.donorArea);
+  const deliveryLabel = addressText(mission?.ngoAddress, mission?.ngoArea);
+  const destination = delivering ? deliveryLabel : pickupLabel;
+  // A saved street can be searched, but only a saved pin is a route destination.
+  const routeHref = target ? navigationUrl(target, delivering ? mission?.pickupCoordinates : undefined)
+    : street ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}` : undefined;
+  const routeLabel = tx(target ? (delivering ? "Navigate to NGO" : "Navigate to pickup") : "Find address on map");
+  const pickupEnd = !delivering && mission?.pickupWindowEnd && Date.parse(mission.pickupWindowEnd) < Date.parse(mission.safeDeadline)
+    ? mission.pickupWindowEnd : undefined;
+  const deadline = pickupEnd || mission?.safeDeadline;
+  const releaseControl = active && mission?.claimStatus === "ASSIGNED" && (
+    <ReleaseMissionButton key={mission.id} title={mission.foodTitle} disabled={busy || stale || readingQrImage}
+      onConfirm={releaseAssignedMission} />
+  );
   async function chooseQrImage(event: ChangeEvent<HTMLInputElement>, allowCameraCapture = false) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
@@ -300,7 +306,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     setBusy(true);
     setNotice(undefined);
     try {
-      await releaseMission();
+      await releaseMission(mission.id);
       router.push(ROUTES.volunteer.dispatches);
     } catch (error) {
       setNotice({
@@ -344,10 +350,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       profileName={session?.displayName || "Volunteer"}
       notificationHref={ROUTES.volunteer.notifications}
       backHref={ROUTES.volunteer.dispatches}
-      backClassName={mobile.back}
+      backClassName={styles.rescueBack}
       backLabel={tx("Return to dispatches")}
       compactHeader
-      headerClassName={`${mobile.header} ${mobile.missionHeader}`}
+      headerClassName={styles.rescueHeader}
       actions={<RiderRefreshButton onClick={() => setRevision(value => value + 1)} disabled={loading} />}
     >
       <div className={styles.workspace}>
@@ -382,36 +388,47 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
             <RescueJourneyLayout
               action={
                 <div ref={task} className={mobile.task} data-testid="rider-current-task">
-                  {!(active && codeAction) && (
+                  {active && stageAction ? (
+                    <section data-testid="rescue-next-action" className={`liquid-glass-card ${mobile.stop}`}>
+                      <div className={mobile.destination}>
+                        <span className={mobile.stopLabel}>
+                          <MapPin size={16} aria-hidden="true" />{tx(delivering ? "Delivery stop" : "Pickup stop")}
+                        </span>
+                        <h2>{delivering ? mission.ngoName : mission.donorName}</h2>
+                        <p>{destination}</p>
+                        {deadline && (
+                          <div className={mobile.deadline}>
+                            <Clock3 size={15} aria-hidden="true" />
+                            {tx(pickupEnd ? "Pick up by" : "Safety deadline")}
+                            <time dateTime={deadline}>
+                              {new Date(deadline).toLocaleString(locale, { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                            </time>
+                          </div>
+                        )}
+                      </div>
+                      <div className={mobile.stopActions}>
+                        <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
+                          {tx(RIDER_STAGE_ACTIONS[stageAction])}
+                        </Button>
+                        {(routeHref || handoverPhone) && (
+                          <div className={mobile.stopTools}>
+                            {handoverPhone && (
+                              <a href={`tel:${handoverPhone}`} aria-label={callLabel}>
+                                <Phone size={16} aria-hidden="true" />{tx("Call")}
+                              </a>
+                            )}
+                            {routeHref && (
+                              <a href={routeHref} aria-label={routeLabel} target="_blank" rel="noopener noreferrer">
+                                <Navigation size={16} aria-hidden="true" />{tx(target ? "Directions" : "Find on map")}
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {releaseControl}
+                    </section>
+                  ) : !codeAction || !active ? (
                     <RescueNextAction model={model} stale={stale}>
-                      {active && stageAction && (
-                        <Button
-                          disabled={busy || stale}
-                          onClick={() => void progress(stageAction)}
-                        >
-                          {tx(ACTIONS[stageAction])}
-                        </Button>
-                      )}
-                      {active && mission.claimStatus === "ASSIGNED" && (
-                        <Button
-                          variant="outline"
-                          disabled={busy || stale}
-                          onClick={() => void releaseAssignedMission()}
-                        >
-                          {tx("দায়িত্ব ছেড়ে দিন")}
-                        </Button>
-                      )}
-                      {active && target && (
-                        <a
-                          className={styles.jump}
-                          href={routeHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Navigation size={16} />
-                          {routeLabel}
-                        </a>
-                      )}
                       {model.action === "REPORT_ISSUE" && (
                         <ButtonLink
                           href={ROUTES.volunteer.reportIssue(mission.id)}
@@ -428,7 +445,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         </ButtonLink>
                       )}
                     </RescueNextAction>
-                  )}
+                  ) : null}
                   {notice && (
                     <p
                       role={notice.success ? "status" : "alert"}
@@ -454,13 +471,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                                 : "Verify food delivery",
                             )}
                           </h2>
-                          <p>
-                            {tx(
-                              model.action === "PICKUP_CODE"
-                                ? "When you receive the food, scan the donor’s QR or enter their code."
-                                : "After handing over the food, scan the NGO’s QR or enter its code.",
-                            )}
-                          </p>
                         </div>
                         {(routeHref || handoverPhone) && (
                           <div className={mobile.handoverTools}>
@@ -476,6 +486,13 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             )}
                           </div>
                         )}
+                        <p className="col-span-full">
+                          {tx(delivering ? "After handing over the food, scan the NGO’s QR or enter its code."
+                            : "When you receive the food, scan the donor’s QR or enter their code.")}
+                        </p>
+                        {delivering && <div className={mobile.deliveryAddress}>
+                          <strong>{mission.ngoName}</strong> · {destination}
+                        </div>}
                       </div>
                       <div className={styles.panelBody}>
                         <form className={styles.codeForm} onSubmit={verify}>
@@ -493,7 +510,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             value={pin}
                             disabled={busy || stale || readingQrImage}
                             onChange={(event) =>
-                              setPin(event.target.value.replace(/\D/g, ""))
+                              setPin(event.target.value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6)).replace(/\D/g, ""))
                             }
                           />}
                           <div className="flex flex-wrap gap-2.5">
@@ -577,8 +594,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                               "A code is single use. For an expired or locked code, ask its owner for a replacement.",
                             )}
                           </p>
-                          {mission.claimStatus === "ASSIGNED" && <Button type="button" variant="outline" disabled={busy || stale} onClick={() => void releaseAssignedMission()}>{tx("দায়িত্ব ছেড়ে দিন")}</Button>}
                         </form>
+                        {releaseControl}
                       </div>
                     </section>
                   )}
@@ -597,7 +614,13 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       </p>
                     </div>
                     {mission.claimId && session && (
-                      <MissionChat key={`${session.id}:${mission.claimId}`} userId={session.id} claimId={mission.claimId} title={mission.foodTitle} />
+                      <MissionChat
+                        key={`${session.id}:${mission.claimId}`}
+                        userId={session.id}
+                        claimId={mission.claimId}
+                        title={mission.foodTitle}
+                        closed={isMissionChatClosed(mission.claimStatus)}
+                      />
                     )}
                   </div>
                   <RescueProgress
@@ -688,14 +711,14 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                   <RescueContactCard
                     title="Pickup from donor"
                     name={mission.donorName}
-                    address={mission.donorAddress || mission.donorArea}
+                    address={pickupLabel}
                     contact={mission.donorContact}
                     phone={mission.donorPhone}
                   />
                   <RescueContactCard
                     title="Deliver to NGO"
                     name={mission.ngoName}
-                    address={mission.ngoAddress || mission.ngoArea}
+                    address={deliveryLabel}
                     contact={mission.ngoContact}
                     phone={mission.ngoPhone}
                   />
@@ -724,7 +747,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                     <div>
                       <dt>{tx("Donor-declared safe deadline:")}</dt>
                       <dd>
-                        {new Date(mission.safeDeadline).toLocaleString(locale)}
+                        {new Date(mission.safeDeadline).toLocaleString(locale, { timeZone: "Asia/Dhaka" })}
                       </dd>
                     </div>
                   </dl>
