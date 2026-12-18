@@ -1,6 +1,7 @@
 .root {
   min-width: 0;
-  padding: 8px 10px;
+  padding: 9px 10px 12px;
+  container-type: inline-size;
   border: 1px solid var(--role-border, var(--line));
   border-radius: 10px;
   background: var(--role-soft, var(--brand-50));
@@ -11,6 +12,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 8px;
+  margin-bottom: 10px;
   color: var(--role-ink, var(--ink-900));
   font-size: 12px;
   line-height: 1.5;
@@ -19,22 +21,4 @@
 .title span {
   font-size: 11px;
   white-space: nowrap;
-}
-.track {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 5px;
-}
-.track span {
-  height: 4px;
-  border-radius: 9px;
-  background: var(--line);
-}
-.track [data-done="true"] {
-  background: var(--role-accent, var(--brand-700));
-}
-.track[data-state="active"] [data-current="true"] {
-  background: var(--role-accent, var(--brand-700));
-  opacity: 0.65;
 }

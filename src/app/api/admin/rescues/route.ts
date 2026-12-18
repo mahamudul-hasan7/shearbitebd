@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError, object, requireAuth } from "@/lib/api";
 import { UserRole } from "@/lib/constants/roles";
-import { adminRescues, discardRescue } from "@/lib/db/admin";
+import { adminRescueDetail, adminRescues, discardRescue } from "@/lib/db/admin";
 import { expireOpenDonations } from "@/lib/db/rescue";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 export async function GET(request: Request) {
@@ -9,6 +9,8 @@ export async function GET(request: Request) {
     await requireAuth(UserRole.ADMIN);
     await expireOpenDonations();
     const params = new URL(request.url).searchParams;
+    const id = params.get("id");
+    if (id) return NextResponse.json(await adminRescueDetail(id), { headers: { "Cache-Control": "no-store" } });
     return NextResponse.json(await adminRescues(params));
   } catch (error) {
     return apiError(error);

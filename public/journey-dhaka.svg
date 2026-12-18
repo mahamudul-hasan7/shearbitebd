@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 110" preserveAspectRatio="none" fill="none">
+  <!-- A skyline behind the milestones, with the Shaheed Minar, water towers and a cable-stayed bridge. -->
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#edf9f5" stop-opacity="0"/>
+      <stop offset="1" stop-color="#cef0e5"/>
+    </linearGradient>
+    <pattern id="windows" width="8" height="10" patternUnits="userSpaceOnUse">
+      <rect x="2" y="1" width="3.5" height="6" rx=".5" fill="#95c9b8"/>
+    </pattern>
+    <g id="tree">
+      <path d="M0 0v-17" stroke="#76b59c" stroke-width="2"/>
+      <path d="M0-8C-15-6-12-26-6-26Q-1-40 6-27C13-24 14-6 0-8" fill="#99cfb5"/>
+      <path d="M0-8v-13m0 10 6-6m-6 2-5-5" stroke="#72b595" stroke-width="1.3"/>
+    </g>
+    <g id="tower" fill="#bbded6">
+      <path d="M0 0v-45h5v-6h5v-14h1v14h4v6h6V0Z"/>
+      <path d="M4-40h13v34H4Z" fill="url(#windows)"/>
+    </g>
+  </defs>
+  <path fill="url(#haze)" d="M0 0h600v110H0z"/>
+  <circle cx="118" cy="51" r="20" fill="#ffcc93" opacity=".7"/>
+  <path d="M268 39q6-1 9 4 2-6 9-7m6-13q4 0 6 3 1-4 5-5m93 18q4-1 7 3 3-5 8-5" stroke="#89b9ad" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M36 35h30c-1-9-10-10-15-5-2-2-9-3-10 3Zm140-11h46c-1-5-7-8-13-5-1-11-19-12-21 1-5-3-11 0-12 4Zm339-6h28q-4-5-8-3c-3-9-12-7-13 0Z" fill="#d9efea"/>
+  <path fill="#d4eae5" d="M0 98V52h44v21h10V56h26v30h75V58h32V35h29v37h27V58h9V45h9v16h8v8h79V48h24v22h7V56h35v23h84V46h36v37h15V64h34V38h17v60Z"/>
+  <use href="#tower" x="46" y="95"/><use href="#tower" x="209" y="93"/>
+  <use href="#tower" x="374" y="95"/><use href="#tower" x="532" y="79"/>
+  <path d="M67 96h93M76 94h77M82 91h65M85 90V65h8v25m7 0V51l7-13h15l7 13v39m-21 0V52l4-10m9 48V52l-4-10m19 48V65h8v25" stroke="#85b9b2" stroke-width="3"/>
+  <path fill="#b8dfd6" d="M0 99V70h28V59h11v40h128V70h24V49h12v50h22V63h9V52h5v47h7V77h17v22h12V60h18v39h65V59h21v37h11V73h26v22h96V60h11V44h9v46h22V64h11V51h19v41h26v7Z"/>
+  <path d="M170 91V72h19v19Zm59-2V65h8v24Zm48 4V64h12v29Zm84 0V63h15v30Zm155-5V65h6v23Zm40-4V54h16v30Z" fill="url(#windows)"/>
+  <path d="m400 74 34-38 29 38 28-38 32 38m-113 0 24-28 20 28m17 0 20-28 22 28" stroke="#8fc5bb" stroke-width="1.5"/>
+  <path d="M393 75h138m-97-41v60m57-60v60" stroke="#79b4ad" stroke-width="3"/>
+  <path d="M0 100 72 96l77 2 66-5 79 6 68-4 89-1 74-4 75 7v9H0Z" fill="#b5e1cd"/>
+  <use href="#tree" x="54" y="101"/><use href="#tree" x="158" y="100"/>
+  <use href="#tree" x="174" y="102"/><use href="#tree" x="308" y="99"/>
+  <use href="#tree" x="401" y="98"/><use href="#tree" x="539" y="99"/>
+  <path d="M0 106h600" stroke="#88beae" stroke-width="2"/>
+</svg>

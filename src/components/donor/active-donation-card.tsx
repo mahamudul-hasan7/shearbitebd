@@ -29,9 +29,11 @@ const pickupStatuses = new Set<DonationStatus>([
 
 export function ActiveDonationCard({
   donation,
+  stale = false,
   onCancelled,
 }: {
   donation: DonationView;
+  stale?: boolean;
   onCancelled?: (donation: DonationView) => void;
 }) {
   const tx = useUiText();
@@ -77,7 +79,7 @@ export function ActiveDonationCard({
           </div>
         </div>
         <div className={styles.activeDeadline}>
-          <RescueStageSummary input={{
+          <RescueStageSummary stale={stale} input={{
             status: donation.status,
             routeStage: claim?.routeStage,
             publishedAt: donation.publishedAt,

@@ -1171,6 +1171,17 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const donor = await pageFor(r.donor, 320);
     const ngo = await pageFor(r.ngo, 1280);
     const rider = await pageFor(r.volunteer);
+    const adminCookie = (await login("ADMIN")).cookie;
+    const admin = await pageFor(adminCookie, 1440);
+    await admin.goto("/admin/rescues");
+    await admin.locator("tbody tr").filter({ hasText: r.donation.title }).first().getByRole("button").click();
+    await phase(admin, "rider");
+    const detail = "/api/admin/rescues?id=" + encodeURIComponent(r.claim.id);
+    assert.equal((await request(detail, { cookie: r.donor })).status, 403);
+    const record = await jsonResult(detail, { cookie: adminCookie });
+    assert.equal(record.id, r.claim.id);
+    assert.ok(record.assignedAt && !record.pickedUpAt);
+    await panel(admin).screenshot({ path: `${artifacts}/admin-assigned.png` });
     await donor.goto(`/donor/donations/${r.donation.id}/tracking`);
     await ngo.goto(`/ngo/claims/${r.claim.id}`);
     await rider.goto(`/volunteer/missions/mission-${r.claim.id}`);
@@ -1193,7 +1204,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const pickupCode = await issue(r, "PICKUP");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(pickupCode);
     await rider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).click();
-    await Promise.all([phase(rider, "pickup"), phase(donor, "pickup"), phase(ngo, "pickup")]);
+    await Promise.all([phase(rider, "pickup"), phase(donor, "pickup"), phase(ngo, "pickup"), phase(admin, "pickup")]);
     await rider.getByRole("button", { name: uiName("Start delivery trip"), exact: true }).click();
     await phase(rider, "pickup");
     await panel(rider).getByRole("heading", { name: uiName("Travelling to NGO"), exact: true }).waitFor();
@@ -1211,9 +1222,14 @@ test("browser animated rescue progress follows real handovers across donor NGO a
       await donor.evaluate((value) => localStorage.setItem("sharebite_preferred_lang", value), language);
       await donor.reload();
       await phase(donor, "pickup");
-      for (const width of [320, 390, 1280]) {
+      for (const width of [320, 390, 1024, 1280]) {
         await donor.setViewportSize({ width, height: 900 });
         await panel(donor).scrollIntoViewIfNeeded();
+        if (width >= 1024) {
+          const checkpoints = await panel(donor).locator("li").evaluateAll(nodes =>
+            nodes.map(node => node.getBoundingClientRect().top));
+          assert.ok(checkpoints.every(y => Math.abs(y - checkpoints[0]) < 2), "One desktop timeline row");
+        }
         assert.equal(await panel(donor).locator("li").count(), 6);
         assert.equal(await donor.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${language} ${width}`);
         await panel(donor).screenshot({ path: `${artifacts}/donor-${language}-${width}.png` });
@@ -1232,10 +1248,15 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     await panel(rider).screenshot({ path: `${artifacts}/rider-completed.png` });
     await saveReceipt(r);
     assert.equal((await distribute(r, await distributionInput(r))).status, 201);
-    await Promise.all([phase(donor, "distributed", "complete"), phase(ngo, "distributed", "complete")]);
+    await Promise.all([phase(donor, "distributed", "complete"), phase(ngo, "distributed", "complete"), phase(admin, "distributed", "complete")]);
+    assert.equal(await panel(admin).locator("li time").count(), 6);
+    assert.equal(await panel(admin).locator("li[data-done=true]").count(), 6);
+    await panel(admin).screenshot({ path: `${artifacts}/admin-distributed.png` });
+    await admin.close();
     await panel(ngo).screenshot({ path: `${artifacts}/ngo-distributed.png` });
     // The dashboard uses the same progress and retains delivery completion.
     await rider.goto("/volunteer/dashboard");
+    await Promise.all([rider.close(), ngo.close()]);
     // Completed rescues stay in history after reload; a fresh mission shows the HUD.
     const paused = await assignedRescue();
     const heldRider = await pageFor(paused.volunteer);
@@ -1249,6 +1270,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     assert.equal(await panel(heldRider).getAttribute("data-motion"), "paused");
     assert.equal(await heldRider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).count(), 0);
     await panel(heldRider).screenshot({ path: `${artifacts}/rider-incident-paused.png` });
+    await heldRider.close();
     const released = await assignedRescue();
     await jsonResult("/api/claims", { cookie: released.ngo, method: "PATCH", body: { id: released.claim.id, status: "CANCELLED" } });
     await donor.goto(`/donor/donations/${released.donation.id}/tracking`);

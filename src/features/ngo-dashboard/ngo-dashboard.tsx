@@ -170,7 +170,7 @@ export function NGODashboard() {
           <ReviewQueue items={data.heldClaims.map(({ claim, donation }) => ({
             id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
           }))} />
-          {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} />}
+          {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} stale={state.status === "error"} />}
           <section
             aria-labelledby="ngo-stats-title"
             data-testid="ngo-stats-section"

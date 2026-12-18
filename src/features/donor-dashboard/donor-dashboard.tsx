@@ -209,6 +209,7 @@ export function DonorDashboard() {
                 />
                 <ActiveDonationCard
                   donation={selectedActive}
+                  stale={state.status === "error"}
                   onCancelled={(cancelled) => {
                     setCancelledTitle(cancelled.title);
                     setSelection((current) => current?.id === cancelled.id ? null : current);
