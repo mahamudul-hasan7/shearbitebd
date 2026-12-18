@@ -140,8 +140,8 @@ Updated: 2 December 2026 (Asia/Dhaka)
   counts come only from NGO distribution; a delivered batch does not count as
   distributed food before that record is saved.
 - Donor/NGO settings retain working browser language, profile/address navigation and
-  in-app notifications. SMS/push/email preferences, support tickets, team invitations
-  show explicit unavailable states. NGO and volunteer verification documents now
+  in-app notifications. Support requests are saved in PostgreSQL with one admin
+  response per ticket. The requester can read the reply in Support. Verification documents now
   support private uploads, preview, review and resubmission through the admin dashboard.
 - The volunteer ID route shows the actual project account profile. It does not
   issue government credentials, QR credentials or university credit.
@@ -207,7 +207,7 @@ Tile availability is best effort. Do not bulk-download/prefetch or disable tile 
 
 - Exact password checking, server-issued HttpOnly/SameSite cookies, remember-me,
   session rotation, logout/revocation, expiry and portal role enforcement.
-- Passwords intentionally remain plaintext at the project owner's request.
+- Password registrations use scrypt. Legacy passwords are upgraded at sign-in.
   Session tokens are independently protected by storing only their SHA-256 digest.
 - Accounts and sessions now use Prisma/PostgreSQL. Runtime authentication no longer
   reads the JSON account or session files. Old JSON session cookies are not migrated;
@@ -457,7 +457,7 @@ operator can explicitly approve a selected account using `db:verify`; public use
 cannot self-approve. An administrator approval UI is still pending.
 
 Use `AUTH_COOKIE_SECURE=false` for HTTP localhost demos and `true` for HTTPS hosting.
-Do not publish the current plaintext password implementation as production-ready.
+Replace the seeded demo credentials before public deployment.
 
 ## Existing data migration
 
@@ -545,7 +545,7 @@ and responsive browser tests.
 
 ## Remaining increments
 
-1. Connect team invitations, support tickets and password reset.
+1. Connect team invitations and verify password reset with the deployed mail provider.
 2. Connect real volunteer GPS/telemetry, road routing/ETA, scoring and certification displays
    with measured data or explicit unavailable states. SMS/push and SOS delivery are pending.
 3. Review remaining lint warnings and dependency audit findings, then perform the

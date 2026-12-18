@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type { RegistrationRole } from "@/features/auth/types";
@@ -49,7 +48,6 @@ export function GoogleAuthButton({
   googleEnabled?: boolean;
 }) {
   const tx = useUiText();
-  const [setupNotice, setSetupNotice] = useState(false);
   const [waitingPopup, setWaitingPopup] = useState(false);
   const popupRef = useRef<Window | null>(null);
   const pollTimerRef = useRef<number | null>(null);
@@ -90,7 +88,7 @@ export function GoogleAuthButton({
 
   // Keep postMessage / BroadcastChannel / storage listeners active even if Google COOP severs window.opener.
   useEffect(() => {
-    if (googleEnabled === false) return;
+    if (googleEnabled !== true) return;
 
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -130,12 +128,9 @@ export function GoogleAuthButton({
     return `/api/auth/google/start?${params}`;
   }
 
-  function handleClick() {
-    if (googleEnabled === false) {
-      setSetupNotice((prev) => !prev);
-      return;
-    }
+  if (googleEnabled !== true) return null;
 
+  function handleClick() {
     stopPolling();
     finishedRef.current = false;
     try {
@@ -232,15 +227,6 @@ export function GoogleAuthButton({
             </button>
           </div>
         </div>
-      )}
-      {setupNotice && (
-        <Alert
-          tone="info"
-          title={tx("Google Sign-In is not configured yet")}
-          description={tx(
-            "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local with redirect URI /api/auth/google/callback to enable Google Sign-In.",
-          )}
-        />
       )}
     </div>
   );

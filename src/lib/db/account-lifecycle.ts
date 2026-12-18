@@ -28,8 +28,8 @@ function rescueWhere(id: string): Prisma.ClaimWhereInput {
   };
 }
 export async function activity(tx: Prisma.TransactionClient, id: string) {
-  const [activeRescues, openDonations, openRequests] = await Promise.all([
-    tx.claim.count({ where: rescueWhere(id) }),
+  const [rescues, openDonations, openRequests] = await Promise.all([
+    tx.claim.findMany({ where: rescueWhere(id), select: { status: true } }),
     tx.donation.count({
       where: {
         donor: { userId: id },
@@ -43,7 +43,8 @@ export async function activity(tx: Prisma.TransactionClient, id: string) {
       },
     }),
   ]);
-  return { activeRescues, openDonations, openRequests };
+  const awaitingDistribution = rescues.filter((row) => row.status === "DELIVERED").length;
+  return { activeRescues: rescues.length, openDonations, openRequests, awaitingDistribution };
 }
 
 // The owner has already been locked. Serialize with a partner claiming their food.
@@ -63,6 +64,7 @@ export async function retireIdentity(tx: Prisma.TransactionClient, user: { id: s
   });
   await tx.verificationDocument.deleteMany({ where: { ownerId: id } });
   await tx.photoAsset.deleteMany({ where: { ownerId: id, attachedAt: null } });
+  await tx.supportTicket.deleteMany({ where: { userId: id } });
   await tx.notification.deleteMany({ where: { userId: id } });
   await tx.address.updateMany({
     where: { ownerId: id },
@@ -131,6 +133,8 @@ export async function changeOwnAccess(
 
     await lockAccountWork(tx, id);
     const work = await activity(tx, id);
+    if (row.role === "VOLUNTEER" && work.awaitingDistribution > 0 && work.activeRescues === work.awaitingDistribution)
+      throw new ApiError(409, "Delivery is complete. Wait for the NGO to record distribution before changing your account.");
     if (work.activeRescues || work.openDonations || work.openRequests)
       throw new ApiError(409, "Finish or close your active work first.");
 

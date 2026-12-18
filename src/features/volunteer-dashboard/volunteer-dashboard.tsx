@@ -1,4 +1,5 @@
 "use client";
+import { missionDeadline } from "@/lib/pickup-deadline";
 import { addressText } from "@/lib/locations";
 import Link from "next/link";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
@@ -110,7 +111,7 @@ export function VolunteerDashboard() {
     now !== null && activeMission &&
       !isDisputedHold &&
       activeMission.currentStage !== "completed" &&
-      new Date(activeMission.safeDeadline).getTime() <= now,
+      Date.parse(missionDeadline(activeMission)) <= now,
   );
 
   async function handleReleaseMission() {
@@ -388,7 +389,7 @@ export function VolunteerDashboard() {
                           <p className="text-base font-black text-ink-900">
                             {localizeQuantityText(activeMission.quantity)} (~{activeMission.servings.toLocaleString(getUiLocale())} {tx("জনের খাবার")})</p>
                           <p className="break-words text-xs text-muted-600">
-                            {tx("নিরাপদ সময়সীমা:")} <strong>{new Intl.DateTimeFormat(getUiLocale(),{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Dhaka"}).format(new Date(activeMission.safeDeadline))}</strong> · {tx(STORAGE_CONDITION_LABELS[activeMission.storageCondition as keyof typeof STORAGE_CONDITION_LABELS] || activeMission.storageCondition)}
+                            {tx(isPickupPhase ? "Pick up by" : "Safety deadline")} <strong>{new Intl.DateTimeFormat(getUiLocale(),{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Dhaka"}).format(new Date(missionDeadline(activeMission)))}</strong> · {tx(STORAGE_CONDITION_LABELS[activeMission.storageCondition as keyof typeof STORAGE_CONDITION_LABELS] || activeMission.storageCondition)}
                           </p>
                         </div>
                       </div>
@@ -405,7 +406,7 @@ export function VolunteerDashboard() {
                         {isDeadlineElapsed ? (
                           <div className="mt-3 space-y-3 rounded-xl border border-rose-300/70 bg-rose-50/75 p-3.5 text-xs text-rose-950">
                             <p className="font-bold">
-                              {tx("দাতার নির্ধারিত নিরাপদ সময়সীমা পার হয়েছে। অনুগ্রহ করে অ্যাডমিন পর্যালোচনার জন্য ইস্যু রিপোর্ট জমা দিন।")}
+                              {tx(isPickupPhase ? "Pickup time ended" : "দাতার নির্ধারিত নিরাপদ সময়সীমা পার হয়েছে। অনুগ্রহ করে অ্যাডমিন পর্যালোচনার জন্য ইস্যু রিপোর্ট জমা দিন।")}
                             </p>
                             <ButtonLink
                               href={ROUTES.volunteer.reportIssue(activeMission.id)}

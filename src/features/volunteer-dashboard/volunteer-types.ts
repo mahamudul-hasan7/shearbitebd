@@ -28,6 +28,7 @@ export interface AvailableDispatch {
   servings: number;
   expiresInMins: number;
   safeDeadline?: string;
+  pickupWindowEnd?: string;
   urgency: "critical" | "high" | "normal";
   distanceKm: number;
   storageCondition: string;
@@ -115,6 +116,8 @@ export interface CompletedMissionRecord {
   isDemo?: boolean;
   id: string;
   missionNumber: string;
+  occurredAt?: string;
+  awaitingDistribution?: boolean;
   date: string;
   time: string;
   donorName: string;

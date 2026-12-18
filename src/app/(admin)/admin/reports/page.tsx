@@ -1,5 +1,10 @@
-import { AdminListView } from "@/features/admin/admin-lists";
-export const metadata = { title: "Admin reports" };
-export default function Page() {
-  return <AdminListView kind="reports" />;
+import { ReportsWorkspace } from "@/features/admin/reports-workspace";
+
+export const metadata = { title: "Admin reports & support" };
+
+export default async function Page({ searchParams }: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab } = await searchParams;
+  return <ReportsWorkspace support={tab === "support"} />;
 }

@@ -388,19 +388,19 @@ export function RegisterForm() {
         <p className="mt-1 text-sm leading-6 text-muted-600">
           {tx(
             currentStep === 1
-              ? "Start with your contact details and a password."
+              ? usingGoogle ? "Check your name and add a phone number." : "Start with your contact details and a password."
               : currentStep === 2
                 ? "These details help coordinate food collection and delivery."
                 : "Check your details before creating the account.",
           )}
         </p>
       </div>
-      {currentStep === 1 && !usingGoogle && (
+      {currentStep === 1 && !usingGoogle && googleEnabled && (
         <div className="grid gap-3">
           <GoogleAuthButton mode="register" role={role} googleEnabled={googleEnabled} />
           <div className="flex items-center gap-3 text-xs font-semibold text-muted-600">
             <span className="h-px flex-1 bg-slate-200" />
-            <span>{tx("Or continue with")}</span>
+            <span>{tx("Or register with email")}</span>
             <span className="h-px flex-1 bg-slate-200" />
           </div>
         </div>
@@ -770,13 +770,7 @@ export function RegisterForm() {
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-xs leading-relaxed text-muted-600">
-                  {tx(
-                    "Email OTP delivery requires Gmail SMTP or Resend keys in .env.local. Password will still be encrypted securely with scrypt.",
-                  )}
-                </p>
-              )}
+              ) : null}
               <Checkbox
                 label={tx(
                   "I confirm my details and accept the food-sharing terms.",

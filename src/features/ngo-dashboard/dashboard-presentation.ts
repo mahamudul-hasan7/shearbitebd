@@ -1,5 +1,6 @@
 import { ACTIVE_CLAIM_STATUSES } from "../claims/types";
 import { ClaimStatus } from "@/lib/constants/statuses";
+import { earliestCollection } from "@/lib/pickup-deadline";
 import { distanceKm, isCoordinates } from "@/lib/locations";
 import type { ProfileBundle } from "@/services/profile.service";
 import type { DonationView } from "@/types/domain";
@@ -9,7 +10,15 @@ export const NEARBY_RADIUS_KM = 15;
 const priority: Partial<Record<ClaimStatus,number>> = { DELIVERED:1, PICKED_UP:2, ASSIGNED:3, RESERVED:4 };
 
 export function orderActiveClaims(items: NGOActiveClaim[]) {
-  return items.filter(({ claim }) => ACTIVE_CLAIM_STATUSES.has(claim.status)).sort((a,b) => (priority[a.claim.status] ?? 99) - (priority[b.claim.status] ?? 99) || Date.parse(a.donation.safePickupDeadline) - Date.parse(b.donation.safePickupDeadline) || a.claim.id.localeCompare(b.claim.id));
+  return items.filter(({ claim }) => ACTIVE_CLAIM_STATUSES.has(claim.status)).sort((a, b) => {
+    const stage = (priority[a.claim.status] ?? 99) - (priority[b.claim.status] ?? 99);
+    if (stage) return stage;
+    const beforePickup = a.claim.status === ClaimStatus.RESERVED || a.claim.status === ClaimStatus.ASSIGNED;
+    const time = beforePickup
+      ? earliestCollection(a.donation, b.donation)
+      : Date.parse(a.donation.safePickupDeadline) - Date.parse(b.donation.safePickupDeadline);
+    return time || a.claim.id.localeCompare(b.claim.id);
+  });
 }
 
 export function nearbyOverview(profile: ProfileBundle, donations: DonationView[]) {

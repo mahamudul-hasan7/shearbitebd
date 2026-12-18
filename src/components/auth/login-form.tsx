@@ -31,11 +31,10 @@ function getSafeDestination(
 }
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  google_not_configured:
-    "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local with redirect URI /api/auth/google/callback to enable Google Sign-In.",
+  google_not_configured: "Google sign-in is unavailable right now. Use email and password or try again later.",
   google_cancelled: "Google sign-in was cancelled. You can try again or use your email and password.",
   google_state_invalid: "Google sign-in session expired or could not be verified. Please try again.",
-  google_failed: "Could not complete Google sign-in. Please verify configuration or try email login.",
+  google_failed: "Could not sign in with Google. Try again or use email and password.",
   unverified_conflict:
     "An unverified account with this Gmail already exists. Verify your email or sign in with your password.",
   account_blocked: "This account is disabled or deleted and cannot sign in with Google.",
@@ -196,16 +195,20 @@ export function LoginForm() {
             ? tx("যাচাই করা হচ্ছে...")
             : tx("Sign in")}
       </Button>
-      <div className="flex items-center gap-3 text-xs font-semibold text-muted-600">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span>{tx("Or continue with")}</span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
-      <GoogleAuthButton
-        mode="login"
-        nextPath={searchParams.get("next") ?? undefined}
-        googleEnabled={googleEnabled}
-      />
+      {googleEnabled && (
+        <>
+          <div className="flex items-center gap-3 text-xs font-semibold text-muted-600">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>{tx("Or continue with")}</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+          <GoogleAuthButton
+            mode="login"
+            nextPath={searchParams.get("next") ?? undefined}
+            googleEnabled={googleEnabled}
+          />
+        </>
+      )}
       <p className={styles.signup}>
         {tx("Need an account?")}{" "}
         <Link href={ROUTES.auth.roleSelection}>{tx("Create an account")}</Link>

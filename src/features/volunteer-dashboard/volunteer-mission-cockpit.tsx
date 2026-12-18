@@ -6,6 +6,7 @@ import { DemoBadge } from "@/components/ui/demo-badge";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
 import { ReleaseMissionButton } from "./release-mission-button";
+import { missionDeadline } from "@/lib/pickup-deadline";
 import { RiderRefreshButton } from "./rider-refresh-button";
 import mobile from "./rider-mobile.module.css";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
@@ -116,8 +117,8 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     };
   }, [owner, missionId, revision, syncWithUserSession, loadMission]);
   const now = useClock();
-  const expired =
-    now !== null && !!mission?.safeDeadline && Date.parse(mission.safeDeadline) <= now;
+  const deadline = mission ? missionDeadline(mission) : undefined;
+  const expired = now !== null && !!deadline && Date.parse(deadline) <= now;
   const model = rescueNextStep({
     role: "volunteer",
     status: mission?.claimStatus || "ASSIGNED",
@@ -162,7 +163,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const active =
     !!mission &&
     !mission.incidentPaused &&
-    !(expired && mission.claimStatus === "PICKED_UP") &&
+    !expired &&
     !["CANCELLED", "EXPIRED", "DISPUTED", "DELIVERED", "DISTRIBUTED"].includes(
       mission.claimStatus || "",
     );
@@ -257,9 +258,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const routeHref = target ? navigationUrl(target, delivering ? mission?.pickupCoordinates : undefined)
     : street ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}` : undefined;
   const routeLabel = tx(target ? (delivering ? "Navigate to NGO" : "Navigate to pickup") : "Find address on map");
-  const pickupEnd = !delivering && mission?.pickupWindowEnd && Date.parse(mission.pickupWindowEnd) < Date.parse(mission.safeDeadline)
-    ? mission.pickupWindowEnd : undefined;
-  const deadline = pickupEnd || mission?.safeDeadline;
   const releaseControl = active && mission?.claimStatus === "ASSIGNED" && (
     <ReleaseMissionButton key={mission.id} title={mission.foodTitle} disabled={busy || stale || readingQrImage}
       onConfirm={releaseAssignedMission} />
@@ -399,7 +397,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         {deadline && (
                           <div className={mobile.deadline}>
                             <Clock3 size={15} aria-hidden="true" />
-                            {tx(pickupEnd ? "Pick up by" : "Safety deadline")}
+                            {tx(delivering ? "Safety deadline" : "Pick up by")}
                             <time dateTime={deadline}>
                               {new Date(deadline).toLocaleString(locale, { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                             </time>

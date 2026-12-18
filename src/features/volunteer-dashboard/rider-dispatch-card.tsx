@@ -8,6 +8,7 @@ import { formatDurationMinutes, localizeQuantityText } from "@/features/donation
 import { useClock } from "@/lib/hooks/use-clock";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
+import { pickupDeadline } from "@/lib/pickup-deadline";
 import type { AvailableDispatch } from "./volunteer-types";
 
 export function RiderDispatchCard({ dispatch, disabled, accepting, onAccept }: {
@@ -18,7 +19,7 @@ export function RiderDispatchCard({ dispatch, disabled, accepting, onAccept }: {
 }) {
   const tx = useUiText();
   const now = useClock();
-  const deadline = dispatch.safeDeadline && Date.parse(dispatch.safeDeadline);
+  const deadline = dispatch.safeDeadline && Date.parse(pickupDeadline(dispatch.safeDeadline, dispatch.pickupWindowEnd));
   const remaining = now && deadline
     ? Math.max(0, Math.ceil((deadline - now) / 60000))
     : dispatch.expiresInMins;
@@ -49,7 +50,7 @@ export function RiderDispatchCard({ dispatch, disabled, accepting, onAccept }: {
       </dl>
       <p className={`mt-auto flex items-center gap-2 text-xs font-semibold ${remaining <= 45 ? "text-rose-800" : "text-muted-600"}`}>
         <Clock3 size={16} aria-hidden="true" className="shrink-0" />
-        {expired ? tx("Safe food deadline passed") : tx("Safe deadline remaining:") + " " + formatDurationMinutes(remaining)}
+        {expired ? tx("Pickup time ended") : tx("Pickup time left") + " " + formatDurationMinutes(remaining)}
       </p>
       <Button type="button" fullWidth disabled={disabled || expired || accepting} onClick={() => void onAccept(dispatch.id)}>
         {tx(accepting ? "Assigning…" : "Accept mission")}

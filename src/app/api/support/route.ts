@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { ApiError, apiError, object, requireAuth, textField } from "@/lib/api";
+import { lockActiveAccount } from "@/lib/db/account-access";
+import { supportHref, supportInbox } from "@/lib/support";
 import { prisma } from "@/lib/prisma";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
 
@@ -9,22 +11,15 @@ const SUPPORT_CATEGORIES = ["ACCOUNT", "RESCUE", "VERIFICATION", "TECHNICAL", "O
 export async function GET() {
   try {
     const { user } = await requireAuth();
-    const tickets = await prisma.notification.findMany({
-      where: {
-        userId: user.id,
-        type: "SYSTEM",
-        title: { startsWith: "Support ticket " },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 10,
+    const tickets = await prisma.supportTicket.findMany({
+      where: { userId: user.id },
+      orderBy: [{ resolvedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
       select: {
-        id: true,
-        title: true,
-        message: true,
-        createdAt: true,
+        id: true, category: true, subject: true, message: true, referenceId: true,
+        createdAt: true, reply: true, resolvedAt: true,
       },
     });
-    return NextResponse.json({ tickets });
+    return NextResponse.json({ tickets }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return apiError(error);
   }
@@ -33,6 +28,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { user } = await requireAuth();
+    if (user.role === "ADMIN") throw new ApiError(403, "Use the support inbox.");
     const body = object(await request.json());
     const rawCategory = textField(body.category, "category", 40);
     if (!(SUPPORT_CATEGORIES as readonly string[]).includes(rawCategory)) {
@@ -50,6 +46,11 @@ export async function POST(request: Request) {
     const ticketId = `SUP-${randomUUID().slice(0, 8).toUpperCase()}`;
 
     const createdAt = await prisma.$transaction(async (tx) => {
+      await lockActiveAccount(tx, user.id);
+      const ticket = await tx.supportTicket.create({
+        data: { id: ticketId, userId: user.id, category: rawCategory, subject, message, referenceId: referenceId || null },
+        select: { createdAt: true },
+      });
       const admins = await tx.user.findMany({
         where: { role: "ADMIN", isActive: true, deletedAt: null },
         select: { id: true },
@@ -63,33 +64,27 @@ export async function POST(request: Request) {
             type: "SYSTEM",
             priority: "HIGH",
             title: `Support request ${ticketId} (${rawCategory})`,
-            message: `${user.displayName} (${user.role}, ${user.email}): ${subject} — ${message}${refNote}`,
-            href: "/admin/users",
+            message: "Open the support inbox to review this request.",
+            href: supportInbox,
           })),
         });
       }
 
-      const ownHref =
-        user.role === "NGO"
-          ? "/ngo/support"
-          : user.role === "DONOR"
-            ? "/donor/support"
-            : "/volunteer/notifications";
-      const receipt = await tx.notification.create({
+      await tx.notification.create({
         data: {
           userId: user.id,
           type: "SYSTEM",
           priority: "MEDIUM",
           title: `Support ticket ${ticketId}: ${subject}`,
           message: `${rawCategory}: ${message}${refNote}`,
-          href: ownHref,
+          href: supportHref(user.role),
         },
         select: { createdAt: true },
       });
-      return receipt.createdAt.toISOString();
+      return ticket.createdAt.toISOString();
     });
 
-    emitRescueEvent("support.created", `Support ticket ${ticketId} from ${user.displayName}`);
+    emitRescueEvent("support.created", "New support request");
     return NextResponse.json({ ticketId, createdAt }, { status: 201 });
   } catch (error) {
     return apiError(error);

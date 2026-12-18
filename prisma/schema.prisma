@@ -229,6 +229,8 @@ model User {
   ngoProfile       NGOProfile?
   volunteerProfile VolunteerProfile?
   notifications    Notification[]
+  supportTickets   SupportTicket[] @relation("SupportRequester")
+  supportReplies   SupportTicket[] @relation("SupportResponder")
   preferences      UserPreference?
   reportedIncidents IncidentReport[]
   sessions         AuthSession[]
@@ -750,6 +752,26 @@ model IncidentReview {
 
   @@index([incidentId, createdAt])
   @@map("incident_reviews")
+}
+
+model SupportTicket {
+  id           String    @id
+  userId       String
+  category     String
+  subject      String
+  message      String
+  referenceId  String?
+  createdAt    DateTime  @default(now())
+  reply        String?
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  requester User  @relation("SupportRequester", fields: [userId], references: [id], onDelete: Cascade)
+  responder User? @relation("SupportResponder", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([resolvedAt, createdAt])
+  @@map("support_tickets")
 }
 
 model Notification {

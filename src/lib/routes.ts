@@ -56,6 +56,7 @@ export const ROUTES = {
     dashboard: "/volunteer/dashboard",
     dispatches: "/volunteer/dispatches",
     history: "/volunteer/history",
+    support: "/volunteer/support",
     notifications: "/volunteer/notifications",
     mission: (missionId: string) => `/volunteer/missions/${missionId}`,
     reportIssue: (missionId: string) => `/volunteer/missions/${missionId}/report-issue`,

@@ -25,15 +25,13 @@
   ["Please wait…", "একটু অপেক্ষা করুন…"],
   ["Account deactivated. Sign in again to reactivate.", "অ্যাকাউন্ট সাময়িক বন্ধ হয়েছে। আবার লগইন করলেই চালু হবে।"],
   ["Account deleted. You can register again as a new user.", "অ্যাকাউন্ট মুছে ফেলা হয়েছে। নতুন করে নিবন্ধন করতে পারবেন।"],
-  ["Or continue with", "অথবা Google দিয়ে চালিয়ে যান"],
+  ["Or continue with", "অথবা"],
+  ["Or register with email", "অথবা ইমেইল দিয়ে নিবন্ধন করুন"],
+  ["Check your name and add a phone number.", "আপনার নাম যাচাই করে ফোন নম্বর দিন।"],
   ["Continue with Google", "Google দিয়ে এগিয়ে যান"],
   ["Sign in with Google", "Google দিয়ে লগইন করুন"],
   ["Register with Google", "Google দিয়ে রেজিস্ট্রেশন করুন"],
-  ["Google Sign-In is not configured yet", "Google লগইন এখনো কনফিগার করা হয়নি"],
-  [
-    "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local with redirect URI /api/auth/google/callback to enable Google Sign-In.",
-    "Google লগইন চালু করতে .env.local-এ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ও /api/auth/google/callback রিডাইরেক্ট URI যোগ করুন।"
-  ],
+  ["Google sign-in is unavailable right now. Use email and password or try again later.", "এখন Google দিয়ে লগইন করা যাচ্ছে না। ইমেইল ও পাসওয়ার্ড ব্যবহার করুন অথবা পরে আবার চেষ্টা করুন।"],
   [
     "Google sign-in was cancelled. You can try again or use your email and password.",
     "Google লগইন বাতিল করা হয়েছে। আবার চেষ্টা করুন অথবা ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।"
@@ -42,10 +40,7 @@
     "Google sign-in session expired or could not be verified. Please try again.",
     "Google লগইন সেশনটির মেয়াদ শেষ হয়েছে বা যাচাই করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
   ],
-  [
-    "Could not complete Google sign-in. Please verify configuration or try email login.",
-    "Google লগইন সম্পন্ন করা যায়নি। সেটিংস যাচাই করুন অথবা ইমেইল দিয়ে লগইন করুন।"
-  ],
+  ["Could not sign in with Google. Try again or use email and password.", "Google দিয়ে লগইন করা যায়নি। আবার চেষ্টা করুন অথবা ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।"],
   [
     "An unverified account with this Gmail already exists. Verify your email or sign in with your password.",
     "এই Gmail দিয়ে একটি অযাচাইকৃত অ্যাকাউন্ট আগেই খোলা রয়েছে। নিরাপত্তার জন্য আগে পাসওয়ার্ড দিয়ে লগইন করে ইমেইল যাচাই করুন।"
@@ -76,10 +71,6 @@
   ["Verify the 6-digit code sent to your email before creating the account.", "অ্যাকাউন্ট খোলার আগে আপনার ইমেইলে পাঠানো ৬ ডিজিটের কোড যাচাই করুন।"],
   ["Verification code sent to your inbox.", "আপনার ইমেইল ইনবক্সে যাচাই কোড পাঠানো হয়েছে।"],
   ["Email OTP verified successfully.", "ইমেইল OTP সফলভাবে যাচাই হয়েছে।"],
-  [
-    "Email OTP delivery requires Gmail SMTP or Resend keys in .env.local. Password will still be encrypted securely with scrypt.",
-    "লাইভ ইনবক্সে OTP কোড পাঠাতে .env.local-এ Gmail SMTP বা Resend কনফিগার করুন। আপনার পাসওয়ার্ড নিরাপদ scrypt হ্যাশে সংরক্ষিত হবে।"
-  ],
   ["Email verified via Google Sign-In", "Google সাইন-ইন দিয়ে ইমেইল স্বয়ংক্রিয়ভাবে যাচাই হয়েছে"],
   ["Reset password with Email OTP", "ইমেইল OTP দিয়ে পাসওয়ার্ড রিসেট"],
   ["Ask administrator for help", "অ্যাডমিনের সহায়তা চান"],

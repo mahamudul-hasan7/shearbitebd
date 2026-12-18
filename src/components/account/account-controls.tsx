@@ -20,7 +20,7 @@ interface Options {
   verifiedAction: string | null;
 }
 
-type Work = { activeRescues: number; openDonations: number; openRequests: number };
+type Work = { activeRescues: number; awaitingDistribution: number; openDonations: number; openRequests: number };
 
 export function AccountControls({ security }: { security: Options }) {
   const tx = useUiText();
@@ -96,6 +96,7 @@ function Review({ action, security, role, close }: {
   }, []);
 
   const blocked = work && (work.activeRescues || work.openDonations || work.openRequests);
+  const waiting = role === "VOLUNTEER" && work ? work.awaitingDistribution : 0;
   const canConfirm = work && !blocked && (verified || (security.hasPassword && password.length > 0)) &&
     (!remove || confirmation === "DELETE");
 
@@ -141,8 +142,16 @@ function Review({ action, security, role, close }: {
         {!work && !error && <p role="status">{tx("Checking active work…")}</p>}
         {blocked ? (
           <>
-            <Alert tone="warning" title={tx("Finish or close your active work first.")} />
-            {work.activeRescues > 0 && (
+            {waiting > 0 && (
+              <>
+                <Alert tone="warning" title={tx("Delivery is complete. Wait for the NGO to record distribution before changing your account.")} />
+                <ButtonLink href={ROUTES.volunteer.history}>{tx("View mission history")}</ButtonLink>
+              </>
+            )}
+            {(work.activeRescues > waiting || work.openDonations > 0 || work.openRequests > 0) && (
+              <Alert tone="warning" title={tx("Finish or close your active work first.")} />
+            )}
+            {work.activeRescues > waiting && (
               <ButtonLink href={role === "VOLUNTEER" ? ROUTES.volunteer.dashboard : role === "NGO" ? ROUTES.ngo.claims : ROUTES.donor.donations}>
                 {tx("View active rescues")}
               </ButtonLink>

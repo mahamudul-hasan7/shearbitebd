@@ -69,6 +69,14 @@ Donors and NGOs can open **Settings → Account security & active sessions**. Ri
 
 Run `npm run db:setup` or the Windows launcher after upgrading. The migration releases Google identities that were still linked to previously deleted accounts.
 
+## Pickup, account access and support
+
+NGO recommendations and rider offers use the earlier of the collection window end and the food safety deadline. After pickup, delivery uses the food safety deadline. Rider history uses the selected language and Bangladesh time. Riders who have delivered food must wait for the NGO to record distribution before closing their account.
+
+Donors, NGOs and riders can send a request from **Support**. Admins open **Reports → Support requests → Pending** and choose **Reply and resolve**. This sends one response and moves the ticket to **Resolved**. Users can open the notification or refresh Support to read their reply. Report food safety incidents from the rescue itself to pause the handover.
+
+The Windows launcher or `npm run db:setup` applies the support migration. It preserves previous receipts and imports matching support requests as pending. Set up Google OAuth to show the Google buttons on login and registration.
+
 ## End-to-End Rescue Lifecycle
 
 1. **Donor** saves a pickup address pin and publishes an unexpired surplus food listing.
@@ -266,8 +274,8 @@ Run the optional slide generators from the repository root. Both write their out
 
 This codebase was developed as a **university civic-tech project and functional pilot demo**. Before deploying to a public production environment, note the following intentional constraints documented in [`docs/REAL_IMPLEMENTATION.md`](docs/REAL_IMPLEMENTATION.md):
 
-1. **Plaintext Passwords (Demo-Only):** Passwords are stored and compared in plaintext by design for the university evaluation phase. Replace with `argon2` or `scrypt`/`bcrypt` password hashing and remove default seeded/admin passwords before production deployment.
-2. **Disconnected Secondary Modules:** Password reset email delivery, NGO team invitations, support ticket persistence, SMS/push notifications, and live background volunteer GPS/road-routing ETA are intentionally marked unavailable or pending rather than simulated.
+1. **Demo credentials.** New passwords use scrypt. Legacy plaintext credentials upgrade on successful password login. Replace seeded credentials and disable demo access before a public deployment.
+2. **Service configuration.** Google sign-in and password reset emails need provider credentials. In-app support uses PostgreSQL. SMS, push notifications, background GPS and road-routing ETA require additional integrations.
 3. **Database Binary Storage:** Uploaded food/evidence photos and verification documents are stored in PostgreSQL `Bytes` columns (`photo_assets` and `verification_documents`) for self-contained demos; migrate to object storage (S3/R2/GCS) for scale.
 4. **Food Safety & Impact Estimates:** Temperature/spoilage windows rely on donor declarations and deadlines rather than IoT sensors; CO2e and water-saved figures are illustrative estimates (`2.5 kg CO2e` and `250 L` per kg) rather than measured audits.
 

@@ -3805,8 +3805,15 @@ test("browser account controls fit mobile and desktop and close only after confi
 
 test("account deletion clears rider verification files without losing distributed meals or reviews", async () => {
   const rescue = await deliveredRescue();
+  const activity = () => jsonResult("/api/auth/account", { cookie: rescue.volunteer });
+  assert.equal((await activity()).awaitingDistribution, 1);
+  const history = await jsonResult("/api/missions", { cookie: rescue.volunteer });
+  const record = history.completedHistory.find(item => item.id === rescue.claim.id);
+  assert.equal(record.awaitingDistribution, true);
+  assert.ok(Number.isFinite(Date.parse(record.occurredAt)));
   await saveReceipt(rescue);
   assert.equal((await distribute(rescue, await distributionInput(rescue))).status, 201);
+  assert.equal((await activity()).awaitingDistribution, 0);
   const userId = rescue.volunteerUser.id;
   const claimId = rescue.claim.id;
   const doc = await prisma.verificationDocument.create({ data: {
@@ -3829,4 +3836,32 @@ test("account deletion clears rider verification files without losing distribute
   assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: claimId } })).status, "DISTRIBUTED");
   assert.equal((await prisma.distributionRecord.findUniqueOrThrow({ where: { claimId } })).mealsDistributed, 10);
   assert.equal((await prisma.impactRecord.findUniqueOrThrow({ where: { claimId } })).mealsRescued, 10);
+});
+
+test("support tickets are private and receive exactly one admin reply", async () => {
+  const donor = (await login("DONOR")).cookie;
+  const other = (await login("NGO")).cookie;
+  const admin = (await login("ADMIN")).cookie;
+  const body = { subject: "Pickup notes", category: "RESCUE", message: "How can I add directions?" };
+  const { ticketId } = await jsonResult("/api/support", { cookie: donor, method: "POST", body }, 201);
+  const mine = () => jsonResult("/api/support", { cookie: donor });
+  const inbox = status => jsonResult("/api/admin/support?status=" + status, { cookie: admin });
+  assert.equal((await mine()).tickets.find(t => t.id === ticketId).resolvedAt, null);
+  assert.equal((await jsonResult("/api/support", { cookie: other })).tickets.some(t => t.id === ticketId), false);
+  await jsonResult("/api/admin/support", { cookie: donor }, 403);
+  const send = (cookie, reply) => request("/api/admin/support", {
+    cookie, method: "PATCH", body: { id: ticketId, reply },
+  });
+  assert.equal((await send(other, "Not my ticket")).status, 403);
+  assert.equal((await send(admin, "  ")).status, 422);
+  assert.ok((await inbox("pending")).tickets.some(t => t.id === ticketId));
+  const replies = await Promise.all([send(admin, "Edit the pickup address."), send(admin, "Open the address form.")]);
+  assert.deepEqual(replies.map(r => r.status).sort(), [200, 409]);
+  const result = (await mine()).tickets.find(t => t.id === ticketId);
+  assert.ok(result.reply && result.resolvedAt);
+  assert.ok((await inbox("resolved")).tickets.some(t => t.id === ticketId));
+  assert.equal((await inbox("pending")).tickets.some(t => t.id === ticketId), false);
+  assert.equal(await prisma.notification.count({
+    where: { userId: "test-DONOR", title: `Support reply · ${ticketId}`, href: "/donor/support" },
+  }), 1);
 });

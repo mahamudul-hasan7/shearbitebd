@@ -1,5 +1,6 @@
 import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
+import { pickupDeadline } from "@/lib/pickup-deadline";
 import { coordinates, distanceKm } from "@/lib/locations";
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
 import { NextResponse } from "next/server";
@@ -21,7 +22,10 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
   const delivery = savedDeliveryAddress(row.deliveryAddressSnapshot) || (row.foodRequest ? requestAddress(row.foodRequest) : legacyDeliveryAddress(row.ngo.user.addresses));
   const pickup = coordinates(donation.pickupLatitude, donation.pickupLongitude);
   const measuredDistance = assigned && pickup && delivery?.coordinates ? distanceKm(pickup, delivery.coordinates) : 0;
-  const minutes = Math.max(0, Math.floor((donation.safePickupDeadline.getTime() - Date.now()) / 60000));
+  const safeDeadline = donation.safePickupDeadline.toISOString();
+  const pickupWindowEnd = donation.windowEnd.toISOString();
+  const cutoff = pickupDeadline(safeDeadline, pickupWindowEnd);
+  const minutes = Math.max(0, Math.ceil((Date.parse(cutoff) - Date.now()) / 60000));
   return { id: row.id, claimId: row.id, donationId: donation.id, isRealDb: true,
     donorName: donation.donor.organizationName || donation.donor.user.displayName,
     donorArea: assigned ? donation.pickupAddress.addressLine : donation.approximateArea,
@@ -29,7 +33,7 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
     ngoName: row.ngo.organizationName, ngoArea: assigned ? delivery?.addressLine || row.ngo.serviceAreas.join(", ") : row.foodRequest?.deliveryArea || row.ngo.serviceAreas.join(", "),
     ngoPhone: assigned ? row.ngo.publicPhone : "", ngoContact: assigned ? row.ngo.user.displayName : "",
     isDemo: isDemoAccount(donation.donor.user.email), foodType: donation.title, quantity: `${donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
-    safeDeadline: donation.safePickupDeadline.toISOString(), expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
+    safeDeadline, pickupWindowEnd, expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
     distanceKm: measuredDistance, storageCondition: donation.storageCondition, dietary: donation.dietaryTypes.join(", "), specialNote: assigned ? donation.specialInstructions || undefined : undefined };
 }
 

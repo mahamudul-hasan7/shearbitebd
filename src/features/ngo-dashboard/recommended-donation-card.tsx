@@ -7,6 +7,8 @@ import { LiveIcon } from "@/components/motion/live-icon";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { DonationPhoto } from "@/components/donation/donation-photo";
+import { useClock } from "@/lib/hooks/use-clock";
+import { pickupDeadline } from "@/lib/pickup-deadline";
 import { RescueClock } from "@/components/donor/rescue-clock";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +38,9 @@ export function RecommendedDonationCard({
   disabled?: boolean;
 }) {
   const tx = useUiText();
+  const cutoff = pickupDeadline(donation.safePickupDeadline, donation.pickup.windowEnd);
+  const now = useClock();
+  const closed = now !== null && now >= Date.parse(cutoff);
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   return (
@@ -57,7 +62,7 @@ export function RecommendedDonationCard({
           <Badge tone="neutral">
             {tx(FOOD_CATEGORY_LABELS[donation.category])}
           </Badge>
-          <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />
+          <RescueClock deadline={cutoff} status={donation.status} compact />
         </div>
         <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
         <p className={styles.recommendDescription}>{donation.description}</p>
@@ -117,7 +122,7 @@ export function RecommendedDonationCard({
         <div className={styles.recommendActions}>
           <Button
             className={`${ui.primaryAction} ${styles.recommendButton}`}
-            disabled={claiming || claimed || !canClaim || disabled}
+            disabled={claiming || claimed || !canClaim || disabled || closed}
             leftIcon={
               claiming ? undefined : (
                 <LiveIcon
@@ -130,7 +135,7 @@ export function RecommendedDonationCard({
             onClick={onClaim}
           >
             {tx(
-              claiming ? "Claiming…" : claimed ? "Claimed" : "Claim donation",
+              claiming ? "Claiming…" : claimed ? "Claimed" : closed ? "Pickup time ended" : "Claim donation",
             )}
           </Button>
           <ButtonLink
