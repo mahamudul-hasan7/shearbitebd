@@ -95,17 +95,17 @@ function AchievementsPanel() {
                 </div>
               </div>
             ) : <p className="text-sm font-semibold text-[var(--role-ink)]">{tx("All rescue milestones reached.")}</p>}
-            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label={tx("Rescue badges")}>
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-2" aria-label={tx("Rescue badges")}>
               {MILESTONES.map(({ target, label }) => {
                 const earned = data.completedRescues >= target;
                 const Icon = earned ? Check : LockKeyhole;
                 return (
                   <li key={target} data-earned={earned}
-                    className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--line)] p-2.5 data-[earned=true]:bg-[var(--role-soft)]">
+                    className="flex min-w-0 items-start gap-2 rounded-xl border border-[var(--line)] p-3 data-[earned=true]:bg-[var(--role-soft)]">
                     <Icon size={15} className="mt-0.5 shrink-0 text-[var(--role-ink)]" aria-hidden="true" />
-                    <div className="min-w-0 break-words">
-                      <p className="text-xs font-semibold text-ink-900">{tx(label)}</p>
-                      <p className="text-xs text-muted-600">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold leading-snug text-ink-900">{tx(label)}</p>
+                      <p className="mt-0.5 text-xs leading-snug text-muted-600">
                         {earned ? tx("Earned") : tx("Locked · {0} rescues", number(target))}
                       </p>
                     </div>
