@@ -166,15 +166,26 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
         donation && (
           <div className="flex flex-wrap items-center gap-2.5">
             {donation.status === DonationStatus.DISTRIBUTED && (
-              <a
-                href={`/api/certificates/${encodeURIComponent(donation.id)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-extrabold text-amber-900 shadow-xs hover:bg-amber-100"
-              >
-                <ShieldCheck className="size-4 text-amber-700" />
-                <span>{tx("Download CSR Certificate (PDF)")}</span>
-              </a>
+              <>
+                <a
+                  href={`/api/certificates/${encodeURIComponent(donation.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-extrabold text-amber-900 shadow-xs hover:bg-amber-100"
+                >
+                  <ShieldCheck className="size-4 text-amber-700" />
+                  <span>{tx("Download CSR Certificate (PDF)")}</span>
+                </a>
+                <a
+                  href={`/verify/${encodeURIComponent(donation.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 shadow-xs hover:bg-emerald-50"
+                >
+                  <ShieldCheck className="size-4 text-emerald-600" />
+                  <span>{tx("Verify online")}</span>
+                </a>
+              </>
             )}
             <ButtonLink
               href={ROUTES.donor.donationTracking(donation.id)}
