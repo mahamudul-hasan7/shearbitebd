@@ -10,6 +10,7 @@ import { ROUTES } from "@/lib/routes";
 import { supportInbox, type SupportTicketRow } from "@/lib/support";
 import { apiRequest } from "@/services/http";
 import { AdminListView } from "./admin-lists";
+import { AnalyticsPanel } from "./analytics-panel";
 import { Empty, Feedback, Pager, useAdminDate, useAdminQuery } from "./admin-shared";
 import styles from "./admin.module.css";
 
@@ -19,19 +20,22 @@ const tabClass = (active: boolean) =>
   "inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-sm font-semibold " +
   (active ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-emerald-50");
 
-export function ReportsWorkspace({ support }: { support: boolean }) {
+export function ReportsWorkspace({ activeTab }: { activeTab: "reports" | "support" | "analytics" }) {
   const tx = useUiText();
   return (
     <>
-      <nav aria-label={tx("Reports and support")} className="mb-4 inline-grid grid-cols-2 rounded-2xl border border-white bg-white/80 p-1">
-        <Link className={tabClass(!support)} aria-current={!support ? "page" : undefined} href={ROUTES.admin.reports}>
+      <nav aria-label={tx("Reports and support")} className="mb-4 inline-grid grid-cols-3 rounded-2xl border border-white bg-white/80 p-1">
+        <Link className={tabClass(activeTab === "reports")} aria-current={activeTab === "reports" ? "page" : undefined} href={ROUTES.admin.reports}>
           {tx("Rescue reports")}
         </Link>
-        <Link className={tabClass(support)} aria-current={support ? "page" : undefined} href={supportInbox}>
+        <Link className={tabClass(activeTab === "support")} aria-current={activeTab === "support" ? "page" : undefined} href={supportInbox}>
           {tx("Support requests")}
         </Link>
+        <Link className={tabClass(activeTab === "analytics")} aria-current={activeTab === "analytics" ? "page" : undefined} href={`${ROUTES.admin.reports}?tab=analytics`}>
+          {tx("Analytics")}
+        </Link>
       </nav>
-      {support ? <SupportInbox /> : <AdminListView kind="reports" />}
+      {activeTab === "support" ? <SupportInbox /> : activeTab === "analytics" ? <AnalyticsPanel /> : <AdminListView kind="reports" />}
     </>
   );
 }

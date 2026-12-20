@@ -234,6 +234,7 @@ model User {
   preferences      UserPreference?
   reportedIncidents IncidentReport[]
   sessions         AuthSession[]
+  pushSubscriptions PushSubscription[]
   issuedChallenges HandoverChallenge[]
   photos           PhotoAsset[]
   incidentReviews  IncidentReview[]
@@ -442,6 +443,7 @@ model Donation {
   publishedAt           DateTime?
   cancelledAt           DateTime?
   cancellationReason    String?
+  expiryWarningSentAt   DateTime?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
 
@@ -451,6 +453,7 @@ model Donation {
   photos                PhotoAsset[]
 
   @@unique([donorProfileId, submissionKey])
+  @@index([status, expiryWarningSentAt])
   @@map("donations")
 }
 
@@ -880,4 +883,19 @@ model EmailOtpChallenge {
   @@index([email, purpose, createdAt])
   @@index([expiresAt])
   @@map("email_otp_challenges")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

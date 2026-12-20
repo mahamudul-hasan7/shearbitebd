@@ -124,6 +124,12 @@ export async function saveDistribution(id: string, input: Record<string, unknown
     if (claim.foodRequestId) await refreshRequestProgress(tx, claim.foodRequestId);
     await tx.nGOProfile.update({ where: { id: claim.ngoProfileId }, data: { completedRescues: { increment: 1 }, peopleHelped: { increment: beneficiariesServed } } });
     await tx.notification.createMany({ data: [claim.donation.donor.userId, claim.ngo.userId, ...(claim.volunteer ? [claim.volunteer.userId] : [])].map((userId) => ({ userId, type: "IMPACT", title: "Distribution recorded", message: `${mealsDistributed} meals served to ${beneficiariesServed} people.`, href: userId === claim.ngo.userId ? "/ngo/impact" : userId === claim.donation.donor.userId ? `/donor/donations/${claim.donationId}` : "/volunteer/history" })) });
-    return distribution;
+    return {
+      distribution,
+      pushRecipients: [
+        { userId: claim.donation.donor.userId, url: `/donor/donations/${claim.donationId}` },
+        ...(claim.volunteer ? [{ userId: claim.volunteer.userId, url: "/volunteer/history" }] : []),
+      ],
+    };
   });
 }

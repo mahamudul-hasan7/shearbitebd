@@ -3,9 +3,12 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type PointerEvent,
 } from "react";
@@ -54,12 +57,128 @@ const compactLabels: Record<string, { bn: string; en: string }> = {
   "হোম": { bn: "মূল পাতা", en: "Home" },
   "কমান্ড": { bn: "মূল পাতা", en: "Home" },
   "অনুদান": { bn: "অনুদান", en: "Posts" },
+  "পোস্ট": { bn: "পোস্ট", en: "Post" },
+  "অ্যালার্ট": { bn: "খবর", en: "Alerts" },
+  "প্রোফাইল": { bn: "প্রোফাইল", en: "Profile" },
   "খাদ্য খুঁজুন": { bn: "খুঁজুন", en: "Find" },
+  "চাহিদা": { bn: "চাহিদা", en: "Request" },
   "ক্লেইম": { bn: "ক্লেইম", en: "Claims" },
   "ডিসপ্যাচ": { bn: "ডিসপ্যাচ", en: "Jobs" },
   "মিশন": { bn: "মিশন", en: "Mission" },
+  "হিস্ট্রি": { bn: "হিস্ট্রি", en: "History" },
   "আইডি কার্ড": { bn: "আইডি", en: "ID card" },
 };
+
+const NON_TEXT_INPUT_TYPES = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target.tagName === "TEXTAREA") return true;
+  if (target.tagName === "INPUT") {
+    const type = (target as HTMLInputElement).type.toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(type);
+  }
+  return false;
+}
+
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    let focusedEditable = false;
+
+    const evaluate = () => {
+      const mobile = window.innerWidth < 1024;
+      const shrunk = viewport
+        ? window.innerHeight - viewport.height > 140
+        : false;
+      const next = mobile && (shrunk || (focusedEditable && window.matchMedia("(pointer: coarse)").matches));
+      setOpen(next);
+      if (next) {
+        document.documentElement.dataset.keyboardOpen = "true";
+      } else {
+        delete document.documentElement.dataset.keyboardOpen;
+      }
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      focusedEditable = isEditableTarget(event.target);
+      evaluate();
+    };
+    const handleFocusOut = () => {
+      focusedEditable = false;
+      window.setTimeout(() => {
+        focusedEditable = isEditableTarget(document.activeElement);
+        evaluate();
+      }, 60);
+    };
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+    viewport?.addEventListener("resize", evaluate);
+    window.addEventListener("resize", evaluate);
+
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+      viewport?.removeEventListener("resize", evaluate);
+      window.removeEventListener("resize", evaluate);
+      delete document.documentElement.dataset.keyboardOpen;
+    };
+  }, []);
+
+  return open;
+}
+
+function matchesTabRoute(
+  role: PortalRole,
+  tabHref: string,
+  activeHref: string,
+  pathname: string,
+): boolean {
+  const check = (prefix: string) =>
+    activeHref === prefix ||
+    activeHref.startsWith(prefix + "/") ||
+    pathname === prefix ||
+    pathname.startsWith(prefix + "/");
+
+  if (tabHref === activeHref || pathname === tabHref) return true;
+  if (dashboardHrefs.has(tabHref)) return false;
+
+  if (tabHref.includes("#")) return false;
+  if (activeHref.startsWith(tabHref + "/") || pathname.startsWith(tabHref + "/")) {
+    return true;
+  }
+
+  if (role === "donor" && tabHref === ROUTES.donor.profile) {
+    return (
+      check(ROUTES.donor.settings) ||
+      check(ROUTES.donor.addresses) ||
+      check(ROUTES.donor.support) ||
+      check(ROUTES.donor.ngos)
+    );
+  }
+  if (role === "ngo" && tabHref === ROUTES.ngo.discover) {
+    return check("/ngo/donations");
+  }
+  if (role === "ngo" && tabHref === ROUTES.ngo.claims) {
+    return check(ROUTES.ngo.requests);
+  }
+  return false;
+}
 
 function getMobileTabs(role: PortalRole, missionHref: string): MobileTabItem[] {
   switch (role) {
@@ -131,29 +250,41 @@ function getMobileTabs(role: PortalRole, missionHref: string): MobileTabItem[] {
 export function MobileBottomNavigation({
   role,
   activeHref,
+  hidden = false,
 }: {
   role: PortalRole;
   activeHref: string;
   unreadNotifications?: number;
+  hidden?: boolean;
 }) {
   const tx = useUiText();
   const { language } = useLanguage();
+  const pathname = usePathname();
+  const keyboardOpen = useKeyboardOpen();
+  const isHidden = hidden || keyboardOpen;
   const { dutyMissionId } = useVolunteerStore();
   const feed = useNotificationFeed();
   const unreadNotifications = feed.notifications.filter(
     (item) => !item.read,
   ).length;
   const items = getMobileTabs(role, currentMissionHref(dutyMissionId));
-  const isTabActive = (href: string) =>
-    href === activeHref ||
-    (!dashboardHrefs.has(href) && activeHref.startsWith(href));
+  const isTabActive = (item: MobileTabItem) => {
+    if (
+      role === "volunteer" &&
+      item.isPrimary &&
+      pathname.startsWith("/volunteer/missions/")
+    ) {
+      return true;
+    }
+    return matchesTabRoute(role, item.href, activeHref, pathname);
+  };
   const activeIndex = items.findIndex(
-    (item) => !item.isPrimary && isTabActive(item.href),
+    (item) => !item.isPrimary && isTabActive(item),
   );
   const selection = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
-    if (activeIndex < 0) return;
+    if (activeIndex < 0 || isHidden) return;
     const previous = lastSelection.get(role);
     lastSelection.set(role, activeIndex);
     const element = selection.current;
@@ -184,7 +315,7 @@ export function MobileBottomNavigation({
       animation.cancel();
       preference.removeEventListener("change", stop);
     };
-  }, [role, activeIndex]);
+  }, [role, activeIndex, isHidden]);
 
   function reflectTouch(event: PointerEvent<HTMLElement>) {
     const element = event.currentTarget;
@@ -200,9 +331,12 @@ export function MobileBottomNavigation({
       onPointerDown={reflectTouch}
       onPointerMove={reflectTouch}
       aria-label={tx("Mobile Bottom App Navigation")}
+      aria-hidden={isHidden || undefined}
+      inert={isHidden || undefined}
       data-testid="mobile-bottom-nav"
       data-role={role}
       data-active-index={activeIndex}
+      data-hidden={isHidden ? "true" : "false"}
     >
       <div className={styles.items}>
         <span
@@ -214,7 +348,7 @@ export function MobileBottomNavigation({
         />
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = isTabActive(item.href);
+          const isActive = isTabActive(item);
           const label = compactLabels[item.label]?.[language] ?? tx(item.label);
 
           if (item.isPrimary) {

@@ -3,6 +3,7 @@
 import { Lock, MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createRequestId } from "@/lib/request-id";
+import { usePortalOverlayFocus } from "@/components/layout/portal-frame";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import styles from "./mission-chat.module.css";
@@ -31,6 +32,7 @@ export function MissionChat({
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null), list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [unread, setUnread] = useState(0);
+  usePortalOverlayFocus(open);
   const [serverClosed, setServerClosed] = useState(closed);
   const isClosed = closed || serverClosed;
   const [messages, setMessages] = useState<Message[]>([]), [loaded, setLoaded] = useState(false);

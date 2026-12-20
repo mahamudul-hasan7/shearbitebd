@@ -151,6 +151,11 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     riderLocationSharing={claim?.riderLocationSharing}
                     riderName={data.volunteer?.name}
                     routeStage={claim?.routeStage}
+                    deadlineIso={
+                      claim?.routeStage === "cargo_loaded" || claim?.routeStage === "en_route_dropoff"
+                        ? donation.safePickupDeadline
+                        : donation.pickup.windowEnd
+                    }
                   />
                 </RescueMapDisclosure>
               }

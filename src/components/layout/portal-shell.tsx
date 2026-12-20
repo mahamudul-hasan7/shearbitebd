@@ -85,12 +85,7 @@ export function PortalShell({
     notificationHref,
   ]);
   const shouldHideMobileNav =
-    hideMobileNav ||
-    focusedPortalPath(pathname) ||
-    activeHref.endsWith("/new") ||
-    activeHref.includes("/tracking") ||
-    activeHref.includes("/confirm-delivery") ||
-    activeHref.includes("/missions/");
+    hideMobileNav || focusedPortalPath(pathname);
 
   const content = (
     <PageContainer
@@ -209,14 +204,13 @@ export function PortalShell({
             unreadNotifications={unreadNotifications}
           />
           {content}
-          {/* Native Mobile Bottom Navigation App Bar (auto-hidden in focused action flows) */}
-          {!shouldHideMobileNav && (
-            <MobileBottomNavigation
-              role={role}
-              activeHref={activeHref}
-              unreadNotifications={unreadNotifications}
-            />
-          )}
+          {/* Native Mobile Bottom Navigation App Bar (kept mounted, slides away in Focus Mode) */}
+          <MobileBottomNavigation
+            role={role}
+            activeHref={activeHref}
+            unreadNotifications={unreadNotifications}
+            hidden={shouldHideMobileNav}
+          />
         </div>
         <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>

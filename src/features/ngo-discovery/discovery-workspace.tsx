@@ -57,6 +57,8 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
       activeHref={
         mode === "list" ? ROUTES.ngo.discover : ROUTES.ngo.discoverMap
       }
+      backHref={mode === "map" ? ROUTES.ngo.discover : undefined}
+      backLabel={tx("Go back")}
       title={tx("Discover food")}
       description={tx(
         "Find a donation your community can use, then review it before claiming.",

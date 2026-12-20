@@ -1,12 +1,14 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import QRCode from "qrcode";
 import { ApiError, apiError, requireAuth } from "@/lib/api";
+import { requestOrigin } from "@/lib/auth/google-oauth";
+import { computeCertificateDigest, sanitizePdfText } from "@/lib/certificate";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/lib/constants/roles";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ donationId: string }> },
 ) {
   try {
@@ -39,34 +41,34 @@ export async function GET(
       );
     }
 
-    const isDonor =
-      user.role === UserRole.DONOR &&
-      donation.donor.userId === user.id;
-    const isNgo =
-      user.role === UserRole.NGO && claim.ngo.userId === user.id;
+    const isDonor = user.role === UserRole.DONOR && donation.donor.userId === user.id;
+    const isNgo = user.role === UserRole.NGO && claim.ngo.userId === user.id;
     const isAdmin = user.role === UserRole.ADMIN;
     if (!isDonor && !isNgo && !isAdmin) {
       throw new ApiError(403, "You cannot download this rescue certificate.");
     }
 
-    const meals =
-      claim.distributionRecord?.mealsDistributed ?? donation.estimatedMeals;
-    const beneficiaries =
-      claim.distributionRecord?.beneficiariesServed ?? meals;
-    const co2Kg =
-      claim.impactRecord?.estimatedCo2PreventedKg ?? Number((meals * 1.25).toFixed(1));
-    const waterL =
-      claim.impactRecord?.estimatedWaterSavedLitres ?? Math.round(meals * 125);
-    const digest = createHash("sha256")
-      .update(`${donation.id}:${claim.id}:${meals}:${claim.distributedAt?.toISOString() ?? ""}`)
-      .digest("hex")
-      .slice(0, 16)
-      .toUpperCase();
+    const meals = claim.distributionRecord?.mealsDistributed ?? donation.estimatedMeals;
+    const beneficiaries = claim.distributionRecord?.beneficiariesServed ?? meals;
+    const co2Kg = claim.impactRecord?.estimatedCo2PreventedKg ?? Number((meals * 1.25).toFixed(1));
+    const waterL = claim.impactRecord?.estimatedWaterSavedLitres ?? Math.round(meals * 125);
+    const distributedIso = (claim.distributedAt ?? claim.updatedAt).toISOString();
+    const digest = computeCertificateDigest(donation.id, claim.id, meals, claim.distributedAt?.toISOString() ?? "");
+
+    const origin = requestOrigin(request);
+    const verifyUrl = `${origin}/verify/${encodeURIComponent(donation.id)}?code=${digest}`;
+    const qrPng = await QRCode.toBuffer(verifyUrl, {
+      type: "png",
+      width: 220,
+      margin: 1,
+      color: { dark: "#064e3b", light: "#ffffff" },
+    });
 
     const pdf = await PDFDocument.create();
     const page = pdf.addPage([842, 595]); // A4 Landscape
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
     const regular = await pdf.embedFont(StandardFonts.Helvetica);
+    const qrImage = await pdf.embedPng(qrPng);
 
     const deepGreen = rgb(0.012, 0.153, 0.114);
     const emerald = rgb(0.02, 0.588, 0.412);
@@ -110,12 +112,13 @@ export async function GET(
       color: muted,
     });
 
-    const donorName = donation.donor.organizationName || donation.donor.user.displayName;
-    const ngoName = claim.ngo.organizationName || claim.ngo.user.displayName;
-    const riderName = claim.volunteer?.user.displayName || "Verified Volunteer Squad";
+    const donorName = sanitizePdfText(donation.donor.organizationName || donation.donor.user.displayName, "Verified Donor");
+    const ngoName = sanitizePdfText(claim.ngo.organizationName || claim.ngo.user.displayName, "Verified NGO");
+    const riderName = sanitizePdfText(claim.volunteer?.user.displayName || "Verified Volunteer Squad", "Verified Volunteer");
+    const safeTitle = sanitizePdfText(donation.title, "Surplus Food Rescue Batch");
 
     page.drawText(donorName, { x: 64, y: 396, size: 24, font: bold, color: deepGreen });
-    page.drawText(`Batch Title: ${donation.title}`, { x: 64, y: 364, size: 13, font: bold, color: slate });
+    page.drawText(`Batch Title: ${safeTitle}`, { x: 64, y: 364, size: 13, font: bold, color: slate });
     page.drawText(`Receiving Charity: ${ngoName}   |   Delivered By: ${riderName}`, {
       x: 64,
       y: 340,
@@ -146,28 +149,31 @@ export async function GET(
       page.drawText(box.value, { x: bx + 14, y: boxY + 32, size: 16, font: bold, color: box.accent });
     });
 
-    page.drawText(`Batch ID: ${donation.id}`, { x: 64, y: 150, size: 10.5, font: regular, color: slate });
-    page.drawText(`Distributed At: ${(claim.distributedAt ?? claim.updatedAt).toISOString()}`, {
+    // Bottom left cryptographic & audit details
+    page.drawText(`Batch ID: ${donation.id}`, { x: 64, y: 152, size: 10.5, font: regular, color: slate });
+    page.drawText(`Distributed At: ${distributedIso}`, { x: 64, y: 132, size: 10.5, font: regular, color: slate });
+    page.drawText(`Cryptographic Audit Digest (SHA-256): ${digest}`, { x: 64, y: 112, size: 10.5, font: bold, color: deepGreen });
+    page.drawText(`Verify URL: ${verifyUrl}`, { x: 64, y: 92, size: 8.5, font: regular, color: emerald });
+    page.drawText("Methodology: Dual HMAC-OTP/QR Handover + NGO Receipt Reconciliation + Proxy Factors", {
       x: 64,
-      y: 130,
-      size: 10.5,
-      font: regular,
-      color: slate,
-    });
-    page.drawText(`Cryptographic Audit Digest (SHA-256): ${digest}`, {
-      x: 64,
-      y: 110,
-      size: 10.5,
-      font: bold,
-      color: deepGreen,
-    });
-    page.drawText("Methodology: Dual HMAC-OTP Handover + NGO Receipt Reconciliation + EPA/FAO Proxy Factors", {
-      x: 64,
-      y: 66,
-      size: 9.5,
+      y: 62,
+      size: 9.2,
       font: regular,
       color: muted,
     });
+
+    // Bottom right scannable QR verification card
+    page.drawRectangle({
+      x: 656,
+      y: 58,
+      width: 122,
+      height: 140,
+      color: rgb(1, 1, 1),
+      borderColor: rgb(0.75, 0.88, 0.82),
+      borderWidth: 1.5,
+    });
+    page.drawImage(qrImage, { x: 669, y: 84, width: 96, height: 96 });
+    page.drawText("SCAN TO VERIFY", { x: 676, y: 69, size: 8.5, font: bold, color: deepGreen });
 
     const bytes = await pdf.save();
     return new NextResponse(Buffer.from(bytes), {

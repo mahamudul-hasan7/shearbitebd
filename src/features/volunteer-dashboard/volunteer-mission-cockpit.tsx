@@ -698,6 +698,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       riderLocationSharing={mission.riderLocationSharing}
                       riderName={session?.displayName}
                       routeStage={mission.currentStage}
+                      deadlineIso={
+                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff"
+                          ? mission.safeDeadline
+                          : mission.pickupWindowEnd || mission.safeDeadline
+                      }
                     />
                   </div>
                 </RescueMapDisclosure>

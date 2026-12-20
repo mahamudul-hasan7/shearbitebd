@@ -13,6 +13,7 @@ import { activeVolunteerMission } from "@/lib/db/rescue-access";
 import { expireOpenDonations } from "@/lib/db/rescue";
 import { currentDutyMission, volunteerDutyDto } from "@/lib/db/volunteer-duty";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
+import { fireAndForgetPush } from "@/lib/push/web-push";
 
 const include = { donation: { include: { donor: { include: { user: true } }, pickupAddress: true } }, ngo: { include: { user: { include: { addresses: true } } } }, foodRequest: true } satisfies Prisma.ClaimInclude;
 type DispatchRow = Prisma.ClaimGetPayload<{ include: typeof include }>;
@@ -84,6 +85,18 @@ export async function POST(request: Request) {
     });
     const claim = await prisma.claim.findUniqueOrThrow({ where: { id }, include });
     emitRescueEvent("mission.accepted", `${user.displayName} accepted dispatch for ${claim.donation.title}`);
+    fireAndForgetPush([claim.donation.donor.userId], {
+      title: "রাইডার অ্যাসাইন হয়েছে!",
+      body: `${user.displayName} আপনার “${claim.donation.title}” পিকআপ করতে আসছেন।`,
+      url: `/donor/donations/${claim.donationId}`,
+      tag: `dispatch-${id}`,
+    });
+    fireAndForgetPush([claim.ngo.userId], {
+      title: "রাইডার অ্যাসাইন হয়েছে!",
+      body: `${user.displayName} “${claim.donation.title}” ডেলিভারির দায়িত্ব নিয়েছেন।`,
+      url: `/ngo/claims/${id}`,
+      tag: `dispatch-${id}`,
+    });
     return NextResponse.json({ success: true, claimId: id, dispatch: dispatchDto(claim, true) });
   } catch (error) { return apiError(error); }
 }

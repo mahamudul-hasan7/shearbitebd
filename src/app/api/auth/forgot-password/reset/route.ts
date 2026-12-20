@@ -3,6 +3,8 @@ import { ApiError, apiError } from "@/lib/api";
 import { readObjectBody } from "@/lib/auth/server";
 import { consumeEmailVerificationToken, verifyEmailOtp } from "@/lib/auth/email-otp";
 import { hashPassword } from "@/lib/auth/password";
+import { sendSecurityAlertEmail } from "@/lib/auth/mailer";
+import { fireAndForgetPush } from "@/lib/push/web-push";
 import { validateEmail, validatePassword } from "@/features/auth/validation";
 import { prisma } from "@/lib/prisma";
 
@@ -42,6 +44,18 @@ export async function POST(request: Request) {
         },
       });
       await tx.authSession.deleteMany({ where: { userId: user.id } });
+    });
+
+    void sendSecurityAlertEmail({
+      to: user.email,
+      event: "PASSWORD_RESET",
+      userAgent: request.headers.get("user-agent") ?? undefined,
+    }).catch(() => undefined);
+    fireAndForgetPush([user.id], {
+      title: "ShareBite BD নিরাপত্তা সতর্কতা",
+      body: "আপনার পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।",
+      url: "/login",
+      tag: "sharebite-security",
     });
 
     return NextResponse.json({ reset: true }, { headers: { "Cache-Control": "no-store" } });

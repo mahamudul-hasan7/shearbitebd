@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { AccountSecurityCard } from "@/components/account/account-security-card";
+import { PushNotificationCard } from "@/components/account/push-notification-card";
 import {
   DashboardMetric,
   DashboardMetrics,
@@ -477,6 +478,7 @@ export function VolunteerIdCardView() {
               </Card>
 
               <VerificationDocumentPanel />
+              <PushNotificationCard />
               <AccountSecurityCard />
             </div>
 

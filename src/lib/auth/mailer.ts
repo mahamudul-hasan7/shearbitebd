@@ -273,3 +273,41 @@ export async function sendOtpEmail({
   }
   throw new ApiError(503, "ইমেইল পাঠানো সেটআপ করা নেই (SMTP বা Resend কনফিগার করুন)।");
 }
+
+export async function sendSecurityAlertEmail({
+  to,
+  event,
+  userAgent,
+}: {
+  to: string;
+  event: "PASSWORD_CHANGED" | "PASSWORD_RESET";
+  userAgent?: string;
+}): Promise<void> {
+  const provider = getEmailDeliveryProvider();
+  if (provider === "none") return;
+
+  const heading =
+    event === "PASSWORD_RESET"
+      ? "ShareBite BD পাসওয়ার্ড রিসেট সম্পন্ন হয়েছে"
+      : "ShareBite BD পাসওয়ার্ড পরিবর্তন করা হয়েছে";
+  const subject = heading;
+  const deviceLine = userAgent ? userAgent.slice(0, 120) : "Unknown browser";
+  const when = new Date().toLocaleString("en-BD", { timeZone: "Asia/Dhaka" });
+  const text = `${heading}\n\nসময়: ${when} (Asia/Dhaka)\nডিভাইস: ${deviceLine}\n\nনিরাপত্তার জন্য অন্য সব ডিভাইসের সেশন বন্ধ করা হয়েছে। আপনি এই পরিবর্তন না করে থাকলে দ্রুত পাসওয়ার্ড রিসেট করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।`;
+  const html = `
+  <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f4fbf7;border-radius:16px;border:1px solid #ccead9;color:#0f2e22;">
+    <div style="font-size:18px;font-weight:800;color:#065f46;margin-bottom:8px;">ShareBite BD</div>
+    <h1 style="font-size:18px;margin:0 0 12px;color:#022c22;">${heading}</h1>
+    <p style="font-size:14px;line-height:1.65;margin:0 0 12px;color:#335346;">
+      <strong>সময়:</strong> ${when} (Asia/Dhaka)<br/>
+      <strong>ডিভাইস:</strong> ${deviceLine.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}
+    </p>
+    <p style="font-size:13px;line-height:1.6;color:#527164;margin:0;">নিরাপত্তার জন্য অন্য সব ডিভাইস থেকে লগআউট করা হয়েছে। আপনি এই পরিবর্তন না করে থাকলে দ্রুত পাসওয়ার্ড রিসেট করুন।</p>
+  </div>`.trim();
+
+  if (provider === "resend") {
+    await sendViaResend({ to, subject, html, text });
+    return;
+  }
+  await sendViaSmtp({ to, subject, html, text });
+}

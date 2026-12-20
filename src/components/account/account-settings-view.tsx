@@ -17,6 +17,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { AccountSecurityCard } from "@/components/account/account-security-card";
+import { PushNotificationCard } from "@/components/account/push-notification-card";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { RoleBadge } from "@/components/portal/role-badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -286,6 +287,8 @@ export function AccountSettingsView({ role }: { role: "donor" | "ngo" }) {
                 </div>
               </CardContent>
             </Card>
+            {/* PWA Install & Web Push */}
+            <PushNotificationCard />
             {/* Security Center & Sessions */}
             <AccountSecurityCard />
           </div>

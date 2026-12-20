@@ -4,6 +4,7 @@ export interface RescueRealtimeEvent {
   type:
     | "donation.created"
     | "donation.cancelled"
+    | "donation.expiring"
     | "claim.created"
     | "claim.cancelled"
     | "mission.accepted"

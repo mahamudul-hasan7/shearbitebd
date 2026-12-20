@@ -1,10 +1,13 @@
 import { ReportsWorkspace } from "@/features/admin/reports-workspace";
 
-export const metadata = { title: "Admin reports & support" };
+export const metadata = { title: "Admin reports, analytics & support" };
 
-export default async function Page({ searchParams }: {
+export default async function Page({
+  searchParams,
+}: {
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { tab } = await searchParams;
-  return <ReportsWorkspace support={tab === "support"} />;
+  const activeTab = tab === "support" ? "support" : tab === "analytics" ? "analytics" : "reports";
+  return <ReportsWorkspace activeTab={activeTab} />;
 }

@@ -3,6 +3,7 @@ import { ApiError, apiError, object, requireAuth, textField } from "@/lib/api";
 import { UserRole } from "@/lib/constants/roles";
 import { prisma } from "@/lib/prisma";
 import { supportHref } from "@/lib/support";
+import { fireAndForgetPush } from "@/lib/push/web-push";
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +36,7 @@ export async function PATCH(request: Request) {
     const body = object(await request.json());
     const id = textField(body.id, "ticket ID", 120);
     const reply = textField(body.reply, "reply", 1500);
+    let notifyTarget: { userId: string; href: string } | null = null;
     await prisma.$transaction(async (tx) => {
       const ticket = await tx.supportTicket.findUnique({
         where: { id },
@@ -47,14 +49,25 @@ export async function PATCH(request: Request) {
         data: { reply, resolvedAt: new Date(), resolvedById: user.id },
       });
       if (!result.count) throw new ApiError(409, "This request has already been answered. Refresh to see the reply.");
+      const href = supportHref(ticket.requester.role);
       await tx.notification.create({
         data: {
           userId: ticket.userId, type: "SYSTEM", priority: "MEDIUM",
           title: `Support reply · ${id}`, message: "Your support request was answered. Open support to read the reply.",
-          href: supportHref(ticket.requester.role),
+          href,
         },
       });
+      notifyTarget = { userId: ticket.userId, href };
     });
+    if (notifyTarget) {
+      const target = notifyTarget as { userId: string; href: string };
+      fireAndForgetPush([target.userId], {
+        title: "ShareBite BD সাপোর্ট রিপ্লাই",
+        body: "আপনার সাপোর্ট রিকোয়েস্টের উত্তর এসেছে। দেখতে ট্যাপ করুন।",
+        url: target.href,
+        tag: `support-${id}`,
+      });
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     return apiError(error);

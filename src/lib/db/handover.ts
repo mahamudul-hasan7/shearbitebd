@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api";
 import type { AuthAccount } from "@/lib/db/accounts";
 import { claimVisibility } from "@/lib/db/rescue";
 import { handoverQrPayload, parseHandoverQr } from "@/lib/handover-qr";
+import { fireAndForgetPush } from "@/lib/push/web-push";
 
 export const OTP_DIGITS = 6;
 export const OTP_MAX_ATTEMPTS = 5;
@@ -132,8 +133,35 @@ async function verifyProof(id: string, kind: VerificationKind, credential: strin
     await tx.notification.createMany({ data: [claim.donation.donor.userId, claim.ngo.userId, user.id].map((userId) => ({ userId,
       type: kind, title: kind === "PICKUP" ? "Pickup verified" : "Delivery verified", message: claim.donation.title,
       href: userId === claim.donation.donor.userId ? `/donor/donations/${claim.donationId}` : userId === claim.ngo.userId ? `/ngo/claims/${id}` : "/volunteer/history" })) });
-    return { ok: true as const, claimId: id, status, routeStage, verifiedAt: now, verifiedVia: method };
+    return {
+      ok: true as const,
+      claimId: id,
+      status,
+      routeStage,
+      verifiedAt: now,
+      verifiedVia: method,
+      pushTargets: [
+        { userId: claim.donation.donor.userId, href: `/donor/donations/${claim.donationId}` },
+        { userId: claim.ngo.userId, href: `/ngo/claims/${id}` },
+      ],
+      donationTitle: claim.donation.title,
+    };
   });
   if (!outcome.ok) throw outcome.error;
-  return outcome;
+  for (const target of outcome.pushTargets) {
+    fireAndForgetPush([target.userId], {
+      title: kind === "PICKUP" ? "খাবার পিকআপ নিশ্চিত হয়েছে" : "খাবার ডেলিভারি নিশ্চিত হয়েছে",
+      body: `${outcome.donationTitle} (${method === "QR" ? "QR" : "OTP"} যাচাইকৃত)`,
+      url: target.href,
+      tag: `handover-${id}-${kind}`,
+    });
+  }
+  return {
+    ok: outcome.ok,
+    claimId: outcome.claimId,
+    status: outcome.status,
+    routeStage: outcome.routeStage,
+    verifiedAt: outcome.verifiedAt,
+    verifiedVia: outcome.verifiedVia,
+  };
 }

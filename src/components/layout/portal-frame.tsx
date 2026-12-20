@@ -3,6 +3,9 @@
 import {
   createContext,
   useCallback,
+  useContext,
+  useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -18,7 +21,10 @@ import { PortalTheme } from "@/components/portal/portal-theme";
 import theme from "@/components/portal/portal-theme.module.css";
 import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { ROUTES } from "@/lib/routes";
+import { focusedPortalPath } from "@/components/navigation/navigation-state";
 import type { PortalRole } from "@/types/navigation";
+
+export { focusedPortalPath };
 
 export type PortalPageChrome = {
   pathname: string;
@@ -32,15 +38,19 @@ export type PortalPageChrome = {
 export const PortalFrameContext = createContext<{
   role: PortalRole;
   updatePage: (page: PortalPageChrome) => void;
+  setOverlayFocus: (id: string, active: boolean) => void;
   previousPath: RefObject<string | null>;
 } | null>(null);
 
-export function focusedPortalPath(pathname: string) {
-  return (
-    /\/(new|edit|tracking|confirm-delivery|distribution)\/?$/.test(pathname) ||
-    /^\/ngo\/claims\/[^/]+\/?$/.test(pathname) ||
-    pathname.includes("/missions/")
-  );
+export function usePortalOverlayFocus(active: boolean) {
+  const frame = useContext(PortalFrameContext);
+  const id = useId();
+  const setOverlayFocus = frame?.setOverlayFocus;
+  useEffect(() => {
+    if (!setOverlayFocus || !active) return;
+    setOverlayFocus(id, true);
+    return () => setOverlayFocus(id, false);
+  }, [setOverlayFocus, id, active]);
 }
 
 export function PortalFrame({
@@ -54,6 +64,7 @@ export function PortalFrame({
   const { session } = useMockAuth();
   const previousPath = useRef<string | null>(null);
   const [page, setPage] = useState<PortalPageChrome>();
+  const [overlayFocusIds, setOverlayFocusIds] = useState<string[]>([]);
   const updatePage = useCallback(
     (next: PortalPageChrome) =>
       setPage((current) =>
@@ -61,12 +72,22 @@ export function PortalFrame({
       ),
     [],
   );
+  const setOverlayFocus = useCallback((id: string, active: boolean) => {
+    setOverlayFocusIds((current) => {
+      const has = current.includes(id);
+      if (active) return has ? current : [...current, id];
+      return has ? current.filter((item) => item !== id) : current;
+    });
+  }, []);
   const value = useMemo(
-    () => ({ role, updatePage, previousPath }),
-    [role, updatePage],
+    () => ({ role, updatePage, setOverlayFocus, previousPath }),
+    [role, updatePage, setOverlayFocus],
   );
   const current = page?.pathname === pathname ? page : undefined;
-  const shouldHideMobileNav = focusedPortalPath(pathname) || current?.hideMobileNav;
+  const shouldHideMobileNav =
+    focusedPortalPath(pathname) ||
+    Boolean(current?.hideMobileNav) ||
+    overlayFocusIds.length > 0;
   const activeHref = current?.activeHref || pathname;
   const profile = {
     profileName: session?.displayName || current?.profileName,
@@ -92,9 +113,11 @@ export function PortalFrame({
           <PortalFrameContext.Provider value={value}>
             {children}
           </PortalFrameContext.Provider>
-          {!shouldHideMobileNav && (
-            <MobileBottomNavigation role={role} activeHref={activeHref} />
-          )}
+          <MobileBottomNavigation
+            role={role}
+            activeHref={activeHref}
+            hidden={shouldHideMobileNav}
+          />
         </div>
         <DemoRoleSwitcher hideOnMobile={shouldHideMobileNav} />
       </div>

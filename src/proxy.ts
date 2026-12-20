@@ -28,6 +28,7 @@ export async function proxy(request: NextRequest) {
     "/api/auth/email-otp/verify",
     "/api/auth/forgot-password/send",
     "/api/auth/forgot-password/reset",
+    "/api/push/config",
   ];
   if (publicAuth.includes(path)) return NextResponse.next();
   try {

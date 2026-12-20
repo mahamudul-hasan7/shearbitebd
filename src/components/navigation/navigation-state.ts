@@ -25,6 +25,13 @@ export function selectedNavigationHref(
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
+export function focusedPortalPath(pathname: string) {
+  return (
+    /\/(new|edit|confirm-delivery|distribution|report-issue)\/?$/.test(pathname) ||
+    /^\/ngo\/discover\/map\/?$/.test(pathname)
+  );
+}
+
 export function missionNavigation<T extends { href: string }>(
   items: T[],
   missionHref?: string,

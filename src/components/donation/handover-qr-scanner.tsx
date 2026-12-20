@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { Camera, ImageUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { usePortalOverlayFocus } from "@/components/layout/portal-frame";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type { HandoverQrKind } from "@/lib/handover-qr";
 import {
@@ -21,6 +22,7 @@ import styles from "./handover-qr-scanner.module.css";
 export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: {
   claimId: string; kind: HandoverQrKind; onScan: (payload: string) => void; onUseOtp: () => void; onClose: () => void;
 }) {
+  usePortalOverlayFocus(true);
   const tx = useUiText();
   const dialog = useRef<HTMLDialogElement>(null), video = useRef<HTMLVideoElement>(null);
   const mounted = useRef(true), accepted = useRef(false);

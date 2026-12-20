@@ -70,6 +70,7 @@
 
 @media (max-width: 1023.98px) {
   .switcher[data-hide-mobile="true"],
+  :global(html[data-keyboard-open="true"]) .switcher,
   [data-portal-shell]:has([data-sticky-actions]) .switcher {
     display: none;
   }

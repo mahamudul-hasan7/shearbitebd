@@ -6,6 +6,7 @@ import { claimDto, claimVisibility, donationDto, donationInclude, expireOpenDona
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
 import { refreshRequestProgress } from "@/lib/db/request-progress";
 import { emitRescueEvent } from "@/lib/realtime/rescue-events";
+import { fireAndForgetPush } from "@/lib/push/web-push";
 
 const include = { donation: { include: donationInclude }, ngo: { include: { user: { include: { addresses: true } } } }, volunteer: { include: { user: true } }, foodRequest: true, deliveryReceipt: { select: { id: true, distributionBlocked: true } }, distributionRecord: { select: { id: true } } } as const;
 
@@ -43,8 +44,14 @@ export async function POST(request: Request) {
     const { user } = await requireAuth(UserRole.NGO);
     const body = object(await request.json());
     const id = await reserveDonation(textField(body.donationId, "donationId", 160), user, textField(body.foodRequestId, "foodRequestId", 160, true) || undefined, body.allergenReviewAcknowledged === true);
-    const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } } } });
+    const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: { include: { donor: true } } } });
     emitRescueEvent("claim.created", `${row.ngo.organizationName} claimed a food batch`);
+    fireAndForgetPush([row.donation.donor.userId], {
+      title: "খাবার ক্লেইম করা হয়েছে!",
+      body: `${row.ngo.organizationName} আপনার “${row.donation.title}” ক্লেইম করেছে।`,
+      url: `/donor/donations/${row.donationId}`,
+      tag: `claim-${row.id}`,
+    });
     return NextResponse.json({ success: true, claim: claimDto(row) }, { status: 201 });
   } catch (error) { return apiError(error); }
 }
@@ -81,8 +88,17 @@ export async function PATCH(request: Request) {
       });
       if (claim.foodRequestId) await refreshRequestProgress(tx, claim.foodRequestId);
     });
-    const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: true } });
+    const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: { include: { donor: true } } } });
     emitRescueEvent("claim.cancelled", `${row.ngo.organizationName} released ${row.donation.title}`);
+    fireAndForgetPush(
+      [row.donation.donor.userId, ...(row.volunteer ? [row.volunteer.userId] : [])],
+      {
+        title: "ক্লেইম বাতিল করা হয়েছে",
+        body: `${row.ngo.organizationName} “${row.donation.title}” ছেড়ে দিয়েছে।`,
+        url: `/donor/donations/${row.donationId}`,
+        tag: `claim-cancel-${row.id}`,
+      },
+    );
     return NextResponse.json({ claim: claimDto(row) });
   } catch (error) { return apiError(error); }
 }

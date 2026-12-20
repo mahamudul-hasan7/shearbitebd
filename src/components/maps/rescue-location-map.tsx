@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Navigation, Play, Radio, Route, Square } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, Navigation, Play, Radio, Route, Square } from "lucide-react";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
 import { getUiLocale } from "@/lib/i18n/locale";
@@ -9,13 +9,14 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import { LocationMap, type MapLocation } from "@/components/maps/location-map";
 import { Button } from "@/components/ui/button";
 import { distanceKm, isCoordinates, navigationUrl } from "@/lib/locations";
+import { evaluateEtaDeadline } from "@/lib/routing";
 import type { Coordinates } from "@/types/domain";
 
 interface RouteSummary {
   path: Coordinates[];
   distanceKm: number;
   durationMin?: number;
-  source: "osrm" | "straight";
+  source: "osrm" | "straight" | "estimate";
 }
 
 export function RescueLocationMap({
@@ -28,6 +29,7 @@ export function RescueLocationMap({
   riderLocationSharing,
   riderName,
   routeStage,
+  deadlineIso,
 }: {
   pickup?: Coordinates;
   delivery?: Coordinates;
@@ -38,6 +40,7 @@ export function RescueLocationMap({
   riderLocationSharing?: boolean;
   riderName?: string;
   routeStage?: string;
+  deadlineIso?: string;
 }) {
   const tx = useUiText();
   const locale = getUiLocale();
@@ -86,28 +89,24 @@ export function RescueLocationMap({
   useEffect(() => {
     if (!pickup || !delivery || !routeKey) return;
     const controller = new AbortController();
-    const straightKm = distanceKm(pickup, delivery);
-    fetch(
-      `https://router.project-osrm.org/route/v1/driving/${pickup.longitude},${pickup.latitude};${delivery.longitude},${delivery.latitude}?overview=full&geometries=geojson`,
-      { signal: controller.signal },
-    )
+    const params = new URLSearchParams({
+      fromLat: String(pickup.latitude),
+      fromLng: String(pickup.longitude),
+      toLat: String(delivery.latitude),
+      toLng: String(delivery.longitude),
+      profile: "driving",
+    });
+    fetch(`/api/routing?${params}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        const first = json?.routes?.[0];
-        const coords: [number, number][] | undefined = first?.geometry?.coordinates;
-        if (!controller.signal.aborted && Array.isArray(coords) && coords.length >= 2) {
+      .then((json: RouteSummary | null) => {
+        if (!controller.signal.aborted && json && Array.isArray(json.path) && json.path.length >= 2) {
           setSavedRoute({
             key: routeKey,
             route: {
-              path: coords.map(([lon, lat]) => ({
-                latitude: lat,
-                longitude: lon,
-              })),
-              distanceKm: (first.distance ?? straightKm * 1000) / 1000,
-              durationMin: Number.isFinite(first.duration)
-                ? Math.max(1, Math.round(first.duration / 60))
-                : undefined,
-              source: "osrm",
+              path: json.path,
+              distanceKm: Number(json.distanceKm),
+              durationMin: Number.isFinite(json.durationMin) ? json.durationMin : undefined,
+              source: json.source === "osrm" ? "osrm" : "estimate",
             },
           });
         }
@@ -151,7 +150,16 @@ export function RescueLocationMap({
     hasRiderPin && liveRiderCoordinates && nextStop
       ? distanceKm(liveRiderCoordinates, nextStop)
       : undefined;
+  const remainingEtaMin =
+    remainingKm !== undefined
+      ? Math.max(1, Math.round(((remainingKm * 1.3) / 18) * 60))
+      : undefined;
   const now = useClock();
+  const activeEtaMin = remainingEtaMin ?? route?.durationMin;
+  const etaCheck = useMemo(
+    () => (now !== null ? evaluateEtaDeadline(activeEtaMin, deadlineIso, now) : undefined),
+    [activeEtaMin, deadlineIso, now],
+  );
   const fixTime = Date.parse(riderLocationAt || "");
   const ageMs = now !== null && Number.isFinite(fixTime) ? Math.max(0, now - fixTime) : undefined;
   const live = isLiveRiderFix(riderLocationSharing, riderLocationAt, now);
@@ -183,6 +191,12 @@ export function RescueLocationMap({
               <span>
                 {tx(headingToDelivery ? "To delivery" : "To pickup")}:{" "}
                 <strong>{tx("{0} km", remainingKm.toFixed(1))}</strong>
+                {remainingEtaMin !== undefined && (
+                  <>
+                    {" · "}
+                    <strong>{tx("ETA ~{0} min", remainingEtaMin)}</strong>
+                  </>
+                )}
               </span>
             )}
             <span className="tabular-nums">
@@ -198,7 +212,11 @@ export function RescueLocationMap({
           <div className="flex items-center gap-2 font-semibold text-emerald-950">
             <Route className="size-4 text-emerald-700" />
             <span>
-              {route.source === "osrm" ? tx("Road route (OSRM)") : tx("Straight-line distance")}
+              {route.source === "osrm"
+                ? tx("Road route (OSRM)")
+                : route.source === "estimate"
+                  ? tx("Estimated road route")
+                  : tx("Straight-line distance")}
               {" · "}
               <strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
               {route.durationMin !== undefined && (
@@ -209,6 +227,31 @@ export function RescueLocationMap({
               )}
             </span>
           </div>
+          {etaCheck && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                etaCheck.status === "late"
+                  ? "bg-rose-100 text-rose-800"
+                  : etaCheck.status === "tight"
+                    ? "bg-amber-100 text-amber-900"
+                    : "bg-emerald-100 text-emerald-800"
+              }`}
+              data-testid="eta-deadline-badge"
+            >
+              {etaCheck.status === "late" ? (
+                <AlertTriangle className="size-3.5" />
+              ) : etaCheck.status === "tight" ? (
+                <Clock3 className="size-3.5" />
+              ) : (
+                <CheckCircle2 className="size-3.5" />
+              )}
+              {etaCheck.status === "late"
+                ? tx("ETA exceeds deadline ({0} min late)", Math.abs(etaCheck.minutesMargin))
+                : etaCheck.status === "tight"
+                  ? tx("Tight window ({0} min margin)", etaCheck.minutesMargin)
+                  : tx("On time ({0} min margin)", etaCheck.minutesMargin)}
+            </span>
+          )}
           {!hasRiderPin && sampledPath.length > 1 && (
             <Button
               type="button"

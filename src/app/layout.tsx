@@ -4,6 +4,7 @@ import { MockAuthProvider } from "@/features/auth/mock-auth";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { NotificationToastProvider } from "@/components/layout/real-notification-toast";
 import { ActionSuccessModal } from "@/components/ui/action-success-modal";
+import { PwaRegistrar } from "@/components/pwa/pwa-registrar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,6 +14,13 @@ export const metadata: Metadata = {
   },
   description: "Smart surplus food rescue and redistribution platform for Bangladesh.",
   applicationName: "ShareBite BD",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -42,6 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <LanguageProvider>
             <NotificationToastProvider>{children}</NotificationToastProvider>
             <ActionSuccessModal />
+            <PwaRegistrar />
           </LanguageProvider>
         </MockAuthProvider>
       </body>
