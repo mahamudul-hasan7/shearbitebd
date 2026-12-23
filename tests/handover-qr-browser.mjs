@@ -108,6 +108,7 @@ export async function runHandoverQrBrowserChecks(h) {
       const pickup=await prisma.handoverChallenge.findUniqueOrThrow({where:{claimId_kind:{claimId:r.claim.id,kind:'PICKUP'}}});
       assert.equal(pickup.verifiedVia,width===320?'OTP':'QR');
       await rider.getByRole('button',{name:t('Start delivery trip'),exact:true}).click();
+      await rider.getByRole('button',{name:t('I have arrived at the NGO'),exact:true}).click();
       const ngoContext=await contextFor(r.ngo,width,language), ngo=await ngoContext.newPage();ngo.on('pageerror',e=>errors.push(e.message));
       await ngo.goto(`/ngo/claims/${r.claim.id}`,{waitUntil:'networkidle'});
       const receiver=ngo.getByTestId('handover-owner');

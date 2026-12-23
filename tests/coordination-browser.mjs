@@ -236,7 +236,7 @@ export async function runCoordinationBrowserChecks({
       .waitFor();
     await rider.getByTestId("mission-handover").waitFor();
     assert.equal(await rider.getByTestId("rescue-next-action").count(), 0, "The verification form is the rider’s only next action");
-    const createHint = donor.getByText("Create the code when the rider arrives to collect the food.", { exact: true });
+    const createHint = donor.getByText("The rider has arrived. Generate your pickup QR or code now.", { exact: true });
     await createHint.waitFor();
     await rider.getByRole("heading", { name: "Verify food pickup", exact: true }).waitFor();
     const pickupState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
@@ -333,6 +333,7 @@ export async function runCoordinationBrowserChecks({
     });
     await ngoCode.waitFor();
     await ngo.getByText("Show the rider this QR or code once you have received the food.", { exact: true }).waitFor();
+    await rider.getByRole("button", { name: "I have arrived at the NGO", exact: true }).click();
     const deliveryCode = await ngoCode.textContent();
     await input.fill(deliveryCode);
     await rider
