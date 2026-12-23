@@ -15,16 +15,16 @@ export async function GET(request: Request) {
       throw new ApiError(422, "Invalid page.");
     }
     const pageSize = 10;
-    const where = { resolvedAt: resolved ? { not: null } : null };
+    const where = { ...(params.get("category") === "RECOVERY" ? { category: "RECOVERY" } : {}), resolvedAt: resolved ? { not: null } : null };
     const [total, tickets] = await prisma.$transaction([
       prisma.supportTicket.count({ where }),
       prisma.supportTicket.findMany({
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: resolved ? [{ resolvedAt: "desc" }, { id: "desc" }] : [{ createdAt: "asc" }, { id: "asc" }],
-        include: { requester: { select: { displayName: true, role: true } } },
+        include: { requester: { select: { displayName: true, role: true, email: true } } },
       }),
     ]);
-    return NextResponse.json({ tickets, total, pageSize }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ tickets: tickets.map(({requester, ...ticket})=>({...ticket, requester: { ...requester, email: ticket.category === "RECOVERY" ? requester.email : undefined }})), total, pageSize }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return apiError(error);
   }
@@ -40,9 +40,10 @@ export async function PATCH(request: Request) {
     await prisma.$transaction(async (tx) => {
       const ticket = await tx.supportTicket.findUnique({
         where: { id },
-        select: { userId: true, requester: { select: { role: true } } },
+        select: { userId: true, category: true, requester: { select: { role: true } } },
       });
       if (!ticket) throw new ApiError(404, "Support request not found.");
+      if (ticket.category === "RECOVERY" && body.contacted !== true) throw new ApiError(422, "Confirm you contacted the account holder before resolving.");
       // Only one concurrent reply may resolve a pending request.
       const result = await tx.supportTicket.updateMany({
         where: { id, resolvedAt: null },

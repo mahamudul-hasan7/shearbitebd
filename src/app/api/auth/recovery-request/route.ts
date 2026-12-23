@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { supportInbox } from "@/lib/support";
 import { NextResponse } from "next/server";
 import { apiError, object } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
@@ -22,27 +24,38 @@ export async function POST(request: Request) {
         isActive: true,
         deletedAt: null,
       },
-      select: { id: true, email: true, displayName: true, role: true },
+      select: { id: true },
     });
 
     if (user) {
-      const admins = await prisma.user.findMany({
-        where: { role: "ADMIN", isActive: true, deletedAt: null },
-        select: { id: true },
-      });
-      if (admins.length > 0) {
-        await prisma.notification.createMany({
-          data: admins.map((admin) => ({
-            userId: admin.id,
-            type: "SYSTEM",
-            priority: "HIGH",
+      const logged = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+        const open = await tx.supportTicket.findFirst({
+          where: { userId: user.id, category: "RECOVERY", resolvedAt: null },
+        });
+        if (open) return false;
+        await tx.supportTicket.create({
+          data: {
+            id: "REC-" + randomUUID().slice(0, 12).toUpperCase(), userId: user.id,
+            category: "RECOVERY", subject: "Account recovery request",
+            message: "Account access help requested from the sign-in page.",
+          },
+        });
+        const admins = await tx.user.findMany({
+          where: { role: "ADMIN", isActive: true, deletedAt: null },
+          select: { id: true },
+        });
+        if (admins.length) await tx.notification.createMany({
+          data: admins.map(admin => ({
+            userId: admin.id, type: "SYSTEM", priority: "HIGH",
             title: "Account recovery request",
-            message: `Recovery requested for ${user.email} (${user.role} · ${user.displayName}). Verify identity before resetting access.`,
-            href: "/admin/users",
+            message: "Review the recovery ticket and verify identity before providing assistance.",
+            href: supportInbox + "&category=RECOVERY",
           })),
         });
-        emitRescueEvent("auth.recovery", `Recovery request logged for ${user.role}`);
-      }
+        return true;
+      });
+      if (logged) emitRescueEvent("auth.recovery", "Account recovery requested");
     }
 
     // Generic response prevents account enumeration while logging valid requests for operators.

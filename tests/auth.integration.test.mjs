@@ -374,8 +374,18 @@ test("signed-out account recovery notifies an administrator for a matching accou
   assert.deepEqual(await submit(email), { accepted: true });
   assert.equal(await prisma.notification.count({ where }), before + 1);
   const notice = await prisma.notification.findFirstOrThrow({ where, orderBy: { createdAt: "desc" } });
-  assert.ok(notice.message.includes(email));
-  assert.equal(notice.href, "/admin/users");
+  assert.equal(notice.href, "/admin/reports?tab=support&category=RECOVERY");
+  const admin = (await login("ADMIN")).cookie;
+  await submit(email);
+  const queue = await jsonResult("/api/admin/support?category=RECOVERY", {cookie:admin});
+  assert.equal(queue.total,1);
+  const ticket = queue.tickets[0];
+  assert.equal(ticket.requester.email,email);
+  assert.equal(ticket.category,"RECOVERY");
+  const reply = {id:ticket.id, reply:"Support contacted you."};
+  await jsonResult("/api/admin/support",{cookie:admin,method:"PATCH",body:reply},422);
+  await jsonResult("/api/admin/support",{cookie:admin,method:"PATCH",body:{...reply,contacted:true}});
+  assert.equal((await jsonResult("/api/admin/support?category=RECOVERY&status=resolved",{cookie:admin})).total,1);
 });
 
 test("all roles receive a cookie and can access only their portal", async () => {

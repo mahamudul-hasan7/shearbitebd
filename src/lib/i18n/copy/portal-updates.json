@@ -1,4 +1,6 @@
 [
+  ["Review the recovery ticket and verify identity before providing assistance.","সহায়তার আগে পুনরুদ্ধারের অনুরোধ দেখুন ও পরিচয় যাচাই করুন।"],
+  ["Confirm you contacted the account holder before resolving.","নিষ্পত্তির আগে অ্যাকাউন্টধারীর সঙ্গে যোগাযোগের বিষয়টি নিশ্চিত করুন।"],
   ["Join ShareBite","যুক্ত হোন"],
   ["Log in","লগইন করুন"],
   ["Sign in","লগইন করুন"],
@@ -22,5 +24,10 @@
   ["Read the review and resubmit your document below.","মন্তব্য পড়ে নিচে আবার নথি জমা দিন।"],
   ["Wait for approval before going on duty or collecting food.","ডিউটি চালু বা খাবার সংগ্রহের আগে অনুমোদনের অপেক্ষা করুন।"],
   ["Review required","আবার যাচাই প্রয়োজন"],
-  ["{0}/{1} completed","{0}/{1} সম্পন্ন"]
+  ["{0}/{1} completed","{0}/{1} সম্পন্ন"],
+  ["RECOVERY","অ্যাকাউন্ট পুনরুদ্ধার"],
+  ["Recovery only","শুধু অ্যাকাউন্ট পুনরুদ্ধার"],
+  ["Account recovery request","অ্যাকাউন্ট পুনরুদ্ধারের অনুরোধ"],
+  ["Account access help requested from the sign-in page.","লগইন পেজ থেকে অ্যাকাউন্টে প্রবেশের সহায়তা চাওয়া হয়েছে।"],
+  ["I contacted the account holder through a verified channel. Never include passwords or codes in a reply.","যাচাইকৃত মাধ্যমে অ্যাকাউন্টধারীর সঙ্গে যোগাযোগ করেছি। উত্তরে পাসওয়ার্ড বা কোড লিখবেন না।"]
 ]
