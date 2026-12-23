@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { isDemoMode } from "./demo-mode.mjs";
 import { loadDatabaseEnv } from "./database-env.mjs";
 
 const username = "admin";
@@ -8,6 +9,7 @@ const accessFile = ".local-postgres/admin-access.json";
 
 async function main() {
   loadDatabaseEnv();
+  if (!isDemoMode()) return;
   let local: { user: string; password: string };
   try {
     local = JSON.parse(

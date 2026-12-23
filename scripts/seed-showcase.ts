@@ -1,7 +1,9 @@
+import { isDemoMode } from "./demo-mode.mjs";
 import { loadDatabaseEnv } from "./database-env.mjs";
 import { prepareShowcase } from "./showcase-data";
 async function main() {
   loadDatabaseEnv();
+  if (!isDemoMode()) throw new Error("Demo data is disabled. Use an isolated local demo database.");
   const { prisma } = await import("../src/lib/prisma");
   try {
     const result = await prepareShowcase(prisma, { reset: process.argv.includes("--reset"), refreshExpired: process.argv.includes("--refresh-expired") });

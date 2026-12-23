@@ -1,8 +1,10 @@
+import { isDemoMode } from "../scripts/demo-mode.mjs";
 import { loadDatabaseEnv } from "../scripts/database-env.mjs";
 import { DEMO_ACCOUNTS } from "../src/features/auth/demo-accounts";
 
 async function main() {
   loadDatabaseEnv();
+  if (!isDemoMode()) throw new Error("Demo data is disabled. Use an isolated local demo database.");
   const { prisma } = await import("../src/lib/prisma");
   const { createAccount } = await import("../src/lib/db/accounts");
   try {
