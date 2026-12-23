@@ -3938,3 +3938,10 @@ test("NGO team invitations scope viewer, coordinator and field work to the right
   assert.equal(record.recordedByUserId,"second-NGO");
   assert.equal(record.ngoProfileId,r.claim.ngoProfileId);
 });
+
+test("browser NGO team and admin recovery work across separate logins", {
+  skip: process.env.RUN_TEAM_RECOVERY_BROWSER !== "1", timeout: 180_000,
+}, async () => {
+  const { runTeamRecoveryChecks } = await import("./team-recovery-browser.mjs");
+  await runTeamRecoveryChecks({ base, prisma, request, login, secondLogin, newDonation, deliveredRescue, saveReceipt });
+});
