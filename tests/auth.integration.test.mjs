@@ -3902,3 +3902,39 @@ test("support tickets are private and receive exactly one admin reply", async ()
     where: { userId: "test-DONOR", title: `Support reply · ${ticketId}`, href: "/donor/support" },
   }), 1);
 });
+
+test("NGO team invitations scope viewer, coordinator and field work to the right organization", async () => {
+  const owner = (await login("NGO")).cookie, member = await secondLogin("NGO");
+  const donor = (await login()).cookie;
+  const api = "/api/ngo/team";
+  const {body:{donation}} = await newDonation(donor);
+  const r = await deliveredRescue();
+  await saveReceipt(r);
+  const input = await distributionInput(r);
+  for (const role of ["VIEWER","COORDINATOR","FIELD_STAFF"]) {
+    const body = {name:"Team member",email:"second-ngo@example.test",role};
+    const invitation = await jsonResult(api,{method:"POST",cookie:owner,body},201);
+    const teamId = invitation.member.id;
+    const url = api+"/work?id="+teamId;
+    const respond = cookie => ({method:"PATCH",cookie,body:{id:teamId,action:"accept"}});
+    await jsonResult(url,{cookie:member},403);
+    await jsonResult(api,respond(owner),409);
+    await jsonResult(api,respond(member));
+    const work = await jsonResult(url,{cookie:member});
+    assert.ok(work.claims.some(item=>item.id===r.claim.id));
+    assert.equal(work.addresses.length>0,role==="FIELD_STAFF");
+    assert.equal(work.offers.some(o=>o.id===donation.id),role==="COORDINATOR");
+    const claim = await jsonResult("/api/claims",{method:"POST",cookie:member,body:{donationId:donation.id,teamId}},role==="COORDINATOR"?201:403);
+    if (role==="COORDINATOR") {
+      const row=await prisma.claim.findUniqueOrThrow({where:{id:claim.claim.id}});
+      assert.equal(row.reservedByUserId,"second-NGO");
+      assert.equal(row.ngoProfileId,r.claim.ngoProfileId);
+    }
+    await jsonResult("/api/distributions",{cookie:member,method:"POST",body:{claimId:r.claim.id,input,teamId}},role==="FIELD_STAFF"?201:403);
+    await jsonResult(api+"?id="+teamId,{method:"DELETE",cookie:owner});
+    await jsonResult(url,{cookie:member},403);
+  }
+  const record=await prisma.distributionRecord.findUniqueOrThrow({where:{claimId:r.claim.id}});
+  assert.equal(record.recordedByUserId,"second-NGO");
+  assert.equal(record.ngoProfileId,r.claim.ngoProfileId);
+});

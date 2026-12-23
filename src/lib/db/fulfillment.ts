@@ -1,3 +1,4 @@
+import { teamOwner } from "./team";
 import { receivedMealCapacity } from "@/lib/meal-capacity";
 import { requestAddress } from "@/lib/db/locations";
 import { prisma } from "@/lib/prisma";
@@ -97,9 +98,10 @@ export async function saveDistribution(id: string, input: Record<string, unknown
     if (receipt.distributionBlocked) throw new ApiError(409, "Distribution is blocked because the received food was marked damaged or poor.");
     if (claim.donation.safePickupDeadline.getTime() <= Date.now()) throw new ApiError(409, "The donor-declared safe food deadline has expired. Do not distribute this batch.");
     if (distributedAt.getTime() < receipt.receivedAt.getTime()) throw new ApiError(422, "Distribution cannot precede the recorded receipt.", { distributedAt: "Choose a time on or after the NGO receipt." });
+    const ownerId = await teamOwner(tx, user, "FIELD_STAFF");
     // Keep a concurrent profile edit/removal from changing the address mid-save.
-    await tx.$queryRaw`SELECT id FROM addresses WHERE id = ${addressId} AND "ownerId" = ${user.id} FOR SHARE`;
-    const address = await tx.address.findFirst({ where: { id: addressId, ownerId: user.id } });
+    await tx.$queryRaw`SELECT id FROM addresses WHERE id = ${addressId} AND "ownerId" = ${ownerId} FOR SHARE`;
+    const address = await tx.address.findFirst({ where: { id: addressId, ownerId } });
     if (!address) throw new ApiError(403, "Select a distribution address owned by your NGO.");
     if (claim.foodRequest && addressId !== claim.foodRequest.deliveryAddressId) throw new ApiError(422, "Record this request's distribution at its declared delivery address.");
     const location = claim.foodRequest ? requestAddress(claim.foodRequest) : address;
@@ -107,7 +109,7 @@ export async function saveDistribution(id: string, input: Record<string, unknown
     const mealCapacity = receivedMealCapacity(claim.donation.estimatedMeals, receipt.actualQuantity, receipt.expectedQuantity);
     if (mealsDistributed > mealCapacity) throw new ApiError(422, `The received food supports at most ${mealCapacity} declared meals.`, { mealsDistributed: "Distribution cannot exceed the received share of the donor's declared meals." });
     const photos = await attachPhotos(tx, input.photoUrls, user, "DISTRIBUTION", { claimId: id });
-    const distribution = await tx.distributionRecord.create({ data: { claimId: id, ngoProfileId: claim.ngoProfileId,
+    const distribution = await tx.distributionRecord.create({ data: { claimId: id, recordedByUserId: user.id, ngoProfileId: claim.ngoProfileId,
       beneficiariesServed, mealsDistributed, adultsServed, childrenServed, distributedAt, addressId, addressSnapshot, notes: notes || null,
       photoNames: photos.urls.length ? photos.names : photoNames, photoUrls: photos.urls, beneficiaryConsentConfirmed: true } });
     // Weight and environmental values are explicitly estimates, not sensor readings

@@ -1,3 +1,4 @@
+import { teamOwner } from "./team";
 import { createHash } from "node:crypto";
 import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
@@ -281,6 +282,7 @@ export async function reserveDonation(donationId: string, user: AuthAccount, foo
   if (!user.ngoProfileId) throw new ApiError(403, "An NGO profile is required.");
   return prisma.$transaction(async (tx) => {
     await lockActiveAccount(tx, user.id);
+    const ownerId = await teamOwner(tx, user, "COORDINATOR");
     await tx.$queryRaw`SELECT id FROM donations WHERE id = ${donationId} FOR UPDATE`;
     const donation = await tx.donation.findUnique({ where: { id: donationId }, include: { pickupAddress: true } });
     if (!donation) throw new ApiError(404, "Donation not found.");
@@ -291,7 +293,7 @@ export async function reserveDonation(donationId: string, user: AuthAccount, foo
     if (ngo.verificationStatus !== "VERIFIED") throw new ApiError(403, "NGO verification is pending. Contact the project administrator.");
     if (!ngo.acceptedFoodCategories.includes(donation.category)) throw new ApiError(422, "This category is not accepted by your NGO.");
     let requestMealsAllocated = 0;
-    const primaryAddress = await tx.address.findFirst({ where: { ownerId: user.id }, orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] });
+    const primaryAddress = await tx.address.findFirst({ where: { ownerId }, orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] });
     let deliveryAddress = primaryAddress ? addressDto(primaryAddress) : undefined;
     if (foodRequestId) {
       const request = await refreshRequestProgress(tx, foodRequestId);
@@ -303,12 +305,12 @@ export async function reserveDonation(donationId: string, user: AuthAccount, foo
       requestMealsAllocated = Math.min(request.remainingMeals, donation.estimatedMeals);
       deliveryAddress = requestAddress(request);
     }
-    const claim = await tx.claim.create({ data: { donationId, ngoProfileId: ngo.id, matchScore: 0, foodRequestId, requestMealsAllocated, deliveryAddressSnapshot: deliveryAddress ? JSON.parse(JSON.stringify(deliveryAddress)) as Prisma.InputJsonObject : undefined } });
+    const claim = await tx.claim.create({ data: { donationId, reservedByUserId: user.id, ngoProfileId: ngo.id, matchScore: 0, foodRequestId, requestMealsAllocated, deliveryAddressSnapshot: deliveryAddress ? JSON.parse(JSON.stringify(deliveryAddress)) as Prisma.InputJsonObject : undefined } });
     await tx.donation.update({ where: { id: donationId }, data: { status: "RESERVED" } });
     const donor = await tx.donorProfile.findUniqueOrThrow({ where: { id: donation.donorProfileId } });
     await tx.notification.createMany({ data: [
       { userId: donor.userId, type: "CLAIM", title: "Donation claimed", message: `${ngo.organizationName} claimed ${donation.title}.`, href: `/donor/donations/${donationId}` },
-      { userId: user.id, type: "CLAIM", title: "Claim confirmed", message: donation.title, href: `/ngo/claims/${claim.id}` },
+      { userId: ownerId, type: "CLAIM", title: "Claim confirmed", message: donation.title, href: `/ngo/claims/${claim.id}` },
     ] });
     if (foodRequestId) await refreshRequestProgress(tx, foodRequestId);
     return claim.id;

@@ -1,3 +1,4 @@
+import { teamActor } from "@/lib/db/team";
 import { NextResponse } from "next/server";
 import { apiError, object, requireAuth, textField } from "@/lib/api";
 import { getDistribution, saveDistribution } from "@/lib/db/fulfillment";
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { user } = await requireAuth(); const body = object(await request.json());
-    const { distribution, pushRecipients } = await saveDistribution(textField(body.claimId, "claimId", 160), object(body.input), user);
+    const actor = await teamActor(user, body.teamId, "FIELD_STAFF");
+    const input = object(body.input);
+    if (actor.team && input.distributedAt === undefined) input.distributedAt = new Date().toISOString();
+    const { distribution, pushRecipients } = await saveDistribution(textField(body.claimId, "claimId", 160), input, actor);
     emitRescueEvent("distribution.completed", "Beneficiary distribution recorded & CSR certificate ready");
     for (const recipient of pushRecipients) {
       fireAndForgetPush([recipient.userId], {

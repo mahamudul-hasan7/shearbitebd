@@ -1,3 +1,4 @@
+import { teamActor } from "@/lib/db/team";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/lib/constants/roles";
@@ -43,7 +44,8 @@ export async function POST(request: Request) {
   try {
     const { user } = await requireAuth(UserRole.NGO);
     const body = object(await request.json());
-    const id = await reserveDonation(textField(body.donationId, "donationId", 160), user, textField(body.foodRequestId, "foodRequestId", 160, true) || undefined, body.allergenReviewAcknowledged === true);
+    const actor = await teamActor(user, body.teamId, "COORDINATOR");
+    const id = await reserveDonation(textField(body.donationId, "donationId", 160), actor, textField(body.foodRequestId, "foodRequestId", 160, true) || undefined, body.allergenReviewAcknowledged === true);
     const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: { include: { donor: true } } } });
     emitRescueEvent("claim.created", `${row.ngo.organizationName} claimed a food batch`);
     fireAndForgetPush([row.donation.donor.userId], {
