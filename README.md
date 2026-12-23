@@ -37,7 +37,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 ## Core Portals & Capabilities
 
 ### 1. Food Donor Portal (`/donor`)
-* **Guided 4-Step Surplus Posting Wizard:** Capture food category, dietary tags, quantity/servings, preparation and safe pickup deadlines, storage condition, allergens, safety declarations, and real photo uploads (`sharp`-sanitized WebP) or labelled sample illustrations.
+* **Guided 6-Step Surplus Posting Wizard (including publication confirmation):** Capture food category, dietary tags, quantity/servings, preparation and safe pickup deadlines, storage condition, allergens, safety declarations, and real photo uploads (`sharp`-sanitized WebP) or labelled sample illustrations.
 * **Live Rescue Tracking & Quick Controls:** Switch between multiple active donations inline on the donor dashboard, cancel eligible posts directly from the card, issue a real QR and single-use six-digit pickup code once a rider is assigned, inspect saved Leaflet/OpenStreetMap endpoints, chat with the rescue team, and report issues if needed.
 * **Address & NGO Directory:** Manage saved pickup coordinates (interactive map pin, manual coordinates, or one-time device GPS) and browse verified NGOs.
 
@@ -45,6 +45,7 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 * **Explainable Food Discovery (`/ngo/discover` & `/ngo/discover/map`):** Filter available surplus batches by category, dietary type, urgency, minimum meals, and straight-line Haversine distance from the NGO's primary saved pin—without fabricated match percentages.
 * **Food Requests & Matching (`/ngo/requests`):** Publish structured demand requests that match eligible donations, track meal allocations, and fulfill targets strictly from recorded distributions.
 * **Receipt, Distribution & Impact:** Reconcile delivered quantities and food condition (damaged/poor batches block distribution), record aggregate beneficiary outcomes within the safe food deadline, and view methodology-labelled environmental and meal impact metrics.
+* **Team & permissions (`/ngo/team`)**. An approved organization can invite a different verified NGO account by email. The invitation appears in the app. Accept or decline it under Profile or Settings → Team & permissions. An Audit Viewer can read team rescues. A Rescue Coordinator can claim available food for the team. Field Distribution Staff can record distribution after the owner saves the delivery receipt. The owner retains the handover codes and account controls. Team actions use the owner’s addresses and keep the acting member’s ID. The member’s own dashboard stays separate. Removing a member ends access. Reinvite older unlinked roster entries using the same email.
 * **Private Document Verification:** Upload PDF/JPG/PNG registration documents (sanitized server-side with `pdf-lib` and `sharp`) for admin review.
 
 ### 3. Volunteer Rider Cockpit (`/volunteer`)
@@ -52,7 +53,8 @@ Because cooked food spoils rapidly under ambient temperatures in Dhaka, ad-hoc p
 * **Step-by-Step Mission Cockpit:** Progress through pickup stages, navigate via Google Maps links for saved pickup/delivery pins, submit 6-digit pickup and delivery OTPs, and access delivery history and profile ID card.
 
 ### 4. Administrator Workspace (`/admin`)
-* **Verification Queue (`/admin/verifications`):** Preview and download private NGO/volunteer verification documents securely (sandboxed CSP) and approve or reject applications with optimistic version checks and immutable audit trails.
+* **Account recovery**. Open Reports → Support → Recovery only. A repeated request stays in one pending ticket. Verify the account holder and contact them through an established channel before recording a response and resolving the ticket. This does not change their password. Email OTP reset remains available when configured.
+* **Verification Queue (`/admin/verifications`):** Preview and download private donor, NGO and volunteer verification documents securely (sandboxed CSP) and approve or reject applications with optimistic version checks and immutable audit trails.
 * **User Access Governance (`/admin/users`):** Search and manage user access (`BAN`, `UNBAN`, and permanent `DELETE` with typed confirmation, session revocation, and active-rescue guards).
 * **Rescue & Incident Oversight (`/admin/rescues` & `/admin/reports`):** Monitor active rescues and review disputed claims (`UNDER_REVIEW`, `RESUME`, `REJECT_FOOD`, `CLOSE`) while blocking unauthorized progression during incident holds.
 
@@ -120,7 +122,11 @@ The first run from a fresh ZIP still needs dependency installation, database set
 
 For frequent updates, keep one local checkout and use `git pull` after stopping the server. Each newly extracted ZIP is a separate project folder and needs its own `node_modules` and build, although npm's cache can reduce downloads. Keep your existing `.env.local` and `.local-postgres` directory when updating; they contain your local database configuration and data. Do not copy `node_modules` or `.next` between different operating systems.
 
-Quick demo accounts are populated automatically when `run-project.bat`, `npm run dev` or `npm run demo` starts. There are seven sample food posts (two available, one awaiting a rider and four distributed) and three sample NGO requests. The demo rider starts without an assigned mission. Turn duty ON and accept a dispatch to demonstrate pickup. The donor queue shows the most recently published posts first. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `run-project.bat --prepare-demo` / `npm run demo:prepare`. **DEMO** badges distinguish sample food posts and illustrative reviews while keeping account headers clean; admin totals disclose synthetic record inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `run-project.bat --prepare-demo --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
+A fresh Windows launch or `npm run db:setup` creates a private embedded database and sets `SHAREBITE_DEMO_MODE=true` unless explicitly disabled. Existing embedded installs can upgrade with the same command. Local demo setup imports the legacy data/db.json only when the file exists. Source archives omit that old snapshot. Set `SHAREBITE_SHOW_INTRO=false` before building to skip the short presentation intro.
+
+**For public hosting**, use a separate, clean PostgreSQL database and set `SHAREBITE_DEMO_MODE=false` at both build and runtime. Run `npm run db:setup` with the target DATABASE_URL and build again with `npm run build`. Provision a real administrator separately. Demo accounts, the Quick Switch panel and synthetic seeding are disabled. Changing the flag does not remove existing demo records. Never copy a demo database or local environment file to a public deployment.
+
+In local demo mode, quick demo accounts are populated automatically when `run-project.bat`, `npm run dev` or `npm run demo` starts. There are seven sample food posts (two available, one awaiting a rider and four distributed) and three sample NGO requests. The demo rider starts without an assigned mission. Turn duty ON and accept a dispatch to demonstrate pickup. The donor queue shows the most recently published posts first. Expired, unused sample slots get fresh times; completed work, issued codes and outside-account links are preserved. Manual preparation remains available through `run-project.bat --prepare-demo` / `npm run demo:prepare`. **DEMO** badges distinguish sample food posts and illustrative reviews while keeping account headers clean; admin totals disclose synthetic record inclusion. To restore only the predefined showcase records with fresh times, stop the server and use `run-project.bat --prepare-demo --reset` or `npm run demo:reset`. Ordinary user data and other posts are preserved; resets stop when linked to outside work. See the [Bangla presentation setup](docs/DEMO_GUIDE_BN.md#presentation-এর-নমুনা-data-প্রস্তুত-করা).
 
 ### Option 2: Standard Terminal Setup (Windows / macOS / Linux)
 
@@ -159,6 +165,16 @@ See [`.env.example`](.env.example) for reference:
 | `NEXT_PUBLIC_MAP_PROVIDER` | Map tile provider identifier | `openstreetmap` |
 
 ---
+
+### Regression checks after upgrading
+
+Run `npm run build` and `npm run test:auth` against the local test installation. The browser scenarios are opt-in. For the team and recovery workflow on Windows with Edge, run the following in PowerShell.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+$env:RUN_TEAM_RECOVERY_BROWSER = '1'
+node --test '--test-name-pattern=browser NGO team and admin recovery' tests/auth.integration.test.mjs
+```
 
 ## Demo & Admin Accounts
 
@@ -274,7 +290,7 @@ Run the optional slide generators from the repository root. Both write their out
 
 This codebase was developed as a **university civic-tech project and functional pilot demo**. Before deploying to a public production environment, note the following intentional constraints documented in [`docs/REAL_IMPLEMENTATION.md`](docs/REAL_IMPLEMENTATION.md):
 
-1. **Demo credentials.** New passwords use scrypt. Legacy plaintext credentials upgrade on successful password login. Replace seeded credentials and disable demo access before a public deployment.
+1. **Demo credentials.** New passwords use scrypt. Legacy plaintext credentials upgrade on successful password login. Keep demonstration credentials and sample data confined to a separate local installation.
 2. **Service configuration.** Google sign-in and password reset emails need provider credentials. In-app support uses PostgreSQL. SMS, push notifications, background GPS and road-routing ETA require additional integrations.
 3. **Database Binary Storage:** Uploaded food/evidence photos and verification documents are stored in PostgreSQL `Bytes` columns (`photo_assets` and `verification_documents`) for self-contained demos; migrate to object storage (S3/R2/GCS) for scale.
 4. **Food Safety & Impact Estimates:** Temperature/spoilage windows rely on donor declarations and deadlines rather than IoT sensors; CO2e and water-saved figures are illustrative estimates (`2.5 kg CO2e` and `250 L` per kg) rather than measured audits.
