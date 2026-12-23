@@ -20,8 +20,8 @@
   --font-heading: 'Inter', 'Hind Siliguri', sans-serif;
   --shadow-card:
     inset 0 1px 0.5px rgb(255 255 255 / 92%),
-    0 18px 42px -18px rgb(2 44 34 / 12%),
-    0 6px 18px -10px rgb(16 185 129 / 10%);
+    0 14px 34px -19px rgb(2 44 34 / 10%),
+    0 5px 14px -10px rgb(16 185 129 / 8%);
   --radius-card: 1.375rem;
   --role-selection-bar: #6ee7b7;
   min-width: 0;
@@ -112,7 +112,7 @@
   left: 0;
   z-index: 0;
   border-radius: 13px;
-  background-color: var(--role-sidebar-active);
+  background: var(--role-sidebar-active);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 6px 18px rgb(0 0 0 / 8%);
   pointer-events: none;

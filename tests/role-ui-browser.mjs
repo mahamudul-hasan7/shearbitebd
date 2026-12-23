@@ -47,28 +47,12 @@ export async function runRoleUiChecks(h) {
     ngo: (await login("NGO")).cookie,
     volunteer: active.volunteer,
   };
+  // Primary actions share the green brand. Badges and navigation identify the current portal.
+  const primary = { accent: "#176b55", rgb: "rgb(23, 107, 85)" };
   const palettes = {
-    donor: {
-      accent: "#176b55",
-      rgb: "rgb(23, 107, 85)",
-      soft: "rgb(237, 245, 241)",
-      ink: "rgb(18, 79, 64)",
-      label: "Donor",
-    },
-    ngo: {
-      accent: "#3d5f87",
-      rgb: "rgb(61, 95, 135)",
-      soft: "rgb(238, 243, 248)",
-      ink: "rgb(46, 72, 101)",
-      label: "NGO",
-    },
-    volunteer: {
-      accent: "#9a5b35",
-      rgb: "rgb(154, 91, 53)",
-      soft: "rgb(248, 241, 235)",
-      ink: "rgb(117, 67, 41)",
-      label: "Rider",
-    },
+    donor: { ...primary, label: "Donor" },
+    ngo: { ...primary, label: "NGO" },
+    volunteer: { ...primary, label: "Rider" },
   };
   const routes = {
     donor: [
@@ -89,6 +73,7 @@ export async function runRoleUiChecks(h) {
       "/ngo/discover",
       "/ngo/requests/new",
       "/ngo/profile",
+      "/ngo/team",
       "/ngo/addresses",
       "/ngo/notifications",
       "/ngo/settings",
@@ -235,23 +220,11 @@ export async function runRoleUiChecks(h) {
           })
           .locator('[aria-current="page"]');
         assert.equal(await selected.count(), 1);
-        assert.equal(
-          await page
-            .getByTestId("sidebar-nav-selection")
-            .evaluate((el) => getComputedStyle(el).backgroundColor),
-          palettes[role].soft,
-        );
-        assert.equal(
-          await selected.evaluate((el) => getComputedStyle(el).color),
-          palettes[role].ink,
-        );
-        assert.equal(
-          await page
-            .locator("aside")
-            .first()
-            .evaluate((el) => getComputedStyle(el).backgroundColor),
-          "rgb(252, 252, 253)",
-        );
+        const selection = page.getByTestId("sidebar-nav-selection");
+        await selection.waitFor({state:"visible"});
+        assert.match(await selection.evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/);
+        assert.equal(await selected.evaluate(el => getComputedStyle(el).color), "rgb(255, 255, 255)");
+        assert.match(await page.locator("aside").first().evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/);
       }
     }
     layouts.push({ role, language, width, path });
