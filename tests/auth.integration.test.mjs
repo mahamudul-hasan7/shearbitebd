@@ -1672,9 +1672,14 @@ test("evidence cannot be attached to another claim or a different purpose", asyn
   const response = await request("/api/deliveries", { cookie: second.ngo, method: "POST", body: { claimId: second.claim.id, input: receiptInput({ photoUrls: [photo.url] }) } });
   assert.equal(response.status, 409);
   assert.equal(await prisma.deliveryReceipt.count({ where: { claimId: second.claim.id } }), 0);
-  await saveReceipt(first);
-  const distribution = await distribute(first, await distributionInput(first, { photoUrls: [photo.url] }));
-  assert.equal(distribution.status, 409);
+  const { receipt } = await saveReceipt(first);
+  // Use the server receipt time so clock skew cannot mask the evidence conflict.
+  const distribution = await distribute(first, await distributionInput(first, {
+    distributedAt: receipt.receivedAt, photoUrls: [photo.url],
+  }));
+  const conflict = await distribution.json();
+  assert.equal(distribution.status, 409, JSON.stringify(conflict));
+  assert.match(conflict.error, /different purpose, record or claim/);
   assert.equal((await prisma.photoAsset.findUnique({ where: { id: photo.id } })).attachedAt, null);
   assert.equal((await photoUpload(await secondLogin("NGO"), { purpose: "RECEIPT", claimId: first.claim.id })).status, 404);
   assert.equal((await request(photo.url, { cookie: first.ngo, method: "DELETE" })).status, 204);
