@@ -6,10 +6,10 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import styles from "./first-visit-intro.module.css";
 
 const INTRO_SESSION_KEY = "sharebite_intro_seen";
-const MIN_SHOWCASE_MS = 1650;
+const MIN_SHOWCASE_MS = 650;
 const SLOW_NETWORK_HINT_MS = 2200;
-const MAX_WAIT_MS = 8500;
-const EXIT_DURATION_MS = 560;
+const MAX_WAIT_MS = 3400;
+const EXIT_DURATION_MS = 360;
 
 type IntroPhase = "hidden" | "show" | "exit";
 

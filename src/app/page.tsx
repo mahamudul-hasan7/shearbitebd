@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
+  if (process.env.NEXT_PUBLIC_DEMO_BUILD !== "true" || process.env.SHAREBITE_SHOW_INTRO === "false") return <HomeView />;
   return (
     <>
       <script

@@ -12,7 +12,7 @@
     radial-gradient(520px 320px at 20% 80%, rgb(6 95 70 / 32%), transparent 65%),
     radial-gradient(520px 320px at 84% 20%, rgb(251 191 36 / 14%), transparent 62%),
     linear-gradient(160deg, #010f0b 0%, #022118 50%, #043829 100%);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s;
   will-change: transform, opacity;
 }
 
@@ -139,7 +139,7 @@
   text-align: center;
   width: 100%;
   max-width: 38rem;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .overlay[data-phase="exit"] .stage {
