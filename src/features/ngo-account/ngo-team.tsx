@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { TeamWork, type TeamAccess } from "./team-work";
 import { ROUTES } from "@/lib/routes";
 
 interface TeamMemberItem {
@@ -21,6 +22,7 @@ interface TeamMemberItem {
   role: string;
   status: string;
   createdAt: string;
+  linked: boolean;
 }
 
 const ROLE_OPTIONS = [
@@ -32,6 +34,7 @@ const ROLE_OPTIONS = [
 export function NGOTeam() {
   const tx = useUiText();
   const { session } = useMockAuth();
+  const [memberships, setMemberships] = useState<TeamAccess[]>([]);
   const [members, setMembers] = useState<TeamMemberItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -47,7 +50,7 @@ export function NGOTeam() {
         const res = await fetch("/api/ngo/team", { cache: "no-store", signal: controller.signal });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Team list could not load.");
-        if (!controller.signal.aborted) setMembers(data.members ?? []);
+        if (!controller.signal.aborted) { setMembers(data.members ?? []); setMemberships(data.memberships ?? []); }
       } catch (error) {
         if (!controller.signal.aborted) setNotice({
           tone: "danger",
@@ -74,10 +77,10 @@ export function NGOTeam() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not add team member.");
-      setMembers((prev) => [...prev, data.member]);
+      setMembers((prev) => [...prev.filter(m => m.id !== data.member.id), data.member]);
       setName("");
       setEmail("");
-      setNotice({ tone: "success", message: "Team member saved to organization roster." });
+      setNotice({ tone: "success", message: "Invitation sent to the member’s team page." });
     } catch (error) {
       setNotice({
         tone: "danger",
@@ -114,15 +117,22 @@ export function NGOTeam() {
       role="ngo"
       activeHref={ROUTES.ngo.team}
       title={tx("Team & permissions")}
-      description={tx("Manage NGO coordinators and field staff stored in PostgreSQL.")}
+      description={tx("Manage your team and respond to invitations.")}
       profileName={session?.displayName || "NGO"}
       notificationHref={ROUTES.ngo.notifications}
     >
+      {memberships.length > 0 && <div className="mb-5 grid min-w-0 gap-4">
+        {memberships.map(team => <TeamWork key={team.id} team={team} update={action =>
+          setMemberships(items => action === "accept"
+            ? items.map(item=>item.id === team.id ? {...item,status:"ACTIVE"} : item)
+            : items.filter(item=>item.id !== team.id))
+        } />)}
+      </div>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:items-start">
         <Card>
           <CardHeader
             title={tx("Organization roster")}
-            description={tx("Primary owner plus assigned rescue coordinators.")}
+            description={tx("Coordinators claim food. Field staff record distribution after receipt. Viewers can only read.")}
             action={<Users className="size-5 text-sky-700" />}
           />
           <CardContent className="grid gap-3">
@@ -160,11 +170,11 @@ export function NGOTeam() {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-ink-900">{member.name}</p>
-                      <p className="text-xs text-muted-600">{member.email}</p>
+                      <p className="break-all text-xs text-muted-600">{member.email}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="info">{tx(member.role.replace("_", " "))}</Badge>
-                      <Badge tone="neutral">{tx(member.status)}</Badge>
+                      <Badge tone="neutral">{tx(member.linked ? member.status : "Invite again to connect this account")}</Badge>
                       <button
                         type="button"
                         disabled={busy}
@@ -185,7 +195,7 @@ export function NGOTeam() {
         <Card>
           <CardHeader
             title={tx("Add team member")}
-            description={tx("Assign coordinators for pickup & shelter distribution.")}
+            description={tx("Invite another verified NGO account. They can accept from Team & permissions.")}
             action={<UserPlus className="size-5 text-sky-700" />}
           />
           <CardContent>
@@ -221,7 +231,7 @@ export function NGOTeam() {
                 disabled={busy}
                 leftIcon={<UserPlus className="size-4" />}
               >
-                {busy ? tx("Saving…") : tx("Add to NGO team")}
+                {busy ? tx("Saving…") : tx("Send invitation")}
               </Button>
             </form>
           </CardContent>
