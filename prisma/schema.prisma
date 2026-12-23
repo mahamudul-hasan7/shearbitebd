@@ -247,6 +247,8 @@ model User {
   accessActionsAuthored UserAccessAudit[] @relation("AccessActor")
 
   @@index([role, isActive, createdAt])
+  teamMemberships NGOTeamMember[]
+
   @@map("users")
 }
 
@@ -354,6 +356,10 @@ model NGOProfile {
 }
 
 model NGOTeamMember {
+  memberUserId String?
+  memberUser User? @relation(fields: [memberUserId], references: [id], onDelete: Cascade)
+  @@unique([ngoProfileId, memberUserId])
+  @@index([memberUserId, status])
   id           String              @id @default(cuid())
   ngoProfileId String
   name         String
@@ -459,6 +465,7 @@ model Donation {
 }
 
 model Claim {
+  reservedByUserId String?
   deliveryAddressSnapshot Json?
   id                        String             @id @default(cuid())
   donationId                String
@@ -626,6 +633,7 @@ model DeliveryReceipt {
 }
 
 model DistributionRecord {
+  recordedByUserId String?
   id                          String     @id @default(cuid())
   claimId                     String     @unique
   ngoProfileId                String
