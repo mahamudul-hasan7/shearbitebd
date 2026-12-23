@@ -8,6 +8,7 @@ test("food progress advances only from saved workflow status", () => {
   for (const [index, status] of statuses.entries()) {
     const progress = buildRescueProgress({ status });
     assert.equal(progress.index, index);
+    assert.equal(progress.currentStep, index + 1);
     assert.equal(progress.state, index === 5 ? "complete" : "active");
     assert.equal(progress.steps.filter((s) => s.done).length, index === 5 ? 6 : index);
     assert.equal(progress.steps.filter((s) => s.current).length, 1);
@@ -15,6 +16,7 @@ test("food progress advances only from saved workflow status", () => {
   }
   assert.equal(buildRescueProgress({ status: "RESERVED", routeStage: "assigned" }).index, 1, "The default route stage does not imply a rider");
   assert.equal(buildRescueProgress({ status: "DRAFT" }).state, "draft");
+  assert.equal(buildRescueProgress({ status: "DRAFT" }).currentStep, 0);
 });
 
 test("rider route has seven saved stages and finishes at verified delivery", () => {
@@ -22,6 +24,7 @@ test("rider route has seven saved stages and finishes at verified delivery", () 
   for (const [index, routeStage] of stages.entries()) {
     const progress = buildRescueProgress({ scope: "rider", status: index < 3 ? "ASSIGNED" : index < 6 ? "PICKED_UP" : "DELIVERED", routeStage });
     assert.equal(progress.index, index);
+    assert.equal(progress.currentStep, index + 1);
     assert.equal(progress.state, index === 6 ? "complete" : "active");
   }
   assert.equal(buildRescueProgress({ status: "DELIVERED" }).state, "active", "NGO distribution is still pending");

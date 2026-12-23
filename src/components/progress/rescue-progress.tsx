@@ -59,7 +59,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
         <p>{tx(model.description)}</p>
         {stopped && (
           <div className={styles.reason}>
-            <strong>{tx("Stopped at step {0} of {1}: {2}", number(index + 1), number(steps.length), tx(model.stoppedAtLabel))}</strong>
+            <strong>{tx("Stopped at step {0} of {1}: {2}", number(model.currentStep), number(steps.length), tx(model.stoppedAtLabel))}</strong>
             {input.cancellationReason && <span>{tx("Reason: {0}", input.cancellationReason)}</span>}
           </div>
         )}
@@ -92,7 +92,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
       </ol>
       <div className={styles.footer}>
         <span className={styles.counter}>
-          {state === "complete" ? tx("All {0} steps completed", number(steps.length)) : tx("Step {0} of {1}", number(index + 1), number(steps.length))}
+          {state === "complete" ? tx("All {0} steps completed", number(steps.length)) : tx("Step {0} of {1}", number(model.currentStep), number(steps.length))}
         </span>
         {last && <span className={styles.updated}>{tx("Last activity {0}", date.format(last) + " · " + clock.format(last))}</span>}
         {canExpand && (

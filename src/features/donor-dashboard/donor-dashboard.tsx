@@ -360,8 +360,8 @@ export function DonorDashboard() {
                                   <span className="text-[11px] font-bold text-slate-600 tabular-nums">
                                     {tx(
                                       "Step {0}/{1}",
-                                      progress.completedSteps,
-                                      progress.steps.length,
+                                      number(progress.currentStep),
+                                      number(progress.steps.length),
                                     )}
                                   </span>
                                 </span>

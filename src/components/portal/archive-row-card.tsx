@@ -129,7 +129,7 @@ export function ArchiveRowCard({
                     : tx("Stopped at: {0}", tx(progress.stoppedAtLabel))}
                 </span>
                 <span className="shrink-0 font-black tabular-nums text-slate-700">
-                  {tx("Step {0}/{1}", progress.completedSteps, total)}
+                  {tx("{0}/{1} completed", progress.completedSteps, total)}
                 </span>
               </div>
 

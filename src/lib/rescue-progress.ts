@@ -93,6 +93,7 @@ export function buildRescueProgress(input: RescueProgressInput) {
     title,
     description,
     stoppedAtLabel: current.label,
+    currentStep: state === "draft" ? 0 : index + 1,
     completedSteps: steps.filter((step) => step.done).length,
     steps,
     position: index / (definitions.length - 1) * 100,

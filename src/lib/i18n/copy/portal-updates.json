@@ -21,5 +21,6 @@
   ["Pickup unavailable","সংগ্রহের অনুমতি নেই"],
   ["Read the review and resubmit your document below.","মন্তব্য পড়ে নিচে আবার নথি জমা দিন।"],
   ["Wait for approval before going on duty or collecting food.","ডিউটি চালু বা খাবার সংগ্রহের আগে অনুমোদনের অপেক্ষা করুন।"],
-  ["Review required","আবার যাচাই প্রয়োজন"]
+  ["Review required","আবার যাচাই প্রয়োজন"],
+  ["{0}/{1} completed","{0}/{1} সম্পন্ন"]
 ]
