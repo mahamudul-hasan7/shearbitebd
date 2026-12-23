@@ -109,6 +109,7 @@ export async function runVerificationBrowserChecks({ prisma, login, base }) {
       await form
         .getByRole("button", { name: "Create account", exact: true })
         .click();
+      await page.getByRole("dialog").getByRole("button", { name:"Upload verification document", exact:true }).click();
       const route = role === "ngo" ? "/ngo/verification" : "/volunteer/id-card";
       const panel = page.getByTestId("verification-panel");
       await panel.getByText("Document needed", { exact: true }).waitFor();
@@ -116,7 +117,7 @@ export async function runVerificationBrowserChecks({ prisma, login, base }) {
       if (role === "volunteer") {
         await page.getByRole("link", { name: "Continue to dashboard", exact: true }).click();
         await page.getByRole("button", { name: "Open account menu", exact: true }).click();
-        const duty = page.getByRole("switch", { name: "Duty ON/OFF", exact: true });
+        const duty = page.getByRole("dialog").getByRole("switch", { name: "Duty ON/OFF", exact: true });
         await duty.waitFor();
         assert.equal(await duty.isDisabled(), true);
         await page.keyboard.press("Escape");
@@ -321,14 +322,14 @@ export async function runVerificationBrowserChecks({ prisma, login, base }) {
         0,
       );
       if (role === "volunteer") {
-        await page.getByText(/^Account verification:\s*Verified$/).waitFor();
+        await page.getByRole("main").getByText("Verified Volunteer Rider",{exact:true}).first().waitFor();
         await page.getByRole("button", { name: "Open account menu", exact: true }).click();
         await page.waitForFunction(() => !document.querySelector('[role="switch"]').disabled);
-        const duty = page.getByRole("switch", { name: "Duty ON/OFF", exact: true });
+        const duty = page.getByRole("dialog").getByRole("switch", { name: "Duty ON/OFF", exact: true });
         await duty.click();
-        await page.getByRole("switch", { checked: true }).waitFor();
+        await page.getByRole("dialog").getByRole("switch", { checked: true }).waitFor();
         await duty.click();
-        await page.getByRole("switch", { checked: false }).waitFor();
+        await page.getByRole("dialog").getByRole("switch", { checked: false }).waitFor();
         await page.keyboard.press("Escape");
         assert.equal(
           await page

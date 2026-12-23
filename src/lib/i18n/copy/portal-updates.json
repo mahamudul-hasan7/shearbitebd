@@ -17,5 +17,9 @@
   ["Choose donor, NGO or rider and create an account. All three roles need approval before publishing food, claiming it or going on duty.","দাতা, এনজিও বা রাইডার হিসেবে অ্যাকাউন্ট খুলুন। খাবার পোস্ট করা, ক্লেইম করা বা ডিউটি চালুর আগে তিন রোলেরই অনুমোদন প্রয়োজন।"],
   ["Sign in with an NGO account to see the food listings available to your account. Food details are shared according to account permissions.","এনজিও অ্যাকাউন্টে লগইন করে আপনার জন্য উপলভ্য পোস্ট দেখুন। অ্যাকাউন্টের অনুমতি অনুযায়ী বিস্তারিত দেখা যায়।"],
   ["Account created","অ্যাকাউন্ট তৈরি হয়েছে"],
-  ["Save a draft now. Submit your document for approval before publishing.","এখন ড্রাফট সেভ করতে পারবেন। পোস্ট প্রকাশের আগে অনুমোদনের জন্য নথি জমা দিন।"]
+  ["Save a draft now. Submit your document for approval before publishing.","এখন ড্রাফট সেভ করতে পারবেন। পোস্ট প্রকাশের আগে অনুমোদনের জন্য নথি জমা দিন।"],
+  ["Pickup unavailable","সংগ্রহের অনুমতি নেই"],
+  ["Read the review and resubmit your document below.","মন্তব্য পড়ে নিচে আবার নথি জমা দিন।"],
+  ["Wait for approval before going on duty or collecting food.","ডিউটি চালু বা খাবার সংগ্রহের আগে অনুমোদনের অপেক্ষা করুন।"],
+  ["Review required","আবার যাচাই প্রয়োজন"]
 ]

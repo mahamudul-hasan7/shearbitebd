@@ -328,7 +328,7 @@ export function VolunteerIdCardView() {
                             {tx(
                               isVerified
                                 ? "Verified Volunteer Rider"
-                                : "Verification pending",
+                                : rider?.verificationStatus === "REJECTED" ? "Review required" : "Verification pending",
                             )}
                           </Badge>
                           <Badge tone={isOnline ? "success" : "neutral"}>
@@ -346,7 +346,7 @@ export function VolunteerIdCardView() {
                         </div>
                         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-600">
                           {tx(
-                            "Verified ShareBite BD volunteer squad member authorized for sealed surplus food pickup, OTP verification, and NGO handover.",
+                            isVerified ? "Verified ShareBite BD volunteer squad member authorized for sealed surplus food pickup, OTP verification, and NGO handover." : rider?.verificationStatus === "REJECTED" ? "Read the review and resubmit your document below." : "Wait for approval before going on duty or collecting food.",
                           )}
                         </p>
                         {nameSaved && (
@@ -361,7 +361,7 @@ export function VolunteerIdCardView() {
               </div>
 
               {/* 3 Structured Contact & Service Grid Tiles */}
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="liquid-glass-tile flex items-start gap-3 rounded-2xl p-4">
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-800 ring-1 ring-emerald-300/50">
                     <Mail className="size-4" />
@@ -370,7 +370,7 @@ export function VolunteerIdCardView() {
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-600">
                       {tx("Official email")}
                     </p>
-                    <p className="mt-0.5 truncate text-sm font-bold text-ink-900">
+                    <p className="mt-0.5 break-all text-sm font-bold text-ink-900">
                       {data.user.email}
                     </p>
                   </div>
@@ -458,12 +458,12 @@ export function VolunteerIdCardView() {
                         </span>
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-medium text-white/95">
                           <QrCode className="size-3.5 text-emerald-300" />
-                          {tx("OTP & QR pickup ready")}
+                          {tx(isVerified ? "OTP & QR pickup ready" : "Pickup unavailable")}
                         </span>
                       </div>
                     </div>
 
-                    <div className="shrink-0 rounded-2xl bg-white p-2.5 text-center shadow-lg">
+                    {isVerified && <div className="shrink-0 rounded-2xl bg-white p-2.5 text-center shadow-lg">
                       <QrMatrix
                         value={qrPayload}
                         size={96}
@@ -472,7 +472,7 @@ export function VolunteerIdCardView() {
                       <p className="mt-1 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-600">
                         {tx("Squad Pass")}
                       </p>
-                    </div>
+                    </div>}
                   </div>
                 </CardContent>
               </Card>
