@@ -33,9 +33,9 @@ export function buildFingerprint(root) {
   const hash = createHash("sha256");
   // Next.js output can contain absolute paths and values embedded at build time.
   hash.update(JSON.stringify([1, resolve(root), process.versions.node, process.platform, process.arch]));
-  for (const key of Object.keys(process.env).filter(key => key.startsWith("NEXT_PUBLIC_")).sort())
+  for (const key of Object.keys(process.env).filter(key => key.startsWith("NEXT_PUBLIC_") || key === "SHAREBITE_DEMO_MODE" || key === "SHAREBITE_SHOW_INTRO").sort())
     hash.update(key).update("\0").update(process.env[key]).update("\0");
-  const roots = ["src", "public", "prisma/schema.prisma", "scripts/setup-pdf-worker.mjs",
+  const roots = ["src", "public", "prisma/schema.prisma", "scripts/setup-pdf-worker.mjs", "scripts/demo-mode.mjs",
     ...readdirSync(root).filter(name => /^(package(?:-lock)?\.json|tsconfig\.json|(?:next|postcss|tailwind)\.config\.[cm]?[jt]s|(?:middleware|proxy)\.[jt]s|\.env(?:\..+)?)$/.test(name) && name !== ".env.example")];
   function visit(relative) {
     const file = join(root, relative);

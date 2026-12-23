@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { disabledDemoIdentity } from "@/lib/auth/demo-mode";
 import { findAccount } from "@/lib/db/accounts";
 import { authenticatedResponse, readObjectBody } from "@/lib/auth/server";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
       );
     }
     const { valid, needsUpgrade } = await verifyPassword(body.password, user?.password);
-    if (!user || !valid) {
+    if (!user || !valid || disabledDemoIdentity(user.email)) {
       return NextResponse.json({ error: "ইমেইল/মোবাইল/ইউজারনেম অথবা পাসওয়ার্ড সঠিক নয়।" }, { status: 401 });
     }
     if (needsUpgrade && user.password) {

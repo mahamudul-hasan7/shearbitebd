@@ -1,3 +1,4 @@
+import { disabledDemoIdentity } from "@/lib/auth/demo-mode";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { accountInclude, toAuthAccount, type AuthAccount } from "@/lib/db/accounts";
@@ -67,7 +68,7 @@ export async function createSession(userId: string, remember: boolean, previousT
 export async function resolveSession(token: string | undefined): Promise<{ user: AuthAccount; session: MockAuthSession } | undefined> {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return undefined;
   const stored = await prisma.authSession.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: { include: accountInclude } } });
-  if (!stored || stored.expiresAt.getTime() <= Date.now() || !stored.user.isActive || stored.user.deletedAt) return undefined;
+  if (!stored || stored.expiresAt.getTime() <= Date.now() || !stored.user.isActive || stored.user.deletedAt || disabledDemoIdentity(stored.user.email)) return undefined;
   const user = toAuthAccount(stored.user);
   return { user, session: {
     id: user.id, email: user.email, displayName: user.displayName, role: user.role, signedInAt: stored.createdAt.toISOString(),

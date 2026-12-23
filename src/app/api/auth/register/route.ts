@@ -1,3 +1,4 @@
+import { disabledDemoIdentity } from "@/lib/auth/demo-mode";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { DBUser } from "@/lib/db/database";
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
   const validationError = validateEmail(rawEmail) || validateBangladeshPhone(phone) || passwordError;
   if (
     validationError ||
+    disabledDemoIdentity(rawEmail.trim()) ||
     !fullName.trim() ||
     fullName.length > 120 ||
     rawEmail.length > 254 ||

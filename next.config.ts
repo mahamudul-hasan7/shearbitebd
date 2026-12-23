@@ -1,8 +1,10 @@
+import { isDemoMode } from "./scripts/demo-mode.mjs";
 import type { NextConfig } from "next";
 
 const projectRoot = process.cwd();
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_DEMO_BUILD: isDemoMode() ? "true" : "false" },
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

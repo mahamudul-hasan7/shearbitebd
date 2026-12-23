@@ -9,6 +9,7 @@ import { ROUTES } from "@/lib/routes";
 type AuthStatus = "loading" | "anonymous" | "authenticated";
 interface MockAuthContextValue {
   status: AuthStatus;
+  demoMode: boolean;
   session?: MockAuthSession;
   signIn: (input: { email: string; password: string; remember: boolean }) => Promise<MockAuthSession>;
   signOut: () => Promise<void>;
@@ -19,6 +20,7 @@ interface MockAuthContextValue {
 const MockAuthContext = createContext<MockAuthContextValue | undefined>(undefined);
 
 export function MockAuthProvider({ children }: { children: ReactNode }) {
+  const [demoMode, setDemoMode] = useState(false);
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [session, setSession] = useState<MockAuthSession>();
   const revision = useRef(0);
@@ -33,7 +35,8 @@ export function MockAuthProvider({ children }: { children: ReactNode }) {
     const requestRevision = ++revision.current;
     const response = await fetch("/api/auth/session", { cache: "no-store" });
     if (!response.ok) throw new Error("সেশন যাচাই করা যায়নি। আবার চেষ্টা করুন।");
-    const data = await response.json() as { session: MockAuthSession | null };
+    const data = await response.json() as { session: MockAuthSession | null; demoMode?: boolean };
+    if (requestRevision === revision.current) setDemoMode(data.demoMode === true);
     if (requestRevision === revision.current) applySession(data.session ?? undefined);
     return data.session ?? undefined;
   }, [applySession]);
@@ -82,7 +85,7 @@ export function MockAuthProvider({ children }: { children: ReactNode }) {
     }
   }, [applySession, announceChange]);
 
-  const value = useMemo(() => ({ status, session, signIn, signOut, refreshSession }), [status, session, signIn, signOut, refreshSession]);
+  const value = useMemo(() => ({ demoMode, status, session, signIn, signOut, refreshSession }), [demoMode, status, session, signIn, signOut, refreshSession]);
   return <MockAuthContext.Provider value={value}>{children}</MockAuthContext.Provider>;
 }
 
