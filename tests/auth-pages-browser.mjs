@@ -289,7 +289,16 @@ export async function runAuthPageBrowserChecks({ base, prisma }) {
         );
       }
       await form.locator('button[type="submit"]').click();
-      await page.waitForFunction(() => !document.querySelector("form"));
+      const dialog = page.getByRole("dialog", { name: uiLabel("Account created", language) });
+      await dialog.waitFor();
+      await dialog.getByText(uiLabel("Pending Document Review", language), { exact:true }).waitFor();
+      if (role === "donor") {
+        await dialog.getByRole("button", {name:uiLabel("Upload verification document", language)}).click();
+        await page.locator("#signup-document").waitFor();
+      } else {
+        await dialog.getByRole("button", { name:uiLabel("View member summary", language) }).click();
+      }
+      await dialog.waitFor({ state: "hidden" });
       if (role === "ngo") {
         assert.equal(
           await page

@@ -701,7 +701,7 @@ export function RegisterForm() {
                   </div>
                 ))}
               </dl>
-              {role !== "donor" && (
+              {role === "donor" ? <Alert tone="info" title={tx("Account review")} description={tx("Save a draft now. Submit your document for approval before publishing.")} /> : (
                 <Alert
                   tone="info"
                   title={tx("Account review")}

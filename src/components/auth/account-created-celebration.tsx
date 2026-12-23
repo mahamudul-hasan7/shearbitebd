@@ -70,15 +70,8 @@ export function AccountCreatedCelebration({
     return () => window.removeEventListener("keydown", onKey);
   }, [popupOpen]);
 
-  const statusText =
-    role === "donor"
-      ? tx("Active & Ready")
-      : tx("Pending Document Review");
-
-  const nextMilestone =
-    role === "donor"
-      ? tx("Post your first surplus batch")
-      : tx("Upload verification document below");
+  const statusText = tx("Pending Document Review");
+  const nextMilestone = tx(sessionReady ? "Upload verification document below" : "Sign in");
 
   const targetHref = sessionReady
     ? getRoleLandingRoute(userRole)
@@ -203,10 +196,10 @@ export function AccountCreatedCelebration({
                     id="account-created-popup-title"
                     className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900"
                   >
-                    {tx("Your account is ready")}
+                    {tx("Account created")}
                   </h2>
                   <p className="mt-1 text-sm text-slate-600">
-                    {tx("Your account has been created successfully.")}
+                    {tx(role === "donor" && sessionReady ? "Save a draft now. Submit your document for approval before publishing." : "Your account has been created successfully.")}
                   </p>
                 </div>
 
@@ -245,27 +238,17 @@ export function AccountCreatedCelebration({
               {/* Premium Glass Action Container Footer */}
               <div className="shrink-0 border-t border-slate-200/80 bg-gradient-to-b from-slate-50/90 to-emerald-50/35 px-6 py-4 sm:px-7">
                 <div className="grid gap-2.5">
-                  {role === "donor" ? (
-                    <ButtonLink
-                      href={targetHref}
-                      size="lg"
-                      className="w-full justify-center rounded-2xl"
-                      rightIcon={
-                        <ArrowRight className="size-4" />
-                      }
-                    >
-                      {tx(sessionReady ? "Continue to dashboard" : "Sign in")}
-                    </ButtonLink>
-                  ) : (
-                    <button
+                  {sessionReady && <button
                       type="button"
-                      onClick={() => setPopupOpen(false)}
+                      onClick={() => {
+                        setPopupOpen(false);
+                        requestAnimationFrame(() => document.getElementById("signup-document")?.focus());
+                      }}
                       className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#022c22] via-[#047857] to-[#059669] px-5 text-sm font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_12px_26px_-6px_rgba(5,150,105,0.45)] hover:brightness-105 active:scale-[0.985] transition-[transform,filter,box-shadow] duration-150 cursor-pointer"
                     >
                       <span>{tx("Upload verification document")}</span>
                       <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </button>
-                  )}
+                    </button>}
                   <button
                     type="button"
                     onClick={() => setPopupOpen(false)}
@@ -289,7 +272,7 @@ export function AccountCreatedCelebration({
             tabIndex={-1}
             className="text-2xl font-extrabold tracking-tight text-ink-900"
           >
-            {tx("Your account is ready")}
+            {tx("Account created")}
           </h1>
           <p className="mt-1 text-sm text-muted-600">
             {tx("Your account has been created successfully.")}
@@ -379,12 +362,12 @@ export function AccountCreatedCelebration({
         </div>
       </div>
 
-      {role !== "donor" && (
+      {sessionReady && (
         <Alert
           tone="info"
           title={tx("Account review pending")}
           description={tx(
-            "Upload your document below. An administrator will review your account before you can claim or deliver food.",
+            role === "donor" ? "Save a draft now. Submit your document for approval before publishing." : "Upload your document below. An administrator will review your account before you can claim or deliver food.",
           )}
         />
       )}
@@ -398,7 +381,7 @@ export function AccountCreatedCelebration({
         />
       )}
 
-      {role !== "donor" && sessionReady && <VerificationDocumentPanel />}
+      {sessionReady && <div id="signup-document" tabIndex={-1}><VerificationDocumentPanel /></div>}
 
       <ButtonLink
         href={targetHref}
