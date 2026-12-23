@@ -1,0 +1,2 @@
+# Git archives contain source only. Keep the local migration input out of downloadable ZIPs.
+data/db.json export-ignore
