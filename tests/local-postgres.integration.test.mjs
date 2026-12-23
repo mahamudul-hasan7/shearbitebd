@@ -15,6 +15,7 @@ const project = fileURLToPath(new URL("../", import.meta.url));
 async function run(workspace, script, ...args) {
   const env = { ...process.env };
   delete env.DATABASE_URL;
+  delete env.SHAREBITE_DEMO_MODE;
   delete env.OTP_SECRET;
   const child = spawn(process.execPath, [path.join("scripts", script), ...args], {
     cwd: workspace,
@@ -36,7 +37,7 @@ test("local PostgreSQL handles occupied ports, restarts with saved data and repo
     await fs.mkdir(databaseDir);
     await fs.mkdir(path.join(workspace, "scripts"));
     await fs.symlink(await fs.realpath(path.join(project, "node_modules")), path.join(workspace, "node_modules"), "junction");
-    for (const name of ["local-postgres.mjs", "postgres-command.mjs", "ensure-database.mjs", "database-env.mjs", "ensure-secrets.mjs"]) {
+    for (const name of ["local-postgres.mjs", "postgres-command.mjs", "ensure-database.mjs", "demo-mode.mjs", "database-env.mjs", "ensure-secrets.mjs"]) {
       await fs.copyFile(path.join(project, "scripts", name), path.join(workspace, "scripts", name));
     }
     // This PostgreSQL-only fixture has no application tables. Probe the app hook
@@ -99,6 +100,7 @@ test("local PostgreSQL handles occupied ports, restarts with saved data and repo
     assert.match(restarted.output, /Local PostgreSQL is ready/);
     assert.match(restarted.output, /Database preparation used the current port/);
     const restartEnv = await fs.readFile(envFile, "utf8");
+    assert.match(restartEnv, /^SHAREBITE_DEMO_MODE=true$/m);
     const restartUrl = restartEnv.match(/^DATABASE_URL="(.*)"$/m)[1];
     const restored = new PrismaClient({ datasources: { db: { url: restartUrl } } });
     try {
@@ -113,6 +115,7 @@ test("local PostgreSQL handles occupied ports, restarts with saved data and repo
     assert.equal(await fs.readFile(envFile, "utf8"), externalEnv);
     assert.equal((await run(workspace, "local-postgres.mjs", "stop")).code, 0);
     assert.equal((await run(workspace, "ensure-database.mjs")).code, 0);
+    assert.doesNotMatch(await fs.readFile(envFile, "utf8"), /^SHAREBITE_DEMO_MODE=true$/m);
     assert.notEqual((await run(workspace, "local-postgres.mjs", "status")).code, 0);
 
     await fs.writeFile(path.join(databaseDir, "cluster", "postgresql.auto.conf"), "launcher_invalid_setting = on\n");

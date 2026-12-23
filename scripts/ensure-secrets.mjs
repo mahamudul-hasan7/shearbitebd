@@ -1,11 +1,16 @@
 import fs from "node:fs";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import { loadDatabaseEnv } from "./database-env.mjs";
+import { loadDatabaseEnv, usesEmbeddedDatabase } from "./database-env.mjs";
 
 loadDatabaseEnv();
 const envFile = ".env.local";
 const existing = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : "";
 const additions = [];
+// The one-click launcher prepares an embedded, private demo by default.
+if (process.env.SHAREBITE_DEMO_MODE === undefined && usesEmbeddedDatabase()) {
+  additions.push("SHAREBITE_DEMO_MODE=true");
+  process.env.SHAREBITE_DEMO_MODE = "true";
+}
 
 if (!process.env.OTP_SECRET) {
   if (/^OTP_SECRET\s*=/m.test(existing)) {
