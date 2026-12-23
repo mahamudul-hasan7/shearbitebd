@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/lib/i18n/language-context";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -11,6 +12,8 @@ import type { SupportedNGOSummary } from "@/features/donor-dashboard/types";
 
 export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
   const tx = useUiText();
+  const { language } = useLanguage();
+  const isBn = language === "bn";
   const locale = getUiLocale();
   return (
     <Card className="h-full border-white/80">
@@ -37,7 +40,7 @@ export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <h3 className="min-w-0 truncate font-black text-ink-900 font-heading">{ngo.name}</h3>
+                  <h3 className="min-w-0 font-black leading-snug text-ink-900 font-heading">{ngo.name}</h3>
                   <ArrowRight className="size-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-1" />
                 </div>
                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-600">
@@ -46,9 +49,9 @@ export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
                 <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold font-heading">
                   <span className="rounded-full bg-emerald-100/85 px-2.5 py-1 text-emerald-900 border border-emerald-300/45">
                     <Utensils className="mr-1 inline size-3.5 text-emerald-700" />
-                    {ngo.mealsSupported.toLocaleString(locale)}{tx("টি মিল যৌথভাবে বিতরণ")}</span>
+                    {ngo.mealsSupported.toLocaleString(locale)}{isBn ? "" : " "}{tx("টি মিল যৌথভাবে বিতরণ")}</span>
                   <span className="rounded-full bg-white/85 px-2.5 py-1 text-slate-700 ring-1 ring-white shadow-2xs">
-                    {ngo.completedRescues.toLocaleString(locale)}{tx("টি সফল উদ্ধার")}</span>
+                    {ngo.completedRescues.toLocaleString(locale)}{isBn ? "" : " "}{tx("টি সফল উদ্ধার")}</span>
                 </div>
               </div>
             </div>

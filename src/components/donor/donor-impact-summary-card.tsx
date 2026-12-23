@@ -47,10 +47,10 @@ export function DonorImpactSummaryCard({
         }
       />
       <CardContent className="grid gap-3">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-3">
-          <div className="liquid-glass-tile flex flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3">
+          <div className="liquid-glass-tile flex h-full flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
             <div className="min-w-0">
-              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="min-h-[2.6em] text-[10px] sm:min-h-0 sm:text-[11px] font-bold uppercase tracking-wider leading-snug text-slate-500">
                 {tx("Food rescued (kg)")}
               </p>
               <p className="mt-1 text-base sm:text-xl font-black tabular-nums text-slate-900">
@@ -62,9 +62,9 @@ export function DonorImpactSummaryCard({
             </span>
           </div>
 
-          <div className="liquid-glass-tile flex flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
+          <div className="liquid-glass-tile flex h-full flex-col-reverse items-start justify-between gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:p-4">
             <div className="min-w-0">
-              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="min-h-[2.6em] text-[10px] sm:min-h-0 sm:text-[11px] font-bold uppercase tracking-wider leading-snug text-slate-500">
                 {tx("CO₂e prevented (kg)")}
               </p>
               <p className="mt-1 text-base sm:text-xl font-black tabular-nums text-slate-900">

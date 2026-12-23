@@ -24,9 +24,9 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/60 px-5 py-4 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-4.5">
-      <div className="min-w-0 flex-1">
-        <h3 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 font-heading">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-white/60 px-5 py-4 sm:px-6 sm:py-4.5">
+      <div className="min-w-[160px] flex-1">
+        <h3 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 font-heading leading-snug">
           {title}
         </h3>
         {description && (
@@ -35,7 +35,7 @@ export function CardHeader({
           </p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   );
 }

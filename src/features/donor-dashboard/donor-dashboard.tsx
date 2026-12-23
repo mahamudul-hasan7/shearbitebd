@@ -398,15 +398,23 @@ export function DonorDashboard() {
                 </section>
                 <div className={styles.contributionColumn}>
                   <CommunityAchievements />
-                  <DonorImpactSummaryCard
-                    stats={data.stats}
-                    records={data.impactRecords}
-                    categoryBreakdown={data.categoryBreakdown}
-                  />
-                  {data.supportedNgos.length > 0 && (
-                    <SupportedNgosCard ngos={data.supportedNgos} />
-                  )}
                 </div>
+              </div>
+              <div
+                className={
+                  data.supportedNgos.length > 0
+                    ? "grid gap-6 lg:grid-cols-2 lg:items-start"
+                    : "grid gap-6"
+                }
+              >
+                <DonorImpactSummaryCard
+                  stats={data.stats}
+                  records={data.impactRecords}
+                  categoryBreakdown={data.categoryBreakdown}
+                />
+                {data.supportedNgos.length > 0 && (
+                  <SupportedNgosCard ngos={data.supportedNgos} />
+                )}
               </div>
             </>
           ) : (
