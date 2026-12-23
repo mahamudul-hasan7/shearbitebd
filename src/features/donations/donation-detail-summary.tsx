@@ -401,7 +401,13 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                   <StatusBadge status={donation.status} />
                 </div>
                 <DonationStatusTimeline journey status={donation.status} claim={data.claim} publishedAt={donation.publishedAt} updatedAt={donation.updatedAt} cancellationReason={donation.cancellationReason} stale={state.status === "error"} />
-                {data?.claim && <HandoverCodePanel claimId={data.claim.id} kind="PICKUP" />}
+                {data?.claim && (
+                  <HandoverCodePanel
+                    claimId={data.claim.id}
+                    kind="PICKUP"
+                    riderArrived={data.claim.routeStage === "at_pickup"}
+                  />
+                )}
               </Card>
 
               <DistributionEvidence record={data.distribution} />

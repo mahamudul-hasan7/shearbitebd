@@ -67,8 +67,18 @@ export function useNgoDashboard() {
     const refresh = () => { if (document.visibilityState === "visible") void load(); };
     void load();
     const timer = window.setInterval(refresh,5000);
-    window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
-    return () => {controller.abort();window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);};
+    window.addEventListener("focus",refresh);
+    window.addEventListener("sharebite:live-update",refresh);
+    window.addEventListener("sharebite:review-changed",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus",refresh);
+      window.removeEventListener("sharebite:live-update",refresh);
+      window.removeEventListener("sharebite:review-changed",refresh);
+      document.removeEventListener("visibilitychange",refresh);
+    };
   },[userId,ngoId,retryKey]);
   const state = snapshot && snapshot.owner === userId ? snapshot.state : asyncState.loading<NGODashboardData>();
   return {state,retry:()=>setRetryKey(value=>value+1)};

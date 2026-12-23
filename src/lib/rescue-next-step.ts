@@ -90,22 +90,31 @@ export function rescueNextStep({
         };
   }
   if (role === "volunteer") {
-    if (status === "PICKED_UP")
-      return routeStage === "en_route_dropoff"
-        ? {
-            title: "Complete the delivery handover",
-            description:
-              "At the NGO, enter its six-digit delivery code after handing over the food.",
-            tone: "active",
-            action: "DELIVERY_CODE",
-          }
-        : {
-            title: "Continue to the receiving NGO",
-            description:
-              "Pickup is verified. Keep the food in its declared storage conditions during transport.",
-            tone: "active",
-            action: "en_route_dropoff",
-          };
+    if (status === "PICKED_UP") {
+      if (routeStage === "at_dropoff")
+        return {
+          title: "Complete the delivery handover",
+          description:
+            "At the NGO, scan its delivery QR or enter the six-digit code after handing over the food.",
+          tone: "active",
+          action: "DELIVERY_CODE",
+        };
+      if (routeStage === "en_route_dropoff")
+        return {
+          title: "Confirm arrival at the NGO",
+          description:
+            "Use the saved delivery address and contact the NGO if you need directions.",
+          tone: "active",
+          action: "at_dropoff",
+        };
+      return {
+        title: "Continue to the receiving NGO",
+        description:
+          "Pickup is verified. Keep the food in its declared storage conditions during transport.",
+        tone: "active",
+        action: "en_route_dropoff",
+      };
+    }
     if (routeStage === "at_pickup")
       return {
         title: "Complete the pickup handover",
@@ -132,13 +141,21 @@ export function rescueNextStep({
   }
   if (status === "PICKED_UP")
     return role === "ngo"
-      ? {
-          title: "Prepare for the delivery",
-          description:
-            "The volunteer has collected the food. Generate the delivery code when the food arrives.",
-          tone: "active",
-          action: "DELIVERY_CODE",
-        }
+      ? routeStage === "at_dropoff"
+        ? {
+            title: "Rider has arrived — show delivery QR",
+            description:
+              "Generate and show your delivery QR or six-digit code to verify the handover.",
+            tone: "active",
+            action: "DELIVERY_CODE",
+          }
+        : {
+            title: "Prepare for the delivery",
+            description:
+              "The volunteer has collected the food. Generate the delivery code when the food arrives.",
+            tone: "active",
+            action: "DELIVERY_CODE",
+          }
       : {
           title: "Pickup verified",
           description:

@@ -115,7 +115,7 @@ export async function PATCH(request: Request) {
     const stage = enumField(body.stage, Object.values(MissionRouteStage), "mission stage");
     await withClaimLock(id, user, async (tx, claim) => {
       if (!user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") throw new ApiError(403, "Only the assigned volunteer can update this mission.");
-      const next = claim.status === "ASSIGNED" ? { assigned: "en_route_pickup", en_route_pickup: "at_pickup" }[claim.routeStage as "assigned" | "en_route_pickup"] : claim.status === "PICKED_UP" && claim.routeStage === "cargo_loaded" ? "en_route_dropoff" : undefined;
+      const next = claim.status === "ASSIGNED" ? { assigned: "en_route_pickup", en_route_pickup: "at_pickup" }[claim.routeStage as "assigned" | "en_route_pickup"] : claim.status === "PICKED_UP" ? { cargo_loaded: "en_route_dropoff", en_route_dropoff: "at_dropoff" }[claim.routeStage as "cargo_loaded" | "en_route_dropoff"] : undefined;
       if (!next || stage !== next) throw new ApiError(409, "Follow the mission sequence. Pickup and completion require OTP verification.");
       await tx.claim.update({ where: { id }, data: { routeStage: stage } });
     });

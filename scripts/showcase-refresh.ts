@@ -57,7 +57,9 @@ export async function refreshDemoWindows(tx: Prisma.TransactionClient, donations
         claim.pickedUpAt || claim.deliveredAt || claim.distributedAt || claim.challenges.length || claim.photos.length || claim.incidentReports.length) continue;
       await tx.claim.update({ where: { id: claim.id }, data: { status: "RESERVED", reservedAt: start, assignedAt: null, updatedAt: now } });
     }
-    await tx.donation.update({ where: { id: donation.id }, data: { status, preparationTime: new Date(start.getTime()-10*60_000), safePickupDeadline: deadline, windowStart: start, windowEnd: deadline, safetyDeclaredAt: start, updatedAt: now } });
+    const prepTime = new Date(start.getTime() - 10 * 60_000);
+    const fixPublished = dispatch && donation.publishedAt && donation.publishedAt.getTime() > start.getTime() ? { publishedAt: prepTime } : {};
+    await tx.donation.update({ where: { id: donation.id }, data: { status, preparationTime: prepTime, safePickupDeadline: deadline, windowStart: start, windowEnd: deadline, safetyDeclaredAt: start, ...fixPublished, updatedAt: now } });
     refreshed++;
   }
   for (const request of requests) {

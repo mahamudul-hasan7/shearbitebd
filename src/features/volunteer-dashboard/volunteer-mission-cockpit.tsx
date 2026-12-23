@@ -699,7 +699,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                       riderName={session?.displayName}
                       routeStage={mission.currentStage}
                       deadlineIso={
-                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff"
+                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff" || mission.currentStage === "at_dropoff"
                           ? mission.safeDeadline
                           : mission.pickupWindowEnd || mission.safeDeadline
                       }

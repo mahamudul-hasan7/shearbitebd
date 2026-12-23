@@ -70,6 +70,7 @@
   ["At pickup", "সংগ্রহস্থলে আছেন"],
   ["Food collected", "খাবার সংগ্রহ হয়েছে"],
   ["Going to delivery", "ডেলিভারির পথে"],
+  ["At NGO", "এনজিওতে আছেন"],
   ["Completed", "সম্পন্ন"],
   ["Could not load the admin workspace.", "অ্যাডমিনের তথ্য লোড করা যায়নি।"],
   ["Loading workspace…", "তথ্য লোড হচ্ছে…"],

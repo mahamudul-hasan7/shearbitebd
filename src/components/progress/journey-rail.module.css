@@ -6,7 +6,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--step-count, 6), minmax(0, 1fr));
   align-items: center;
   padding-top: var(--sky);
 }
@@ -18,7 +18,7 @@
 .rail[data-state="draft"] { --accent: #64748b; }
 .line, .scene {
   position: absolute;
-  inset-inline: calc(100% / 12);
+  inset-inline: calc(100% / (var(--step-count, 6) * 2));
 }
 .line {
   top: calc(var(--sky) + var(--diameter) / 2 - 1.5px);

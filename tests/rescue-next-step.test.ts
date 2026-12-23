@@ -31,12 +31,13 @@ test("volunteer actions follow saved route stages without simulating OTP complet
     ["en_route_pickup", "at_pickup"],
     ["at_pickup", "PICKUP_CODE"],
     ["cargo_loaded", "en_route_dropoff"],
-    ["en_route_dropoff", "DELIVERY_CODE"],
+    ["en_route_dropoff", "at_dropoff"],
+    ["at_dropoff", "DELIVERY_CODE"],
   ] as const) {
     assert.equal(
       rescueNextStep({
         role: "volunteer",
-        status: ["cargo_loaded", "en_route_dropoff"].includes(stage)
+        status: ["cargo_loaded", "en_route_dropoff", "at_dropoff"].includes(stage)
           ? "PICKED_UP"
           : "ASSIGNED",
         routeStage: stage,
@@ -44,6 +45,14 @@ test("volunteer actions follow saved route stages without simulating OTP complet
       action,
     );
   }
+  assert.equal(
+    rescueNextStep({
+      role: "ngo",
+      status: "PICKED_UP",
+      routeStage: "at_dropoff",
+    }).title,
+    "Rider has arrived — show delivery QR",
+  );
 });
 test("verified delivery requires NGO receipt before distribution while rider completion stays separate", () => {
   assert.equal(
@@ -122,6 +131,7 @@ test("all coordination stage guidance is authored in both languages", () => {
         "at_pickup",
         "cargo_loaded",
         "en_route_dropoff",
+        "at_dropoff",
         "completed",
       ] as const) {
         const model = rescueNextStep({ role, status, routeStage });

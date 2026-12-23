@@ -3,6 +3,8 @@
   ["Call the receiving NGO", "গ্রহণকারী এনজিওকে ফোন করুন"],
   ["Create the code when the rider arrives to collect the food.", "রাইডার খাবার নিতে এলে কোড তৈরি করুন।"],
   ["Create the code when the rider arrives with the food.", "রাইডার খাবার নিয়ে এলে কোড তৈরি করুন।"],
+  ["The rider has arrived. Generate your pickup QR or code now.", "রাইডার পৌঁছেছেন। এখনই সংগ্রহের QR বা কোড তৈরি করুন।"],
+  ["The rider has arrived at your NGO. Generate your delivery QR or code now.", "রাইডার আপনার এনজিওতে পৌঁছেছেন। এখনই ডেলিভারির QR বা কোড তৈরি করুন।"],
   ["Show the rider this QR or code as you hand over the food.", "খাবার হাতে দেওয়ার সময় রাইডারকে এই QR বা কোড দেখান।"],
   ["Show the rider this QR or code once you have received the food.", "খাবার বুঝে পাওয়ার পর রাইডারকে এই QR বা কোড দেখান।"],
   ["Verify food pickup", "খাবার সংগ্রহ যাচাই করুন"],

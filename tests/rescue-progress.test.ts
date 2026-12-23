@@ -17,16 +17,17 @@ test("food progress advances only from saved workflow status", () => {
   assert.equal(buildRescueProgress({ status: "DRAFT" }).state, "draft");
 });
 
-test("rider route has six saved stages and finishes at verified delivery", () => {
-  const stages: RescueRouteStage[] = ["assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "completed"];
+test("rider route has seven saved stages and finishes at verified delivery", () => {
+  const stages: RescueRouteStage[] = ["assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "at_dropoff", "completed"];
   for (const [index, routeStage] of stages.entries()) {
-    const progress = buildRescueProgress({ scope: "rider", status: index < 3 ? "ASSIGNED" : index < 5 ? "PICKED_UP" : "DELIVERED", routeStage });
+    const progress = buildRescueProgress({ scope: "rider", status: index < 3 ? "ASSIGNED" : index < 6 ? "PICKED_UP" : "DELIVERED", routeStage });
     assert.equal(progress.index, index);
-    assert.equal(progress.state, index === 5 ? "complete" : "active");
+    assert.equal(progress.state, index === 6 ? "complete" : "active");
   }
   assert.equal(buildRescueProgress({ status: "DELIVERED" }).state, "active", "NGO distribution is still pending");
   assert.equal(buildRescueProgress({ status: "ASSIGNED", routeStage: "en_route_pickup" }).title, "Travelling to pickup");
   assert.equal(buildRescueProgress({ status: "PICKED_UP", routeStage: "en_route_dropoff" }).title, "Travelling to NGO");
+  assert.equal(buildRescueProgress({ status: "PICKED_UP", routeStage: "at_dropoff" }).title, "At NGO location");
 });
 
 test("incident holds and closures retain recorded checkpoints without claiming completion", () => {
@@ -47,7 +48,7 @@ test("incident holds and closures retain recorded checkpoints without claiming c
 });
 
 test("every dynamic progress heading description and checkpoint has both languages", () => {
-  const stages: RescueRouteStage[] = ["assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "completed"];
+  const stages: RescueRouteStage[] = ["assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "at_dropoff", "completed"];
   for (const scope of ["donation", "claim", "rider"] as const) {
     for (const status of ["DRAFT", "AVAILABLE", "RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISTRIBUTED", "DISPUTED", "CANCELLED", "EXPIRED"]) {
       for (const routeStage of stages) {

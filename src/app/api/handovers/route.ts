@@ -24,7 +24,7 @@ export async function POST(request: Request) {
         ? await verifyHandoverQr(id, kind, textField(body.qrPayload, "QR payload", 260), user)
         : await verifyHandover(id, kind, textField(body.code, "code", 6), user) : undefined;
     if (!result) throw new ApiError(422, "Choose issue or verify.");
-    if (body.action === "verify") emitRescueEvent("handover.verified", `${kind} handover verified`);
+    if (body.action === "verify") emitRescueEvent("handover.verified", `${kind} handover verified`, { claimId: id });
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return apiError(error); }
 }

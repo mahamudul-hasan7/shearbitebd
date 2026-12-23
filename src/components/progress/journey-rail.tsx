@@ -17,11 +17,11 @@ export function JourneyRail({ model, moving, scenic = false, small = false, trav
 }) {
   const { steps, state, index } = model;
   const stopIcon = state === "cancelled" ? Ban : state === "expired" ? Clock3 : state === "paused" ? ShieldAlert : null;
-  const onBike = ["rider", "pickup", "assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff"].includes(steps[index].id);
+  const onBike = ["rider", "pickup", "assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "at_dropoff"].includes(steps[index].id);
   const Marker = stopIcon ?? (state === "complete" ? Check : stepIcons[steps[index].icon]);
   return (
     <div className={styles.rail} data-state={state} data-moving={moving} data-small={small}
-      data-scenic={scenic} aria-hidden="true" style={{ "--position": model.position + "%" } as CSSProperties}>
+      data-scenic={scenic} aria-hidden="true" style={{ "--position": model.position + "%", "--step-count": steps.length } as CSSProperties}>
       {scenic && (
         <div className={styles.scene}>
           <div className={styles.traveller} data-travelling={travelling}>

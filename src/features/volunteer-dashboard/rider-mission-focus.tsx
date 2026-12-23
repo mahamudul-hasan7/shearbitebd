@@ -28,7 +28,7 @@ export function RiderMissionFocus({ mission, stale, expired, onDismiss }: { miss
     label = "Open pickup handover";
   } else if (model.action === "DELIVERY_CODE") {
     label = "Open delivery handover";
-  } else if (model.action === "en_route_dropoff") {
+  } else if (model.action === "en_route_dropoff" || model.action === "at_dropoff") {
     label = "Open delivery mission";
   } else if (model.action) {
     label = "Open pickup mission";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { buildRescueProgress, type RescueProgressInput } from "@/lib/rescue-progress";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -13,7 +13,7 @@ const labels: Record<string, [string, string]> = {
   posted: ["Post", "পোস্ট"], claimed: ["Claim", "ক্লেইম"], rider: ["Rider", "রাইডার"],
   pickup: ["Pickup", "সংগ্রহ"], delivery: ["Delivery", "ডেলিভারি"], distributed: ["Share", "বিতরণ"],
   assigned: ["Assigned", "দায়িত্ব"], en_route_pickup: ["To donor", "যাত্রা"], at_pickup: ["At donor", "দাতার কাছে"],
-  cargo_loaded: ["Pickup", "সংগ্রহ"], en_route_dropoff: ["To NGO", "এনজিওর পথে"], completed: ["Delivery", "ডেলিভারি"],
+  cargo_loaded: ["Pickup", "সংগ্রহ"], en_route_dropoff: ["To NGO", "এনজিওর পথে"], at_dropoff: ["At NGO", "এনজিওর কাছে"], completed: ["Delivery", "ডেলিভারি"],
 };
 const upcoming: Record<string, string> = {
   claimed: "NGO claim", rider: "Rider assignment", pickup: "Pickup verification",
@@ -66,7 +66,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
       </div>
       <JourneyRail model={model} scenic={journey && !compact} travelling={travelling}
         moving={!paused && !stale && (moving || state === "complete")} />
-      <ol id={stepsId} className={styles.steps} aria-label={tx("Confirmed rescue steps")}>
+      <ol id={stepsId} className={styles.steps} style={{ "--step-count": steps.length } as CSSProperties} aria-label={tx("Confirmed rescue steps")}>
         {steps.map((step) => {
           const Icon = stepIcons[step.icon];
           const stamp = step.timestamp ? new Date(step.timestamp) : null;

@@ -71,6 +71,7 @@ export const labels: Record<string, string> = {
   at_pickup: "At pickup",
   cargo_loaded: "Food collected",
   en_route_dropoff: "Going to delivery",
+  at_dropoff: "At NGO",
   completed: "Completed",
 };
 export function Status({ value }: { value: string }) {

@@ -55,9 +55,21 @@ export function useNgoClaims() {
   const [search, setSearch] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
-    const refresh = () => setRetryKey(value => value + 1);
+    const refresh = () => {
+      if (document.visibilityState === "visible") setRetryKey(value => value + 1);
+    };
+    const timer = window.setInterval(refresh, 5000);
     window.addEventListener("sharebite:review-changed", refresh);
-    return () => window.removeEventListener("sharebite:review-changed", refresh);
+    window.addEventListener("sharebite:live-update", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("sharebite:review-changed", refresh);
+      window.removeEventListener("sharebite:live-update", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,7 +78,7 @@ export function useNgoClaims() {
       .then((items) => setState(asyncState.success(items)))
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
-          setState(asyncState.error(toServiceError(error)));
+          setState((current) => asyncState.error(toServiceError(error), current.data));
       });
     return () => controller.abort();
   }, [retryKey]);

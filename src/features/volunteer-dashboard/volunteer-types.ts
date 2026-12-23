@@ -5,6 +5,7 @@ export type MissionStage =
   | "at_pickup"
   | "cargo_loaded"
   | "en_route_dropoff"
+  | "at_dropoff"
   | "completed";
 
 export type DutyStatus = "online" | "offline";

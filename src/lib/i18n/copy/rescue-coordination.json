@@ -109,6 +109,26 @@
     "খাবার গ্রহণের প্রস্তুতি নিন"
   ],
   [
+    "Rider has arrived — show delivery QR",
+    "রাইডার পৌঁছেছেন — ডেলিভারি QR দেখান"
+  ],
+  [
+    "Generate and show your delivery QR or six-digit code to verify the handover.",
+    "হস্তান্তর যাচাই করতে আপনার ডেলিভারি QR বা ছয় অঙ্কের কোড তৈরি করে দেখান।"
+  ],
+  [
+    "Confirm arrival at the NGO",
+    "এনজিওতে পৌঁছানো নিশ্চিত করুন"
+  ],
+  [
+    "Use the saved delivery address and contact the NGO if you need directions.",
+    "সংরক্ষিত পৌঁছে দেওয়ার ঠিকানা ব্যবহার করুন। পথ জানতে প্রয়োজনে এনজিওকে ফোন করুন।"
+  ],
+  [
+    "At the NGO, scan its delivery QR or enter the six-digit code after handing over the food.",
+    "এনজিওতে খাবার বুঝিয়ে দেওয়ার পর তাদের ডেলিভারি QR স্ক্যান করুন বা ছয় অঙ্কের কোড লিখুন।"
+  ],
+  [
     "The volunteer has collected the food. Generate the delivery code when the food arrives.",
     "ভলান্টিয়ার খাবার সংগ্রহ করেছেন। খাবার পৌঁছালে ডেলিভারি কোড তৈরি করুন।"
   ],
@@ -303,6 +323,10 @@
   [
     "Start delivery trip",
     "খাবার পৌঁছে দিতে রওনা দিন"
+  ],
+  [
+    "I have arrived at the NGO",
+    "এনজিওর ঠিকানায় পৌঁছেছি"
   ],
   [
     "One clear next step, with server-verified pickup and delivery handovers.",

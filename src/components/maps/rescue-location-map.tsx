@@ -144,7 +144,7 @@ export function RescueLocationMap({
       ? sampledPath[simStep % sampledPath.length]
       : undefined;
 
-  const headingToDelivery = routeStage === "cargo_loaded" || routeStage === "en_route_dropoff";
+  const headingToDelivery = routeStage === "cargo_loaded" || routeStage === "en_route_dropoff" || routeStage === "at_dropoff";
   const nextStop = headingToDelivery ? delivery || pickup : pickup || delivery;
   const remainingKm =
     hasRiderPin && liveRiderCoordinates && nextStop

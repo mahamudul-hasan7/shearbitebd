@@ -44,6 +44,7 @@ enum MissionRouteStage {
   at_pickup
   cargo_loaded
   en_route_dropoff
+  at_dropoff
   completed
 }
 

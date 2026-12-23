@@ -118,7 +118,12 @@ export function DonationTracking({ donationId }: { donationId: string }) {
               action={data.distribution ? (
                 <DistributionEvidence record={data.distribution} />
               ) : claim && model.action === "PICKUP_CODE" ? (
-                <HandoverCodePanel key={claim.id} claimId={claim.id} kind="PICKUP" />
+                <HandoverCodePanel
+                  key={claim.id}
+                  claimId={claim.id}
+                  kind="PICKUP"
+                  riderArrived={claim.routeStage === "at_pickup"}
+                />
               ) : (
                 <RescueNextAction model={model} stale={state.status === "error"} />
               )}
@@ -152,7 +157,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     riderName={data.volunteer?.name}
                     routeStage={claim?.routeStage}
                     deadlineIso={
-                      claim?.routeStage === "cargo_loaded" || claim?.routeStage === "en_route_dropoff"
+                      claim?.routeStage === "cargo_loaded" || claim?.routeStage === "en_route_dropoff" || claim?.routeStage === "at_dropoff"
                         ? donation.safePickupDeadline
                         : donation.pickup.windowEnd
                     }

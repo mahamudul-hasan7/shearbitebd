@@ -1,4 +1,4 @@
-export type RescueRouteStage = "assigned" | "en_route_pickup" | "at_pickup" | "cargo_loaded" | "en_route_dropoff" | "completed";
+export type RescueRouteStage = "assigned" | "en_route_pickup" | "at_pickup" | "cargo_loaded" | "en_route_dropoff" | "at_dropoff" | "completed";
 export type RescueProgressScope = "donation" | "claim" | "rider";
 export type RescueProgressState = "active" | "complete" | "paused" | "cancelled" | "expired" | "draft";
 export type RescueProgressIcon = "package" | "claim" | "rider" | "pickup" | "ngo" | "people";
@@ -32,6 +32,7 @@ const riderSteps = [
   { id: "at_pickup", label: "At donor location", icon: "package" },
   { id: "cargo_loaded", label: "Pickup verified", icon: "pickup", time: "pickedUpAt" },
   { id: "en_route_dropoff", label: "Travelling to NGO", icon: "rider" },
+  { id: "at_dropoff", label: "At NGO location", icon: "ngo" },
   { id: "completed", label: "Delivery verified", icon: "ngo", time: "deliveredAt" },
 ] as const;
 const descriptions: Record<string, string> = {
@@ -46,6 +47,7 @@ const descriptions: Record<string, string> = {
   at_pickup: "The rider is at the donor. Verify the pickup code when receiving the food.",
   cargo_loaded: "Pickup is verified. Continue towards the receiving NGO.",
   en_route_dropoff: "The rider is on the way to the receiving NGO.",
+  at_dropoff: "The rider is at the NGO. Show the delivery QR or code when receiving the food.",
   completed: "The delivery handover is verified. The NGO handles receipt and distribution next.",
 };
 
@@ -71,7 +73,7 @@ export function buildRescueProgress(input: RescueProgressInput) {
   }
   const current = definitions[index];
   let title: string = current.label, description = descriptions[current.id];
-  if (!rider && ["ASSIGNED", "PICKED_UP"].includes(input.status) && input.routeStage && ["en_route_pickup", "at_pickup", "en_route_dropoff"].includes(input.routeStage)) {
+  if (!rider && ["ASSIGNED", "PICKED_UP"].includes(input.status) && input.routeStage && ["en_route_pickup", "at_pickup", "en_route_dropoff", "at_dropoff"].includes(input.routeStage)) {
     title = riderSteps.find((step) => step.id === input.routeStage)?.label ?? title;
     description = descriptions[input.routeStage];
   }

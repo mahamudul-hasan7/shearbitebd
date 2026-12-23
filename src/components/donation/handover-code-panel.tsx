@@ -14,9 +14,11 @@ import styles from "@/components/rescue/rescue-coordination.module.css";
 export function HandoverCodePanel({
   claimId,
   kind,
+  riderArrived = false,
 }: {
   claimId: string;
   kind: HandoverKind;
+  riderArrived?: boolean;
 }) {
   const tx = useUiText(),
     { language } = useLanguage(),
@@ -41,6 +43,8 @@ export function HandoverCodePanel({
     readVersion = useRef(0);
   const [downloadError, setDownloadError] = useState(false);
   const qrCard = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const scrolledArrival = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     let inFlight = false;
@@ -114,6 +118,17 @@ export function HandoverCodePanel({
     const frame = requestAnimationFrame(() => qrCard.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
     return () => cancelAnimationFrame(frame);
   }, [visible]);
+  useEffect(() => {
+    if (!riderArrived || consumed || visible || scrolledArrival.current) return;
+    scrolledArrival.current = true;
+    const frame = requestAnimationFrame(() =>
+      panelRef.current?.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [riderArrived, consumed, visible]);
   async function generate() {
     if (lock.current) return;
     lock.current = true;
@@ -140,9 +155,11 @@ export function HandoverCodePanel({
   }
   return (
     <section
+      ref={panelRef}
       className={styles.panel}
       id="handover"
       data-testid="handover-owner"
+      data-rider-arrived={riderArrived || undefined}
     >
       <div className={styles.panelHeader}>
         <div>
@@ -259,11 +276,19 @@ export function HandoverCodePanel({
               </p>
             )}
             {challenge?.canIssue && !current?.error && !visible && (
-              <p className="text-sm font-semibold">
-                {tx(kind === "PICKUP"
-                  ? "Create the code when the rider arrives to collect the food."
-                  : "Create the code when the rider arrives with the food.")}
-              </p>
+              riderArrived ? (
+                <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-900">
+                  {tx(kind === "PICKUP"
+                    ? "The rider has arrived. Generate your pickup QR or code now."
+                    : "The rider has arrived at your NGO. Generate your delivery QR or code now.")}
+                </div>
+              ) : (
+                <p className="text-sm font-semibold">
+                  {tx(kind === "PICKUP"
+                    ? "Create the code when the rider arrives to collect the food."
+                    : "Create the code when the rider arrives with the food.")}
+                </p>
+              )
             )}
             {challenge && (
               <Button
