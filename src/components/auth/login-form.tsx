@@ -43,7 +43,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 export function LoginForm() {
   const tx = useUiText();
   const searchParams = useSearchParams();
-  const { signIn } = useMockAuth();
+  const { signIn, demoMode } = useMockAuth();
   const form = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -213,7 +213,7 @@ export function LoginForm() {
         {tx("Need an account?")}{" "}
         <Link href={ROUTES.auth.roleSelection}>{tx("Create an account")}</Link>
       </p>
-      <div className="liquid-glass-tile rounded-2xl border border-white/85 bg-gradient-to-br from-emerald-50/75 via-white/55 to-teal-50/55 p-3.5 space-y-2.5">
+      {process.env.NEXT_PUBLIC_DEMO_BUILD === "true" && demoMode && <div className="liquid-glass-tile rounded-2xl border border-white/85 bg-gradient-to-br from-emerald-50/75 via-white/55 to-teal-50/55 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-950">
             {tx("Try a demo account")}
@@ -260,7 +260,7 @@ export function LoginForm() {
             );
           })}
         </div>
-      </div>
+      </div>}
     </form>
   );
 }

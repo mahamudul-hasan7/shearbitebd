@@ -8,12 +8,12 @@ import { UserRole } from "@/lib/constants/roles";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import styles from "./demo-role-switcher.module.css";
 
-const ROLES = [
+const ROLES = process.env.NEXT_PUBLIC_DEMO_BUILD === "true" ? [
   { label: "Donor", icon: HandHeart, role: UserRole.DONOR, email: "donor@sharebite.demo", pass: "Demo1234" },
   { label: "NGO", icon: Building2, role: UserRole.NGO, email: "ngo@sharebite.demo", pass: "Demo1234" },
   { label: "Rider", icon: Bike, role: UserRole.VOLUNTEER, email: "volunteer@sharebite.demo", pass: "Demo1234" },
   { label: "Admin", icon: ShieldCheck, role: UserRole.ADMIN, email: "admin", pass: "admin123" },
-] as const;
+] as const : [];
 
 export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const tx = useUiText();
@@ -24,7 +24,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const [busyRole, setBusyRole] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
-  const { session } = useMockAuth();
+  const { session, demoMode } = useMockAuth();
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
   const [lastEvent, setLastEvent] = useState("");
 
@@ -105,6 +105,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
     }
   }
 
+  if (!demoMode || !ROLES.length) return null;
   return (
     <div
       ref={container}

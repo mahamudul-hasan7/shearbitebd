@@ -8,6 +8,6 @@ export const metadata = {
 export default async function NewDonationPage({ searchParams }: {
   searchParams: Promise<{ demo?: string | string[] }>;
 }) {
-  const campusDemo = (await searchParams).demo === "campus-lunch";
+  const campusDemo = process.env.NEXT_PUBLIC_DEMO_BUILD === "true" && (await searchParams).demo === "campus-lunch";
   return <DonationWizard key={campusDemo ? "campus-lunch" : "standard"} campusDemo={campusDemo} />;
 }

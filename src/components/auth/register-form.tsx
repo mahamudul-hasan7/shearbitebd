@@ -84,7 +84,7 @@ export function RegisterForm() {
   const [verifiedEmailAddress, setVerifiedEmailAddress] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { refreshSession } = useMockAuth();
+  const { refreshSession, demoMode } = useMockAuth();
   const usingGoogle = Boolean(pendingGoogle);
   const emailVerifiedForInput = Boolean(
     emailVerificationToken &&
@@ -831,7 +831,7 @@ export function RegisterForm() {
           )}
         </div>
       </form>
-      <details className={styles.demo}>
+      {process.env.NEXT_PUBLIC_DEMO_BUILD === "true" && demoMode && <details className={styles.demo}>
         <summary>{tx("Try sample registration details")}</summary>
         <p>
           {tx(
@@ -846,7 +846,7 @@ export function RegisterForm() {
         >
           {tx("Fill sample details")}
         </Button>
-      </details>
+      </details>}
     </div>
   );
 }

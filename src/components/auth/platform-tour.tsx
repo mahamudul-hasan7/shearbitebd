@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useMockAuth } from "@/features/auth/mock-auth";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 export function PlatformTour() {
   const tx = useUiText();
   const { language } = useLanguage();
+  const { demoMode } = useMockAuth();
   const isBn = language === "bn";
 
   // Interactive Simulator Step State
@@ -355,7 +357,7 @@ export function PlatformTour() {
           {isBn ? tx("আপনি কীভাবে অংশগ্রহণ করতে চান?") : tx("Ready to join the rescue mission?")}
         </h3>
         <p className="text-xs text-muted-600 max-w-xl mx-auto sm:text-sm">
-          {isBn ? tx("আপনার প্রতিষ্ঠানের ভূমিকা অনুযায়ী সাইন আপ করুন অথবা আমাদের ডেমো পোর্টাল সরাসরি পরীক্ষা করুন।") : tx("Select your role below to explore the dedicated desktop workspace or preview live operations.")}
+          {!demoMode ? tx("Choose how to help") : isBn ? tx("আপনার প্রতিষ্ঠানের ভূমিকা অনুযায়ী সাইন আপ করুন অথবা আমাদের ডেমো পোর্টাল সরাসরি পরীক্ষা করুন।") : tx("Select your role below to explore the dedicated desktop workspace or preview live operations.")}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -372,7 +374,7 @@ export function PlatformTour() {
             variant="outline"
             size="lg"
           >
-            {isBn ? tx("সরাসরি ডেমো লগইন করুন") : tx("Sign in with Demo Account")}
+            {!demoMode ? tx("Sign in") : isBn ? tx("সরাসরি ডেমো লগইন করুন") : tx("Sign in with Demo Account")}
           </ButtonLink>
         </div>
       </div>
