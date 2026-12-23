@@ -191,7 +191,7 @@ const copy = {
       faq: "FAQ",
       partners: "NGOs & Partners",
       login: "Sign In",
-      join: "Join Network",
+      join: "Join ShareBite",
       donorPortal: "Donor Portal",
       ngoPortal: "NGO Portal",
       volunteerPortal: "Volunteer Command",
@@ -1036,6 +1036,9 @@ export function HomeView() {
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-emerald-200 bg-white px-7 font-semibold text-[#022c22] shadow-2xs hover:bg-emerald-50/70 transition-colors font-heading"
             >
               {t.cta.ngoBtn}
+            </Link>
+            <Link href={ROUTES.auth.registerVolunteer} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-emerald-200 bg-white px-6 py-3 font-semibold text-emerald-900 transition-colors hover:bg-emerald-50">
+              <Bike size={18} aria-hidden="true" />{tx("Join as a rider")}
             </Link>
           </div>
         </div>

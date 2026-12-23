@@ -26,7 +26,7 @@ const steps = [
   { title: "Meals reach people", description: "The NGO distributes the food and updates the record." },
 ];
 const questions = [
-  { question: "How can I get started?", answer: "Choose donor, NGO or rider and create an account. New NGO and rider accounts need approval from the project operator." },
+  { question: "How can I get started?", answer: "Choose donor, NGO or rider and create an account. All three roles need approval before publishing food, claiming it or going on duty." },
   { question: "Who picks up the food?", answer: "After an NGO claims a post, a rider accepts the delivery and coordinates pickup with the donor." },
   {
     question: "Does the app check food quality?",
@@ -58,8 +58,8 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
   const closing = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const accountHref = session ? getRoleLandingRoute(session.role) : ROUTES.auth.login;
-  const primaryHref = accountHref;
-  const primaryLabel = session ? "Continue to dashboard" : "Sign in";
+  const primaryHref = session ? accountHref : ROUTES.auth.roleSelection;
+  const primaryLabel = session ? "Continue to dashboard" : "Join ShareBite";
   const foodHref = session?.role === "NGO" ? ROUTES.ngo.discover : session ? ROUTES.auth.registerNgo : `${ROUTES.auth.login}?next=${encodeURIComponent(ROUTES.ngo.discover)}`;
 
   async function closeMenu() {
@@ -160,6 +160,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
           <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
           <div className={styles.heroActions}>
             <Link className={styles.heroAction} href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={20} aria-hidden="true" /></Link>
+            {!session && <Link href={accountHref} className={styles.signIn}>{tx("Log in")}</Link>}
             <button
               type="button"
               className={styles.heroProcessLink}

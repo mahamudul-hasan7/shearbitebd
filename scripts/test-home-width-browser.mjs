@@ -24,6 +24,10 @@ async function inspect(page, width, language) {
     const mobileHeroItems = [...document.querySelectorAll('#mobile-home h1, #mobile-home a, #mobile-home button')].filter(element => element.checkVisibility()).map(element => element.getBoundingClientRect().toJSON());
     return { viewport: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth > innerWidth, containers, workflow: workflow?.toJSON(), backdrop: backdrop?.toJSON(), headerItems, mobileHeaderItems, mobileHeroItems };
   });
+  const primary = page.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }).filter({visible:true}).first();
+  assert.equal(await primary.getAttribute("href"), "/role-selection");
+  assert.ok(await page.locator('a[href="/login"]:visible').count(), "Sign in remains available");
+  assert.ok(await page.locator('a[href="/register?role=volunteer"]:visible').count(), "Rider registration is discoverable");
   assert.equal(geometry.overflow, false, `${width}/${language}: horizontal overflow`);
   if (width >= 1024) {
     assert.equal(geometry.containers.length, 9, "Header, hero, four content sections, FAQ, CTA and footer share the page grid");

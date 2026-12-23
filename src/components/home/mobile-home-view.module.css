@@ -140,5 +140,11 @@
   .brand > span:nth-child(2) > span:first-child { font-size:14px; }
   .brand > span:nth-child(2) > span:last-child { padding-inline:2px; font-size:8px; }
 }
+.signIn { display:inline-flex; justify-content:center; align-items:center; padding:10px 16px; min-height:48px; border-radius:999px; border:1px solid #a8cbbb; background:#fff; color:#065f46; font-size:14px; font-weight:600; }
+@media(max-width:560px) {
+  .heroActions:has(.signIn) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .heroActions:has(.signIn) .heroAction { min-width:0; width:100%; justify-content:center; }
+  .signIn + .heroProcessLink { grid-column:1/-1; justify-content:center; background:transparent; border:0; min-height:44px; padding-block:5px; }
+}
 @keyframes arrive { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .root * { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }

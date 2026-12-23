@@ -98,7 +98,7 @@ export function DesktopHero({
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, #f2faf6 0%, #f2faf6 38%, rgba(242, 250, 246, 0.92) 43%, rgba(242, 250, 246, 0.35) 49%, rgba(242, 250, 246, 0) 56%)",
+              "linear-gradient(90deg, #f2faf6 0%, #f2faf6 40%, rgba(242, 250, 246, 0.94) 47%, rgba(242, 250, 246, 0.30) 53%, rgba(242, 250, 246, 0) 59%)",
           }}
         />
         <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_88%,#f1faf6_100%)] min-[1601px]:block" />
@@ -115,7 +115,7 @@ export function DesktopHero({
       <div className={cn("relative z-10 flex flex-1 flex-col justify-between", layout.container)} data-home-container="hero">
         <div className="grid flex-1 items-center gap-8 py-2 lg:grid-cols-12 lg:gap-4 lg:py-4">
           {/* Left Typography Column */}
-          <div className="max-w-[780px] lg:col-span-8">
+          <div className="max-w-[780px] lg:col-span-8 lg:max-xl:max-w-[51vw]">
             {/* Mint Eyebrow Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-[0_2px_10px_-4px_rgba(16,185,129,0.22)] backdrop-blur-sm">
               <Sparkles className="size-3.5 text-emerald-600" aria-hidden="true" />
@@ -132,7 +132,7 @@ export function DesktopHero({
             </h1>
 
             {/* Subtitle */}
-            <p className="mt-4 max-w-[54ch] text-[15px] leading-[1.75] text-slate-600 sm:text-base">
+            <p className="mt-4 max-w-[54ch] lg:max-xl:max-w-[44vw] text-[15px] leading-[1.75] text-slate-600 sm:text-base">
               {tx(
                 "Post extra meals from your home, restaurant or event. A verified NGO can claim them and arrange pickup with a volunteer rider.",
               )}
@@ -145,7 +145,7 @@ export function DesktopHero({
                 className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[#065f46] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-8px_rgba(6,95,70,0.52)] transition-all hover:-translate-y-0.5 hover:bg-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
               >
                 <span>
-                  {isLoggedIn ? tx("Continue to dashboard") : tx("Share Extra Food")}
+                  {isLoggedIn ? tx("Continue to dashboard") : tx("Join ShareBite")}
                 </span>
                 <ArrowRight
                   className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -167,17 +167,17 @@ export function DesktopHero({
             </div>
 
             {/* 3 Minimal Icon Highlights */}
-            <div className="mt-8 grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3">
+            <div className="mt-8 grid max-w-xl grid-cols-1 lg:max-xl:rounded-2xl lg:max-xl:bg-[#f2faf6]/95 lg:max-xl:p-3 gap-4 sm:grid-cols-3 sm:gap-3">
               {HERO_HIGHLIGHTS.map(({ icon: Icon, title, subtitle }) => (
                 <div key={title} className="flex items-center gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full border border-emerald-200/80 bg-emerald-50/90 text-emerald-700 shadow-2xs">
                     <Icon className="size-[18px]" strokeWidth={2} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-bold leading-tight text-[#022c22]">
+                    <p className="xl:truncate text-[13px] font-bold leading-tight text-[#022c22]">
                       {tx(title)}
                     </p>
-                    <p className="mt-0.5 truncate text-[11.5px] leading-snug text-slate-500">
+                    <p className="mt-0.5 xl:truncate text-[12px] leading-snug text-slate-600">
                       {tx(subtitle)}
                     </p>
                   </div>
