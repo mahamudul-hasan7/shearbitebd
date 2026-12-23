@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowRightLeft, Bike, Building2, HandHeart, ShieldCheck } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
 import { UserRole } from "@/lib/constants/roles";
@@ -24,6 +24,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const [busyRole, setBusyRole] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
   const { session, demoMode } = useMockAuth();
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
   const [lastEvent, setLastEvent] = useState("");
@@ -111,7 +112,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
       ref={container}
       data-testid="demo-role-switcher"
       className={styles.switcher}
-      data-hide-mobile={hideOnMobile}
+      data-hide-mobile={hideOnMobile || pathname.startsWith("/volunteer/missions/")}
     >
       <button
         ref={trigger}

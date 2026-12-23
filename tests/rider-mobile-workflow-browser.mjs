@@ -5,7 +5,7 @@ import { uiLabel } from "./ui-labels.mjs";
 
 export async function runRiderMobileWorkflowChecks(h) {
   const { base, prisma, assignedRescue, request, issue, login } = h;
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   const out = ".local-postgres/rider-mobile-workflow";
   await mkdir(out, { recursive: true });
   const errors = [], results = [];
@@ -139,6 +139,9 @@ export async function runRiderMobileWorkflowChecks(h) {
           assert.ok((await stop.innerText()).includes(current.ngoAddress));
           assert.equal(await stop.getByRole("link", { name: t("Call the receiving NGO"), exact: true }).getAttribute("href"), "tel:" + current.ngoPhone);
           await deliveryTrip.click();
+          const arrivedAtNgo = task.getByRole("button", { name: t("I have arrived at the NGO"), exact: true });
+          await visibleAction(page, arrivedAtNgo);
+          await arrivedAtNgo.click();
           const confirmDelivery = task.getByRole("button", { name: t("Confirm delivery"), exact: true });
           await visibleAction(page, confirmDelivery);
           await code.fill(await issue(rescue, "DELIVERY"));
