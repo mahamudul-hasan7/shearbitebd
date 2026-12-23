@@ -16,6 +16,7 @@ test("PostgreSQL commands finish when their child server inherits output pipes",
       import fs from "node:fs";
       const server = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], {
         stdio: ["ignore", "inherit", "inherit"],
+        detached: true, windowsHide: true,
       });
       fs.writeFileSync(process.argv[2], String(server.pid));
       server.unref();
