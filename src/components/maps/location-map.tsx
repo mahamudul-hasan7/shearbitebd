@@ -13,6 +13,7 @@ export interface MapLocation {
   label: string;
   description?: string;
   approximate?: boolean;
+  pinLabel?: string;
 }
 
 interface Props {
@@ -60,6 +61,7 @@ export function LocationMap({
   const lastSelected = useRef<string | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [sizeKey, setSizeKey] = useState("");
   const [tileError, setTileError] = useState(false);
 
   useEffect(() => {
@@ -94,7 +96,11 @@ export function LocationMap({
           };
           if (isCoordinates(point)) callbacks.current.onChoose?.(point);
         });
-        observer = new ResizeObserver(() => instance.invalidateSize());
+        observer = new ResizeObserver(() => {
+          instance.invalidateSize({animate:false});
+          const size = instance.getSize();
+          setSizeKey(size.x + "x" + size.y);
+        });
         observer.observe(container.current);
         setReady(true);
       })
@@ -148,12 +154,16 @@ export function LocationMap({
       iconContent.textContent =
         point.id === "pickup" ? "P" : point.id === "delivery" ? "D" : "●";
       iconContent.style.cssText = `display:grid;place-items:center;width:32px;height:32px;border:3px solid white;border-radius:50%;background:${point.id === selectedId ? "#b45309" : point.id === "delivery" ? "#2563eb" : "#047857"};color:white;font-weight:900;box-shadow:0 2px 8px #0006`;
+      if (point.pinLabel) {
+        iconContent.textContent = point.pinLabel;
+        Object.assign(iconContent.style,{width:"78px",borderRadius:"20px",fontSize:"11px",borderWidth:"2px"});
+      }
       const marker = L.marker(position, {
         icon: L.divIcon({
           html: iconContent,
           className: "sharebite-location-pin",
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
+          iconSize: [point.pinLabel ? 78 : 32, 32],
+          iconAnchor: [point.pinLabel ? 39 : 16, 16],
         }),
         title: point.label,
         alt: point.label,
@@ -217,7 +227,7 @@ export function LocationMap({
       riderMarker.bindPopup(riderPopup);
     }
 
-    const nextKey = JSON.stringify(
+    const nextKey = sizeKey + JSON.stringify(
       valid.map((point) => [point.id, point.coordinates]),
     );
     if (nextKey !== viewKey.current && valid.length) {
@@ -249,7 +259,7 @@ export function LocationMap({
     return () => {
       group.remove();
     };
-  }, [ready, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
+  }, [ready, sizeKey, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">

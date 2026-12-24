@@ -29,6 +29,7 @@ export function RescueLocationMap({
   riderLocationSharing,
   riderName,
   routeStage,
+  overview = false,
   deadlineIso,
 }: {
   pickup?: Coordinates;
@@ -40,6 +41,7 @@ export function RescueLocationMap({
   riderLocationSharing?: boolean;
   riderName?: string;
   routeStage?: string;
+  overview?: boolean;
   deadlineIso?: string;
 }) {
   const tx = useUiText();
@@ -169,6 +171,16 @@ export function RescueLocationMap({
   const updatedTimeText = ageMs === undefined ? undefined : new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
     .format(ageValue === 0 ? 0 : -ageValue, ageValue === 0 ? "second" : ageUnit);
 
+  if (overview) return (
+    <LocationMap
+      points={points}
+      routePath={route?.path}
+      riderCoordinates={live ? liveRiderCoordinates : undefined}
+      riderLabel={tx("Volunteer rider")}
+      className="h-[clamp(115px,18svh,195px)] lg:h-[clamp(510px,68svh,760px)]"
+      label={tx("Pickup and delivery map")}
+    />
+  );
   return (
     <section className="grid gap-3" aria-label={tx("Rescue locations")}>
       {hasRiderPin && liveRiderCoordinates && (
