@@ -1,3 +1,4 @@
+import type { DonationView } from "@/types/domain";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
 import {
   DietaryType,
@@ -57,6 +58,18 @@ export function createInitialDonationDraft(now = new Date()): DonationDraft {
     realisticDeadline: false,
     accuracyConfirmed: false,
     priority: PriorityLevel.MEDIUM,
+  };
+}
+
+export function repeatDonation(food: DonationView): DonationDraft {
+  const fresh = createInitialDonationDraft();
+  return {
+    ...fresh, title: food.title, category: food.category, description: food.description,
+    quantity: String(food.quantity.value), quantityUnit: food.quantity.unit,
+    dietaryType: food.dietaryTypes[0] ?? fresh.dietaryType, storageCondition: food.storageCondition,
+    specialInstructions: food.specialInstructions ?? "", allergenInfo: food.allergens.join(", "),
+    directions: food.pickup.directions ?? "", addressId: food.pickup.exactAddress?.id ?? "",
+    preparationTime: "", safePickupDeadline: "", pickupWindowStart: "", pickupWindowEnd: "",
   };
 }
 

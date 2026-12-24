@@ -16,7 +16,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import styles from "@/components/donation/donation-form.module.css";
-import { createCampusLunchDraft, createInitialDonationDraft, DONATION_DRAFT_STORAGE_KEY, restoreDonationDraft } from "@/features/donations/donation-draft";
+import { repeatDonation, createCampusLunchDraft, createInitialDonationDraft, DONATION_DRAFT_STORAGE_KEY, restoreDonationDraft } from "@/features/donations/donation-draft";
 import type { DonationDraft, DonationDraftErrors, DonationDraftField, DonationWizardResult, DonationWizardStep } from "@/features/donations/types";
 import { donationErrorStep, hasDonationDraftErrors, validateDonationDraft, validateDonationWizardStep } from "@/features/donations/validation";
 import { PriorityLevel, QuantityUnit } from "@/lib/constants/domain";
@@ -63,13 +63,13 @@ function allergensFromDraft(value: string) {
   return value.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
-export function DonationWizard({ campusDemo = false }: { campusDemo?: boolean }) {
+export function DonationWizard({ campusDemo = false, repeat }: { campusDemo?: boolean; repeat?: string }) {
   const { session } = useMockAuth();
-  const draftStorageKey = `${DONATION_DRAFT_STORAGE_KEY}.${session?.id}${campusDemo ? ".campus-lunch" : ""}`;
-  return <DonationEditor key={draftStorageKey} draftStorageKey={draftStorageKey} campusDemo={campusDemo} />;
+  const draftStorageKey = `${DONATION_DRAFT_STORAGE_KEY}.${session?.id}${campusDemo ? ".campus-lunch" : repeat ? ".repeat." + repeat : ""}`;
+  return <DonationEditor repeat={repeat} key={draftStorageKey} draftStorageKey={draftStorageKey} campusDemo={campusDemo} />;
 }
 
-function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: string; campusDemo: boolean }) {
+function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: string; draftStorageKey: string; campusDemo: boolean }) {
   const tx = useUiText();
   const { session } = useMockAuth();
   const userId = session?.id;
@@ -104,10 +104,17 @@ function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: stri
         if (controller.signal.aborted) return;
         const preferredNgoProfileId = new URLSearchParams(window.location.search).get("ngo")?.trim() ?? "";
         let restored = campusDemo ? createCampusLunchDraft() : createInitialDonationDraft();
+        let hasSavedDraft = false;
         try {
           const raw = window.sessionStorage.getItem(draftStorageKey);
-          if (raw) restored = restoreDonationDraft(JSON.parse(raw));
+          if (raw) { restored = restoreDonationDraft(JSON.parse(raw)); hasSavedDraft = true; }
         } catch { try { window.sessionStorage.removeItem(draftStorageKey); } catch { /* Storage is optional. */ } }
+        if (repeat && !hasSavedDraft) {
+          const food = await donationService.getById(repeat, {}, {signal:controller.signal});
+          if (controller.signal.aborted) return;
+          if (food.donorProfileId !== profile.donorProfile?.id) throw new Error("Donation unavailable");
+          restored = repeatDonation(food);
+        }
         const address = profile.addresses.find((a) => a.id === restored.addressId) || profile.addresses.find((a) => a.isPrimary) || profile.addresses[0];
         if (!address) {
           setLoadIssue("address");
@@ -139,7 +146,7 @@ function DonationEditor({ draftStorageKey, campusDemo }: { draftStorageKey: stri
     }
     void load();
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [campusDemo, draftStorageKey, userId, attempt]);
+  }, [campusDemo, draftStorageKey, userId, attempt, repeat]);
 
   useEffect(() => {
     // Persist only the loaded account's draft; a submitted form must stay cleared.
