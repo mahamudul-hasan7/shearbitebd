@@ -1019,7 +1019,9 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       assert.ok(posts && contribution && achievements);
       assert.ok(contribution.y + contribution.height <= posts.y + 1, "Contribution appears before the post list");
       if (width >= 1024) {
-        assert.ok(posts.x + posts.width <= achievements.x + 1, "Desktop puts badges and impact summary beside the post list");
+        assert.ok(posts.y + posts.height <= achievements.y + 1, "Desktop places the full donation gallery above achievements");
+        const active = await page.getByTestId("donor-active-donation").boundingBox();
+        if(width >= 1280) assert.ok(active.x + active.width <= contribution.x, "Desktop impact ring sits beside the active rescue");
         await page.setViewportSize({ width: 1024, height: 844 });
         const metrics = page.getByTestId("donor-impact").locator("[data-stat]");
         assert.equal(await metrics.count(), 3);
@@ -3944,4 +3946,127 @@ test("browser NGO team and admin recovery work across separate logins", {
 }, async () => {
   const { runTeamRecoveryChecks } = await import("./team-recovery-browser.mjs");
   await runTeamRecoveryChecks({ base, prisma, request, login, secondLogin, newDonation, deliveredRescue, saveReceipt });
+});
+
+test("recovery outreach deduplicates alerts, escalates priority and stops at claim", async () => {
+  const donor = (await login()).cookie, ngo = (await login("NGO")).cookie;
+  const admin = (await login("ADMIN")).cookie;
+  const {body:{donation}} = await newDonation(donor,{priority:"LOW"});
+  const count = () => prisma.notification.count({where:{userId:"test-NGO",type:"NEARBY_DONATION",href:"/ngo/donations/"+donation.id}});
+  assert.equal(await count(),1);
+  const sweep=async()=> {
+    const result=await jsonResult("/api/admin/scheduler",{cookie:admin,method:"POST",body:{}});
+    assert.equal(result.status.lastError,null);
+  };
+  await sweep();
+  assert.equal(await count(),1);
+  assert.equal((await prisma.donation.findUniqueOrThrow({where:{id:donation.id}})).priority,"URGENT");
+  const {claim}=await jsonResult("/api/claims",{cookie:ngo,method:"POST",body:{donationId:donation.id}},201);
+  await prisma.claim.update({where:{id:claim.id},data:{reservedAt:new Date(Date.now()-16*60000)}});
+  await sweep();
+  await sweep();
+  assert.equal(await count(),1);
+  assert.equal(await prisma.notification.count({where:{href:"/ngo/claims/"+claim.id,title:"Still looking for a rider"}}),1);
+  await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:claim.id,status:"CANCELLED"}});
+  assert.equal((await prisma.donation.findUniqueOrThrow({where:{id:donation.id}})).status,"AVAILABLE");
+  assert.equal(await count(),1,"Do not invite the NGO which just released the food");
+});
+
+test("recovery NGO self-pickup verifies the actual donor and records receipt before distribution",async()=>{
+  const donor=(await login()).cookie,ngo=(await login("NGO")).cookie;
+  const donation=(await newDonation(donor)).body.donation;
+  const {claim}=await jsonResult("/api/claims",{cookie:ngo,method:"POST",body:{donationId:donation.id}},201);
+  const r={donor,ngo,donation,claim};
+  const patch=(cookie,action,status=200)=>jsonResult("/api/claims",{cookie,method:"PATCH",body:{id:claim.id,action}},status);
+  await patch(await secondLogin("NGO"),"selfPickup",404);
+  await patch(donor,"selfPickup",403);
+  assert.equal((await patch(ngo,"selfPickup")).status,"ASSIGNED");
+  await patch(ngo,"selfPickup",409);
+  await patch(ngo,"confirmArrival",409);
+  const detail=await jsonResult("/api/claims?id="+claim.id,{cookie:ngo});
+  assert.equal(detail.claim.selfPickup,true);
+  assert.equal(detail.claim.volunteerProfileId,undefined);
+  assert.equal(detail.claim.selfPickupById,undefined);
+  const code=await issue(r,"PICKUP");
+  assert.equal((await handover(r,ngo,"verify","PICKUP","000000")).status,422);
+  assert.equal((await handover(r,ngo,"verify","PICKUP",code)).status,200);
+  assert.equal((await handover(r,ngo,"issue","DELIVERY")).status,409);
+  await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:claim.id,status:"CANCELLED"}},409);
+  assert.equal((await patch(ngo,"confirmArrival")).status,"DELIVERED");
+  assert.equal((await distribute(r,await distributionInput(r))).status,409);
+  await saveReceipt(r);
+  assert.equal((await distribute(r,await distributionInput(r))).status,201);
+  const saved=await prisma.claim.findUniqueOrThrow({where:{id:claim.id}});
+  assert.equal(saved.volunteerProfileId,null);
+  assert.equal(saved.status,"DISTRIBUTED");
+});
+
+test("recovery rider keeps an accepted mission and ETA disappears when location stops",async()=>{
+  const r=await assignedRescue();
+  await jsonResult("/api/claims",{cookie:r.ngo,method:"PATCH",body:{id:r.claim.id,action:"selfPickup"}},409);
+  await prisma.donation.update({where:{id:r.donation.id},data:{pickupLatitude:23.7806,pickupLongitude:90.4074}});
+  const patch=(body)=>jsonResult("/api/missions",{cookie:r.volunteer,method:"PATCH",body:{claimId:r.claim.id,...body}});
+  const eta=async()=>(await jsonResult("/api/claims?id="+r.claim.id,{cookie:r.donor})).claim.estimatedPickupAt;
+  const {sessionId}=await patch({action:"location",latitude:23.781,longitude:90.421,startSharing:true});
+  assert.ok(Date.parse(await eta())>Date.now());
+  await patch({action:"stopLocation",sessionId});
+  assert.equal(await eta(),undefined);
+});
+
+test("browser recovery dashboards and NGO pickup", {skip:process.env.RUN_RECOVERY_BROWSER!=="1",timeout:240000},async()=>{
+  const {checkDashboards}=await import("./recovery-browser.mjs");
+  await checkDashboards({login,prisma,newDonation,jsonResult,issue,base});
+});
+
+test("recovery radius includes only eligible riders and a simultaneous pickup has one collector",async()=>{
+  const donor=(await login()).cookie, ngo=(await login("NGO")).cookie, admin=(await login("ADMIN")).cookie;
+  const account=async (duty)=>{
+    const id=randomUUID();
+    const user=await seedUser({id,email:id+"@example.test",password:fixturePassword,displayName:"Dispatch volunteer",role:"VOLUNTEER",phone:null,normalizedPhone:null});
+    await prisma.address.updateMany({where:{ownerId:user.id},data:{latitude:23.82,longitude:90.41}});
+    await prisma.volunteerProfile.update({where:{userId:id},data:{isOnDuty:duty}});
+    return user;
+  };
+  const rider=await account(true);
+  const off=await account(false);
+  const loginResponse=await request("/api/auth/login",{method:"POST",body:{email:rider.email,password:fixturePassword}});
+  const volunteer=loginResponse.headers.get("set-cookie").split(";")[0];
+  const donation=(await newDonation(donor)).body.donation;
+  await prisma.donation.update({where:{id:donation.id},data:{
+    pickupLatitude:23.78,pickupLongitude:90.41,windowEnd:new Date(Date.now()+50*60000)
+  }});
+  const {claim}=await jsonResult("/api/claims",{cookie:ngo,method:"POST",body:{donationId:donation.id}},201);
+  const count=user=>prisma.notification.count({where:{userId:user.id,outreachKey:{startsWith:donation.id+"/RESERVED/"}}});
+  assert.equal(await count(rider),0);
+  await prisma.claim.update({where:{id:claim.id},data:{reservedAt:new Date(Date.now()-6*60000)}});
+  await jsonResult("/api/admin/scheduler",{cookie:admin,method:"POST",body:{}});
+  assert.equal(await count(rider),1);
+  assert.equal(await count(off),0);
+  const results=await Promise.all([
+    request("/api/dispatches",{cookie:volunteer,method:"POST",body:{claimId:claim.id}}),
+    request("/api/claims",{cookie:ngo,method:"PATCH",body:{id:claim.id,action:"selfPickup"}})
+  ]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  const row=await prisma.claim.findUniqueOrThrow({where:{id:claim.id}});
+  assert.notEqual(Boolean(row.volunteerProfileId),Boolean(row.selfPickupById));
+});
+
+test("recovery QR authorizes NGO pickup once and expired reservations stay closed",async()=>{
+  const donor=(await login()).cookie,ngo=(await login("NGO")).cookie;
+  const reserve = async ()=>{
+    const donation=(await newDonation(donor)).body.donation;
+    const {claim}=await jsonResult("/api/claims",{cookie:ngo,method:"POST",body:{donationId:donation.id}},201);
+    return claim;
+  };
+  const claim=await reserve();
+  await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:claim.id,action:"selfPickup"}});
+  const {qrPayload}=await jsonResult("/api/handovers",{cookie:donor,method:"POST",body:{claimId:claim.id,action:"issue",kind:"PICKUP"}});
+  const verify=()=>request("/api/handovers",{cookie:ngo,method:"POST",body:{claimId:claim.id,action:"verify",kind:"PICKUP",qrPayload}});
+  assert.equal((await verify()).status,200);
+  assert.equal((await verify()).status,409);
+  const stale=await reserve();
+  await prisma.donation.update({where:{id:stale.donationId},data:{windowEnd:new Date(Date.now()-1000)}});
+  await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:stale.id,action:"selfPickup"}},409);
+  await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:stale.id,status:"CANCELLED"}});
+  assert.equal((await prisma.donation.findUniqueOrThrow({where:{id:stale.donationId}})).status,"EXPIRED");
 });

@@ -215,11 +215,10 @@ export async function runPortalConsistencyChecks(helpers) {
           checks.push({ role, width, height, language, passed: true });
           await context.close();
         }
-        assert.deepEqual(
-          appearance.donor,
-          appearance.ngo,
-          `Shared card and heading styling at ${width} ${language}`,
-        );
+        assert.equal(appearance.donor.headingSize, appearance.ngo.headingSize);
+        assert.equal(appearance.donor.headingWeight, appearance.ngo.headingWeight);
+        assert.equal(appearance.donor.radius, "50%", "Donor impact uses a circular score ring");
+        assert.notEqual(appearance.donor.radius, appearance.ngo.radius, "NGO retains distinct count cards");
       }
     }
     // Both dashboards retain their data after a refresh failure and offer the same retry flow.

@@ -22,7 +22,7 @@ export async function runNgoDashboardBrowserChecks({prisma,base,login,secondLogi
       const page=await context.newPage();const errors=[];page.on("pageerror",error=>errors.push(error.message));
       await page.goto("/ngo/dashboard",{waitUntil:"networkidle"});const root=page.getByTestId("ngo-dashboard");await root.waitFor();
       const active=root.getByTestId("ngo-active-work");await active.locator("article").first().waitFor();assert.equal(await active.locator("article").first().getAttribute("data-claim-id"),delivered.claim.id);
-      const order=await root.evaluate(e=>[...e.children].map(child=>child.getAttribute('data-testid')));assert.equal(order[0],"ngo-active-work");assert.equal(order[1],"ngo-stats-section");
+      const order=await root.evaluate(e=>[...e.children].map(child=>child.getAttribute('data-testid')));assert.deepEqual(order.slice(0,3),["nearby-food","ngo-active-work","ngo-stats-section"]);
       assert.equal(await page.getByRole("heading",{name:new RegExp("Campus Food Support")}).count(),1,"The large organization title is not repeated in a banner");
       const locale=language==="bn"?"bn-BD":"en-BD";
       const impact=await jsonResult("/api/impact",{cookie:ngo});
