@@ -1,0 +1,74 @@
+[
+  [
+    "Show this code only to the collecting NGO at pickup.",
+    "সংগ্রহের সময় শুধু সংশ্লিষ্ট এনজিওকে এই কোড দেখান।"
+  ],
+  [
+    "Create the code when the NGO arrives to collect the food.",
+    "এনজিও খাবার সংগ্রহ করতে এলে কোড তৈরি করুন।"
+  ],
+  [
+    "Arrival estimates require recent GPS sharing.",
+    "আনুমানিক সময়ের জন্য সাম্প্রতিক জিপিএস অবস্থান প্রয়োজন।"
+  ],
+  [
+    "Waiting for an NGO",
+    "এনজিওর অপেক্ষায়"
+  ],
+  [
+    "Still looking for a rider",
+    "এখনও রাইডার খোঁজা হচ্ছে"
+  ],
+  [
+    "Pickup available nearby",
+    "কাছেই পিকআপ আছে"
+  ],
+  [
+    "Food available for collection",
+    "সংগ্রহের জন্য খাবার আছে"
+  ],
+  [
+    "Food arrived at the NGO",
+    "খাবার এনজিওতে পৌঁছেছে"
+  ],
+  [
+    "NGO self-pickup confirmed",
+    "এনজিও নিজে খাবার সংগ্রহ করবে"
+  ],
+  [
+    "Donate again",
+    "আবার দান করুন"
+  ],
+  [
+    "NGO self-pickup",
+    "এনজিও নিজে সংগ্রহ করবে"
+  ],
+  [
+    "Latest activity",
+    "সর্বশেষ কার্যক্রম"
+  ],
+  [
+    "Recent food updates",
+    "খাবারের সাম্প্রতিক তথ্য"
+  ],
+  [
+    "The NGO has collected the food.",
+    "এনজিও খাবার সংগ্রহ করেছে।"
+  ],
+  [
+    "On duty · Ready for pickup",
+    "ডিউটিতে আছেন · পিকআপের জন্য প্রস্তুত"
+  ],
+  [
+    "You are off duty",
+    "আপনি এখন ডিউটিতে নেই"
+  ],
+  [
+    "Review available pickups and choose a route.",
+    "পিকআপগুলো দেখে আপনার রুট বেছে নিন।"
+  ],
+  [
+    "New pickups will appear here when an NGO claims food.",
+    "এনজিও খাবার ক্লেইম করলে নতুন পিকআপ এখানে দেখাবে।"
+  ]
+]
