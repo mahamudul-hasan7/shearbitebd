@@ -10,7 +10,7 @@ import { asyncState, requestService, claimService, donationService, impactServic
 import type { ViewerContext } from "@/types/domain";
 import type { NGOActivity, NGODashboardData } from "./types";
 import { collectionTime, earliestCollection } from "@/lib/pickup-deadline";
-import { nearbyOverview, orderActiveClaims } from "./dashboard-presentation";
+import { NEARBY_RADIUS_KM, nearbyOverview, orderActiveClaims } from "./dashboard-presentation";
 
 // Compatibility arguments for older callers; APIs always resolve the session identity.
 export const NGO_USER_ID = "user-ngo-hope";
@@ -52,14 +52,15 @@ export function useNgoDashboard() {
         const heldClaims = work.filter(item => item.claim.status === ClaimStatus.DISPUTED);
         const available = donations.filter(donation => donation.status === DonationStatus.AVAILABLE && collectionTime(donation) > Date.now());
         const nearby = nearbyOverview(profile,available);
-        const recommended = nearby.donations.filter(donation => ngo.acceptedFoodCategories.includes(donation.category)).sort(earliestCollection)[0];
+        const matching = nearby.donations.filter(donation => ngo.acceptedFoodCategories.includes(donation.category)).sort(earliestCollection);
+        const recommended = matching[0];
         const activities: NGOActivity[] = [
           ...activeClaims.slice(0,3).map(({claim,donation}) => ({id:`claim-${claim.id}`,kind:"CLAIM" as const,title:donation.title,description:STATUS_META[claim.status].label,status:claim.status,timestamp:claim.updatedAt,href:ROUTES.ngo.claim(claim.id)})),
           ...notifications.slice(0,3).map(notification => ({id:`notification-${notification.id}`,kind:"NOTIFICATION" as const,title:notification.title,description:notification.message,timestamp:notification.createdAt})),
           ...requests.slice(0,2).map(request => ({id:`request-${request.id}`,kind:"REQUEST" as const,title:request.title,description:STATUS_META[request.status].label,status:request.status,timestamp:request.updatedAt,href:ROUTES.ngo.request(request.id)})),
           ...impact.recentRecords.slice(0,2).map(record => ({id:`impact-${record.id}`,kind:"IMPACT" as const,title:"Distribution recorded",description:"Saved distribution record",meals:record.mealsRescued,beneficiaries:record.beneficiariesServed,timestamp:record.recordedAt})),
         ];
-        setSnapshot({owner,state:asyncState.success({profile,stats:{availableNearby:nearby.availableNearby,hasLocation:nearby.hasLocation,unmappedDonations:nearby.unmappedDonations,activeClaims:activeClaims.length,mealsDistributed:impact.mealsDistributed,beneficiariesServed:impact.beneficiariesServed},recommendedDonation:recommended,recommendedMatchScore:0,activeClaims,heldClaims,activities:activities.sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)).slice(0,7),requests,notifications})});
+        setSnapshot({owner,state:asyncState.success({profile,stats:{availableNearby:nearby.availableNearby,hasLocation:nearby.hasLocation,unmappedDonations:nearby.unmappedDonations,activeClaims:activeClaims.length,mealsDistributed:impact.mealsDistributed,beneficiariesServed:impact.beneficiariesServed},nearbyFood:matching.filter(item=>(item.pickup.distanceKm ?? 0) <= NEARBY_RADIUS_KM),recommendedDonation:recommended,recommendedMatchScore:0,activeClaims,heldClaims,activities:activities.sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)).slice(0,7),requests,notifications})});
       } catch(error) {
         if (!controller.signal.aborted) setSnapshot(previous => ({owner,state:asyncState.error(toServiceError(error),previous?.owner === owner ? previous.state.data : undefined)}));
       } finally { inFlight = false; }

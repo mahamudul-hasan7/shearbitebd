@@ -36,6 +36,7 @@ import {
 import { NGOQuickActions } from "./ngo-quick-actions";
 import { NGORecentActivity } from "./ngo-recent-activity";
 import { RecommendedDonationCard } from "./recommended-donation-card";
+import { NearbyFood } from "./nearby-food";
 import { useNgoDashboard } from "./use-ngo-dashboard";
 import { NEARBY_RADIUS_KM } from "./dashboard-presentation";
 import {
@@ -63,7 +64,7 @@ export function NGODashboard() {
   const data = state.data;
   const ngo = data?.profile.ngoProfile;
   const name =
-    session?.displayName || ngo?.organizationName || tx("NGO account");
+    ngo?.organizationName || session?.displayName || tx("NGO account");
   const verified = ngo?.verificationStatus === "VERIFIED";
   async function claimRecommended() {
     const donation = data?.recommendedDonation;
@@ -170,6 +171,7 @@ export function NGODashboard() {
           <ReviewQueue items={data.heldClaims.map(({ claim, donation }) => ({
             id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
           }))} />
+          <NearbyFood foods={data.nearbyFood}/>
           {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} stale={state.status === "error"} />}
           <section
             aria-labelledby="ngo-stats-title"

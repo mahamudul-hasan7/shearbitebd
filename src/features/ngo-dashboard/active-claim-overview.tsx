@@ -1,5 +1,6 @@
 "use client";
 
+import { DonationPhoto } from "@/components/donation/donation-photo";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { ArrowRight, Clock3, MapPin, PackageCheck } from "lucide-react";
@@ -16,7 +17,13 @@ import type { NGOActiveClaim } from "./types";
 import { claimNextStep } from "./dashboard-presentation";
 import styles from "./ngo-dashboard.module.css";
 
-export function ActiveClaimOverview({ items, stale = false }: { items: NGOActiveClaim[]; stale?: boolean }) {
+export function ActiveClaimOverview({
+  items,
+  stale = false,
+}: {
+  items: NGOActiveClaim[];
+  stale?: boolean;
+}) {
   const tx = useUiText();
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
@@ -39,7 +46,14 @@ export function ActiveClaimOverview({ items, stale = false }: { items: NGOActive
       ) : (
         <div className={styles.activeGrid}>
           {items.slice(0, 3).map(({ claim, donation }) => {
-            const next = claimNextStep(claim.status);
+            const next =
+              claim.selfPickup &&
+              ["ASSIGNED", "PICKED_UP"].includes(claim.status)
+                ? {
+                    label: "NGO self-pickup",
+                    description: "NGO self-pickup confirmed",
+                  }
+                : claimNextStep(claim.status);
             const expected =
               claim.estimatedPickupAt &&
               ["RESERVED", "ASSIGNED"].includes(claim.status)
@@ -52,13 +66,41 @@ export function ActiveClaimOverview({ items, stale = false }: { items: NGOActive
                 data-status={claim.status}
                 key={claim.id}
               >
-                <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
+                <div className={styles.phase}>
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg">
+                    <DonationPhoto
+                      donation={donation}
+                      hideSampleBadge
+                      fill
+                      sizes="40px"
+                      className="object-cover"
+                    />
+                  </span>
+                  {claim.status === "DELIVERED"
+                    ? language === "bn"
+                      ? "বিতরণের অপেক্ষায়"
+                      : "Awaiting distribution"
+                    : claim.status === "PICKED_UP"
+                      ? language === "bn"
+                        ? "পথে"
+                        : "In transit"
+                      : language === "bn"
+                        ? "ক্লেইম হয়েছে"
+                        : "Claimed"}
+                </div>
+                <h3>
+                  {donation.title}
+                  <DemoBadge show={donation.isDemo} />
+                </h3>
                 <p className={styles.area}>
                   <MapPin size={14} aria-hidden="true" />
                   {donation.pickup.approximateArea}
                 </p>
                 <div className={styles.stage}>
-                  <RescueStageSummary stale={stale} input={{ ...claim, publishedAt: donation.publishedAt }} />
+                  <RescueStageSummary
+                    stale={stale}
+                    input={{ ...claim, publishedAt: donation.publishedAt }}
+                  />
                   <p className={styles.nextStep}>{tx(next.description)}</p>
                 </div>
                 {expected && Number.isFinite(expected.getTime()) && (
