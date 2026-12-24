@@ -165,7 +165,7 @@ export function VolunteerDashboard() {
       profileDescription={`${profile.squadRank} · ${profile.universityAffiliation}`}
       avatarInitials={volunteerInitials}
       compactHeader={hasCurrentMission}
-      headerClassName={cn(mobile.header, mobile.dutyHeader)}
+      headerClassName={cn(mobile.header, mobile.dutyHeader, hasCurrentMission && mobile.missionHeader)}
       actions={<VolunteerDutySwitch placement="header" />}
     >
       <div className={cn(ui.stack, mobile.dashboard)}>
@@ -202,6 +202,19 @@ export function VolunteerDashboard() {
           }]} />
         ) : (
           <RiderMissionFocus mission={activeMission} stale={progressStale} expired={isDeadlineElapsed} onDismiss={clearActiveMission} />
+        )}
+
+        {!activeMission && dutyReady && !progressStale && (
+          <section className="grid gap-4 rounded-3xl border border-white/60 bg-gradient-to-br from-emerald-950 to-emerald-700 p-5 text-white shadow-sm sm:flex sm:items-center sm:p-7">
+            <Bike size={40} className="shrink-0" aria-hidden="true"/>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-bold">{tx(!canGoOnDuty?"Approval pending":dutyStatus==="online"?"On duty · Ready for pickup":"You are off duty")}</h2>
+              <p className="mt-1 text-sm text-emerald-50">{tx(!canGoOnDuty?"Admin approval is required to use duty controls.":dutyStatus!=="online"?"Turn duty ON before accepting a new mission.":dispatches.length?"Review available pickups and choose a route.":"New pickups will appear here when an NGO claims food.")}</p>
+            </div>
+            <Link href={ROUTES.volunteer.dispatches} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-emerald-900">
+              <Navigation size={16}/>{tx("Available dispatches")}
+            </Link>
+          </section>
         )}
 
         {/* Contribution totals from saved delivery records. */}
