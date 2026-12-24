@@ -78,7 +78,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
               data-done={step.done} data-current={step.current} data-stopped={(stopped && step.current) || undefined}>
               <Icon className={styles.glyph} size={16} aria-hidden="true" />
               <span className={styles.caption} title={tx(title)}>
-                <span aria-hidden="true">{labels[step.id][language === "bn" ? 1 : 0]}</span>
+                <span aria-hidden="true">{input.selfPickup && step.id==="rider" ? tx("NGO") : labels[step.id][language === "bn" ? 1 : 0]}</span>
                 <span className={styles.fullLabel}>{tx(state === "draft" && step.current ? "Draft saved" : title)}</span>
               </span>
               {stamp ? (

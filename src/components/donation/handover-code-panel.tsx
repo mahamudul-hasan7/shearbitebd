@@ -14,10 +14,12 @@ import styles from "@/components/rescue/rescue-coordination.module.css";
 export function HandoverCodePanel({
   claimId,
   kind,
+  selfPickup = false,
   riderArrived = false,
 }: {
   claimId: string;
   kind: HandoverKind;
+  selfPickup?: boolean;
   riderArrived?: boolean;
 }) {
   const tx = useUiText(),
@@ -195,7 +197,7 @@ export function HandoverCodePanel({
               <div ref={qrCard} className="grid gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 sm:grid-cols-[auto_1fr] sm:items-center">
                 <p className="font-semibold sm:col-span-2">
                   {tx(kind === "PICKUP"
-                    ? "Show the rider this QR or code as you hand over the food."
+                    ? selfPickup ? "Show this code only to the collecting NGO at pickup." : "Show the rider this QR or code as you hand over the food."
                     : "Show the rider this QR or code once you have received the food.")}
                 </p>
                 <QrMatrix
@@ -285,7 +287,7 @@ export function HandoverCodePanel({
               ) : (
                 <p className="text-sm font-semibold">
                   {tx(kind === "PICKUP"
-                    ? "Create the code when the rider arrives to collect the food."
+                    ? selfPickup ? "Create the code when the NGO arrives to collect the food." : "Create the code when the rider arrives to collect the food."
                     : "Create the code when the rider arrives with the food.")}
                 </p>
               )

@@ -54,6 +54,7 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
   const displayDonor = isBn ? donorBn || donorOrganization : donorOrganization;
   const progress = buildRescueProgress({
     scope: "claim",
+    selfPickup: claim.selfPickup,
     status: claim.status,
     routeStage: claim.routeStage,
     reservedAt: claim.reservedAt,
@@ -168,10 +169,10 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
                 )}
                 <div className="min-w-0">
                   <span className="block font-bold text-slate-900 truncate">
-                    {volunteer ? volunteer.displayName : isBn ? tx("ভলান্টিয়ার বরাদ্দ অপেক্ষমাণ") : tx("Awaiting volunteer")}
+                    {claim.selfPickup ? tx("NGO self-pickup") : volunteer ? volunteer.displayName : isBn ? tx("ভলান্টিয়ার বরাদ্দ অপেক্ষমাণ") : tx("Awaiting volunteer")}
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    {volunteer ? isBn ? tx("ভেরিফাইড রাইডার") : tx("Assigned rider") : isBn ? tx("অটো-ম্যাচিং সক্রিয়") : tx("Auto-matching")}
+                    {claim.selfPickup ? tx("NGO self-pickup confirmed") : volunteer ? isBn ? tx("ভেরিফাইড রাইডার") : tx("Assigned rider") : isBn ? tx("অটো-ম্যাচিং সক্রিয়") : tx("Auto-matching")}
                   </span>
                 </div>
               </div>

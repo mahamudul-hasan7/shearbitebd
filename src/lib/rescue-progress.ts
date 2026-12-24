@@ -11,6 +11,7 @@ export interface RescueProgressTimes {
   distributedAt?: string;
 }
 export interface RescueProgressInput extends RescueProgressTimes {
+  selfPickup?: boolean;
   scope?: RescueProgressScope;
   status: string;
   routeStage?: RescueRouteStage;
@@ -55,7 +56,11 @@ function recorded(value?: string) { return Boolean(value && Number.isFinite(Date
 
 export function buildRescueProgress(input: RescueProgressInput) {
   const rider = input.scope === "rider";
-  const definitions = rider ? riderSteps : foodSteps;
+  const definitions = rider ? riderSteps : !input.selfPickup ? foodSteps : foodSteps.map(step => {
+    if (step.id === "rider") return {...step, label: "NGO self-pickup", icon: "ngo"};
+    if (step.id === "delivery") return {...step, label: "Food arrived at the NGO"};
+    return step;
+  });
   let state: RescueProgressState = input.status === "DISPUTED" ? "paused" : input.status === "CANCELLED" ? "cancelled" : input.status === "EXPIRED" ? "expired" : input.status === "DRAFT" ? "draft" : "active";
   const exceptional = ["paused", "cancelled", "expired"].includes(state);
   let index = 0;
@@ -76,6 +81,9 @@ export function buildRescueProgress(input: RescueProgressInput) {
   if (!rider && ["ASSIGNED", "PICKED_UP"].includes(input.status) && input.routeStage && ["en_route_pickup", "at_pickup", "en_route_dropoff", "at_dropoff"].includes(input.routeStage)) {
     title = riderSteps.find((step) => step.id === input.routeStage)?.label ?? title;
     description = descriptions[input.routeStage];
+  }
+  if (input.selfPickup && ["ASSIGNED","PICKED_UP"].includes(input.status)) {
+    description = input.status==="ASSIGNED" ? "NGO self-pickup confirmed" : "The NGO has collected the food.";
   }
   if (state === "paused") { title = "Rescue paused"; description = "An issue is under review. The last confirmed steps remain visible."; }
   if (state === "cancelled") { title = "Rescue cancelled"; description = "This rescue is closed. No further handover is available."; }
