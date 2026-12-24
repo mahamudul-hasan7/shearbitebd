@@ -510,7 +510,7 @@ export async function adminRescues(params: URLSearchParams) {
         }
       : {}),
   };
-  const [total, rows] = await prisma.$transaction(
+  const [total, rows, unclaimed] = await prisma.$transaction(
     [
       prisma.claim.count({ where }),
       prisma.claim.findMany({
@@ -520,10 +520,20 @@ export async function adminRescues(params: URLSearchParams) {
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
+      prisma.donation.findMany({
+        where: { status:"AVAILABLE", ...(q ? {title:{contains:q,mode:"insensitive"}} : {}) },
+        orderBy: [{windowEnd:"asc"}, {safePickupDeadline:"asc"}, {id:"asc"}],
+        select: {id:true,title:true,approximateArea:true,estimatedMeals:true,windowEnd:true,safePickupDeadline:true},
+        take: status==="ACTIVE" && page===1 && params.get("board")==="1" ? 12 : 0,
+      }),
     ],
     { isolationLevel: "RepeatableRead" },
   );
-  return { items: rows.map(rescueDto), total, page, pageSize };
+  return { items: rows.map(rescueDto), total, page, pageSize,
+    ...(params.get("board")==="1" ? { waiting: unclaimed.map(row=>({
+      id:row.id,title:row.title,area:row.approximateArea,meals:row.estimatedMeals,cutoff: Math.min(+row.windowEnd,+row.safePickupDeadline)
+    })) } : {}),
+  };
 }
 export async function discardRescue(
   input: Record<string, unknown>,

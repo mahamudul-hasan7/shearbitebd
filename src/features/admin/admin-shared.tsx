@@ -1,6 +1,7 @@
 "use client";
 import {
   useCallback,
+  useRef,
   useEffect,
   useState,
   type ReactNode,
@@ -16,6 +17,7 @@ import {
   ExecutiveDialog,
   type ExecutiveDialogTone,
 } from "@/components/ui/executive-dialog";
+import { useDesktop } from "@/lib/hooks/use-desktop";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import s from "./admin.module.css";
@@ -206,6 +208,7 @@ export function Pager({
   );
 }
 export function Dialog({
+  docked,
   title,
   children,
   onClose,
@@ -225,8 +228,30 @@ export function Dialog({
   badge?: ReactNode;
   leading?: ReactNode;
   footer?: ReactNode;
+  docked?: boolean;
 }) {
   const tx = useUiText();
+  const wide = useDesktop();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!docked || !wide) return;
+    const trigger = document.activeElement;
+    panel.current?.focus({preventScroll: true});
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({preventScroll: true});
+    };
+  }, [docked, wide]);
+  if (docked && wide) return (
+    <section ref={panel} tabIndex={-1} className={s.dockedReview} data-testid="review-pane" role="dialog" aria-label={title}
+      onKeyDown={event=>{if(event.key==="Escape" && !busy && !event.defaultPrevented && event.currentTarget.contains(event.target as Node))onClose()}}>
+      <div className={s.dockHeader}>
+        <h2>{title}</h2>
+        <button type="button" aria-label={tx("Close")} disabled={busy} onClick={onClose}>×</button>
+      </div>
+      <div className={s.dialogContent}>{children}</div>
+      {footer}
+    </section>
+  );
   return (
     <ExecutiveDialog
       open

@@ -77,11 +77,13 @@ const ACCOUNT_NOTE_PRESETS = {
 } as const;
 
 export function AccountDialog({
+  docked,
   id,
   onClose,
   onSaved,
 }: {
   id: string;
+  docked?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -174,6 +176,7 @@ export function AccountDialog({
   }
   return (
     <Dialog
+      docked={docked}
       title={tx("Account verification")}
       tone={
         account?.status === "REJECTED"
@@ -407,11 +410,13 @@ function History({
   );
 }
 export function ReportDialog({
+  docked,
   id,
   onClose,
   onSaved,
 }: {
   id: string;
+  docked?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -476,6 +481,7 @@ export function ReportDialog({
   }
   return (
     <Dialog
+      docked={docked}
       title={tx("Report review")}
       tone={
         choice === "REJECT_FOOD" || report?.decision === "REJECT_FOOD"

@@ -1,4 +1,5 @@
 "use client";
+import { RescueBoard, type WaitingPosts } from "./rescue-board";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -65,9 +66,9 @@ export function AdminListView({
   });
   const [role, setRole] = useState("ALL");
   const [page, setPage] = useState(1);
-  const url = `/api/admin/${kind}?${new URLSearchParams({ q, status, page: String(page), ...(kind === "accounts" ? { role } : {}) })}`;
+  const url = `/api/admin/${kind}?${new URLSearchParams({ q, status, ...(kind==="rescues"&&status==="ACTIVE"?{board:"1"}:{}), page: String(page), ...(kind === "accounts" ? { role } : {}) })}`;
   const query =
-    useAdminQuery<AdminPage<AdminAccount | AdminRescue | AdminReport>>(url);
+    useAdminQuery<AdminPage<AdminAccount | AdminRescue | AdminReport> & {waiting?:WaitingPosts}>(url);
   const [account, setAccount] = useState("");
   const [report, setReport] = useState("");
   const [rescue, setRescue] = useState<AdminRescue>();
@@ -78,6 +79,11 @@ export function AdminListView({
     setSaved(true);
   };
   const rows = query.data?.items || [];
+  const queue = kind!=="rescues";
+  const selectedId = account || report;
+  const preview = selectedId ? rows.find(row=>row.id===selectedId) : rows[0];
+  const showBoard = kind==="rescues" && status==="ACTIVE";
+  const waiting = query.data?.waiting??[];
 
   async function handleExportCsv() {
     if (kind === "accounts") return;
@@ -209,10 +215,14 @@ export function AdminListView({
           </p>
         )}
         <Feedback query={query} />
+        <div className={queue?s.caseWorkspace:undefined} data-kind={kind}>
+        <div className="min-w-0">
         {query.data && (
           <>
-            {rows.length ? (
-              <table className={s.table}>
+            {showBoard && (rows.length || waiting.length) ? (
+              <RescueBoard rescues={rows as AdminRescue[]} waiting={waiting} review={setRescue}/>
+            ) : rows.length ? (
+              <table className={queue?s.table+" "+s.queueTable:s.table}>
                 <caption className="sr-only">
                   {tx(
                     kind === "accounts"
@@ -251,7 +261,7 @@ export function AdminListView({
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.id}>
+                  <tr key={row.id} data-current={preview===row}>
                       <td>
                         {"email" in row ? (
                           <>
@@ -333,21 +343,32 @@ export function AdminListView({
             />
           </>
         )}
-      </section>
+        </div>
+        {queue && !selectedId && preview && <aside className={s.casePreview}>
+          <p>{tx(kind==="accounts"?"Account verification":"Report review")}</p>
+          <h2>{"email" in preview?preview.displayName:preview.title}</h2>
+          <Status value={preview.status}/>
+          {"email" in preview ? <p>{tx(labels[preview.role])} · {preview.organization||preview.email}</p> :
+            "type" in preview && <p>{tx(labels[preview.type])} · {tx(labels[preview.severity])}</p>}
+          <p>{tx("Review evidence before saving a decision.")}</p>
+          <button type="button" onClick={()=>kind==="accounts"?setAccount(preview.id):setReport(preview.id)}>{tx("Review")} →</button>
+        </aside>}
       {account && (
-        <AccountDialog
+        <AccountDialog key={account} docked
           id={account}
           onClose={() => setAccount("")}
           onSaved={onSaved}
         />
       )}
       {report && (
-        <ReportDialog
+        <ReportDialog key={report} docked
           id={report}
           onClose={() => setReport("")}
           onSaved={onSaved}
         />
       )}
+        </div>
+      </section>
       {rescue && (
         <RescueDialog
           rescue={rescue}

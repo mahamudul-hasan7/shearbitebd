@@ -64,6 +64,8 @@ export function AdminUsers() {
   const query = useAdminQuery<AdminPage<ManagedUser>>(
     `/api/admin/users?${new URLSearchParams({ q, role, access, page: String(page) })}`,
   );
+  const [inspected,inspect]=useState("");
+  const person=query.data?.items.find(user=>user.id===inspected) || query.data?.items[0];
   return (
     <>
       <UserControlLinks current="users" />
@@ -133,6 +135,7 @@ export function AdminUsers() {
         {query.data && (
           <>
             {query.data.items.length ? (
+              <div className={s.peopleWorkspace}>
               <table className={`${s.table} ${s.usersTable}`}>
                 <thead>
                   <tr>
@@ -148,7 +151,7 @@ export function AdminUsers() {
                 </thead>
                 <tbody>
                   {query.data.items.map((user) => (
-                    <tr key={user.id}>
+                  <tr key={user.id} data-current={user===person}>
                       <td>
                         {user.access === "DELETED" ? (
                           <>
@@ -157,7 +160,10 @@ export function AdminUsers() {
                           </>
                         ) : (
                           <>
-                            <strong>{user.displayName}</strong>
+                          <button className={s.personName} type="button" aria-label={tx("View user details")+" · "+user.displayName} aria-pressed={person===user}
+                            onClick={()=>{inspect(user.id);if(!window.matchMedia("(min-width: 1200px)").matches)setSelected(user.id)}}>
+                            <span aria-hidden="true">{user.displayName.slice(0,1)}</span>{user.displayName}
+                          </button>
                             <small>{user.organization}</small>
                             <small>{user.email}</small>
                           </>
@@ -193,6 +199,18 @@ export function AdminUsers() {
                   ))}
                 </tbody>
               </table>
+              {person && <aside className={s.userPanel} data-testid="user-details">
+                <p>{tx("User details")}</p>
+                <span className={s.personIcon}>{person.access==="DELETED"?"–":person.displayName.slice(0,1)}</span>
+                <h2>{person.access==="DELETED"?tx("Deleted account"):person.displayName}</h2>
+                <p>{tx(labels[person.role])}</p>
+                <Status value={person.access}/>
+                <p>{tx("Joined")} · {date(person.createdAt)}</p>
+                <p>{tx("Verification")}</p>
+                <Status value={person.verification}/>
+                <button type="button" onClick={()=>setSelected(person.id)}>{tx(person.access==="DELETED"?"History":"Manage access")} →</button>
+              </aside>}
+              </div>
             ) : (
               <Empty>{tx("No users match these filters.")}</Empty>
             )}
