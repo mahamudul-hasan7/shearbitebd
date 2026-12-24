@@ -30,6 +30,7 @@ export function RescueLocationMap({
   riderName,
   routeStage,
   overview = false,
+  focused = false,
   deadlineIso,
 }: {
   pickup?: Coordinates;
@@ -42,6 +43,7 @@ export function RescueLocationMap({
   riderName?: string;
   routeStage?: string;
   overview?: boolean;
+  focused?: boolean;
   deadlineIso?: string;
 }) {
   const tx = useUiText();
@@ -183,6 +185,16 @@ export function RescueLocationMap({
   );
   return (
     <section className="grid gap-3" aria-label={tx("Rescue locations")}>
+      {(points.length > 0 || riderCoordinates) && (
+        <LocationMap
+          points={points}
+        className={focused ? "h-[clamp(124px,16svh,192px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
+          routePath={route?.path}
+          riderCoordinates={riderCoordinates}
+          riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
+          label={tx("Pickup and delivery map")}
+        />
+      )}
       {hasRiderPin && liveRiderCoordinates && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950"
@@ -219,6 +231,9 @@ export function RescueLocationMap({
         </div>
       )}
 
+      <details open={!focused} className="grid gap-3">
+        <summary className="cursor-pointer py-2 text-sm font-semibold text-emerald-800">{tx("Route and addresses")}</summary>
+        <div className="grid gap-3">
       {route && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-emerald-950">
@@ -286,16 +301,6 @@ export function RescueLocationMap({
         <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>
       )}
 
-      {(points.length > 0 || riderCoordinates) && (
-        <LocationMap
-          points={points}
-          routePath={route?.path}
-          riderCoordinates={riderCoordinates}
-          riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
-          label={tx("Pickup and delivery map")}
-        />
-      )}
-
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-4">
           <h3 className="text-sm font-bold text-emerald-950">{tx("P · Pickup")}</h3>
@@ -341,6 +346,8 @@ export function RescueLocationMap({
           </a>
         )}
       </div>
+        </div>
+      </details>
     </section>
   );
 }

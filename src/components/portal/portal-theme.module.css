@@ -312,7 +312,7 @@
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
-.mobileIdentity > span:last-child {
+.mobileIdentity > span:last-of-type {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

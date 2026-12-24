@@ -89,7 +89,7 @@
     right: 16px;
   }
   [data-portal-shell]:has([data-sticky-actions]) .switcher {
-    --offset: 92px;
+    --offset: 110px;
   }
   .trigger {
     width: auto;
@@ -111,4 +111,18 @@
       transform: translateY(5px);
     }
   }
+}
+
+.switcher[data-inline="true"] {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+  bottom: auto;
+  right: auto;
+  margin-block: -6px;
+}
+.switcher[data-inline="true"] .panel {
+  top: calc(100% + 6px);
+  bottom: auto;
+  max-height: calc(100dvh - 126px);
 }

@@ -1,0 +1,170 @@
+[
+  [
+    "Post preview",
+    "পোস্টের প্রিভিউ"
+  ],
+  [
+    "Review your post",
+    "প্রকাশের আগে দেখে নিন"
+  ],
+  [
+    "NGO search radius: {0} km",
+    "এনজিও খোঁজার আওতা {0} কিমি"
+  ],
+  [
+    "Check status",
+    "অবস্থা দেখুন"
+  ],
+  [
+    "Pickup window ended",
+    "পিকআপের সময় শেষ"
+  ],
+  [
+    "Your post is still open.",
+    "আপনার পোস্ট এখনও ক্লেইম করা যাবে।"
+  ],
+  [
+    "Donation journal",
+    "অনুদানের তালিকা"
+  ],
+  [
+    "View post",
+    "পোস্ট দেখুন"
+  ],
+  [
+    "Track pickup",
+    "পিকআপ ট্র্যাক করুন"
+  ],
+  [
+    "Donation summary",
+    "অনুদানের সারাংশ"
+  ],
+  [
+    "Route and addresses",
+    "পথ ও ঠিকানা"
+  ],
+  [
+    "Location sharing",
+    "লোকেশন শেয়ার"
+  ],
+  [
+    "Pickup by {0}",
+    "পিকআপের শেষ সময় {0}"
+  ],
+  [
+    "Scan donor QR",
+    "দাতার কিউআর স্ক্যান করুন"
+  ],
+  [
+    "Scan delivery QR",
+    "ডেলিভারির কিউআর স্ক্যান করুন"
+  ],
+  [
+    "Review pickup options",
+    "সংগ্রহের বিকল্প দেখুন"
+  ],
+  [
+    "Before you finish",
+    "শেষ করার আগে"
+  ],
+  [
+    "{0} of {1} meals",
+    "{1}টির মধ্যে {0}টি খাবার"
+  ],
+  [
+    "Decrease quantity",
+    "পরিমাণ কমান"
+  ],
+  [
+    "Increase quantity",
+    "পরিমাণ বাড়ান"
+  ],
+  [
+    "Submitting pauses this mission for review.",
+    "রিপোর্ট জমা দিলে পর্যালোচনার জন্য মিশনটি স্থগিত থাকবে।"
+  ],
+  [
+    "Delivery route preview",
+    "ডেলিভারির সম্ভাব্য পথ"
+  ],
+  [
+    "Approximate areas only",
+    "শুধু আনুমানিক এলাকা"
+  ],
+  [
+    "Nearby jobs",
+    "কাছাকাছি কাজ"
+  ],
+  [
+    "View route",
+    "পথ দেখুন"
+  ],
+  [
+    "Select a delivery to preview the route.",
+    "পথ দেখতে একটি ডেলিভারি বেছে নিন।"
+  ],
+  [
+    "Waiting for rider",
+    "রাইডারের অপেক্ষায়"
+  ],
+  [
+    "On the move",
+    "সংগ্রহ ও ডেলিভারি"
+  ],
+  [
+    "Other stages",
+    "অন্যান্য ধাপ"
+  ],
+  [
+    "User details",
+    "ব্যবহারকারীর তথ্য"
+  ],
+  [
+    "Manage access",
+    "অ্যাক্সেস ব্যবস্থাপনা"
+  ],
+  [
+    "Check the selected case",
+    "নির্বাচিত বিষয়টি দেখুন"
+  ],
+  [
+    "Review evidence before saving a decision.",
+    "সিদ্ধান্ত সংরক্ষণের আগে প্রমাণ যাচাই করুন।"
+  ],
+  [
+    "Pickup time left: {0} min",
+    "পিকআপের সময় বাকি {0} মিনিট"
+  ],
+  [
+    "Up to 12 open posts, shown on the first page.",
+    "প্রথম পাতায় সর্বোচ্চ ১২টি খোলা পোস্ট দেখানো হয়।"
+  ],
+  [
+    "View user details",
+    "ব্যবহারকারীর তথ্য দেখুন"
+  ],
+  [
+    "Search scope",
+    "অনুসন্ধানের পরিধি"
+  ],
+  [
+    "Showing {0} of {1} donations",
+    "মোট {1}টি অনুদানের মধ্যে {0}টি দেখানো হচ্ছে"
+  ],
+  [
+    "Meal distribution progress",
+    "খাবার বিতরণের অগ্রগতি"
+  ],
+  [
+    "Hide route",
+    "রুট লুকান"
+  ],
+  [
+    "Route selected",
+    "রুট নির্বাচিত"
+  ],
+  [
+    "Sample",
+    "নমুনা"
+  ]
+]

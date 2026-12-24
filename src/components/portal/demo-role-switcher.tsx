@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRightLeft, Bike, Building2, HandHeart, ShieldCheck } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
@@ -15,6 +16,19 @@ const ROLES = process.env.NEXT_PUBLIC_DEMO_BUILD === "true" ? [
   { label: "Admin", icon: ShieldCheck, role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const : [];
 
+// Keep the demo shortcut out of the way of handover and form actions.
+function subscribeToLayout(update: () => void) {
+  const media = window.matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
+function mobileHost() {
+  return window.matchMedia("(min-width: 1024px)").matches
+    ? null
+    : document.getElementById("portal-mobile-identity");
+}
+
 export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const tx = useUiText();
   const panelId = useId();
@@ -25,6 +39,11 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const [failed, setFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const host = useSyncExternalStore(subscribeToLayout, mobileHost, () => null);
+  const inline = host && !hideOnMobile && (
+    pathname === "/volunteer/dispatches" || pathname.startsWith("/donor/donations/") ||
+    pathname.startsWith("/ngo/claims/") || pathname.startsWith("/ngo/discover")
+  );
   const { session, demoMode } = useMockAuth();
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
   const [lastEvent, setLastEvent] = useState("");
@@ -107,10 +126,11 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   }
 
   if (!demoMode || !ROLES.length) return null;
-  return (
+  const content = (
     <div
       ref={container}
       data-testid="demo-role-switcher"
+      data-inline={Boolean(inline)}
       className={styles.switcher}
       data-hide-mobile={hideOnMobile || pathname.startsWith("/volunteer/missions/")}
     >
@@ -161,4 +181,5 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
       )}
     </div>
   );
+  return inline && host ? createPortal(content, host) : content;
 }

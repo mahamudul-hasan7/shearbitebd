@@ -466,3 +466,127 @@
     transition: none !important;
   }
 }
+
+/* Tracking and travel keep the map in view. Handover gives the whole row to verification. */
+.journey[data-view="tracking"],
+.journey[data-view="trip"] {
+  grid-template-areas: "map" "action" "progress";
+  gap: 12px;
+}
+.journey[data-view="tracking"] .mapDetails > div,
+.journey[data-view="trip"] .mapDetails > div {
+  padding: 0 12px 8px;
+}
+.journey :is(.mapDetails > summary) {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.riderCall {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--brand-800);
+  border: 1px solid #b0dacc;
+  border-radius: 14px;
+  background: white;
+  font-weight: 650;
+}
+.rescueIdentity {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow-card);
+  border: 1px solid var(--glass-border);
+}
+.rescueIdentity .summaryInfo {
+  min-width: min(155px, 100%);
+  overflow-wrap: anywhere;
+}
+.rescueIdentity .reference {
+  overflow-wrap: anywhere;
+}
+.rescueIdentity .summaryPhoto {
+  width: clamp(64px, 11vw, 144px);
+  height: clamp(64px, 8vw, 106px);
+}
+.scanner,
+.manualCode {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+}
+.scanner {
+  border-radius: 16px;
+  background: linear-gradient(150deg, #e1f7ef, #f7fffc);
+  padding: 18px;
+  text-align: center;
+}
+.scanner > svg {
+  margin: auto;
+  color: var(--brand-700);
+}
+.manualCode input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.54em;
+}
+@media (min-width: 1024px) {
+  .journey[data-view="tracking"],
+  .journey[data-view="trip"] {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    grid-template-areas: "map action" "map progress";
+    grid-template-rows: auto 1fr;
+    gap: 18px;
+  }
+  .journey[data-view="handover"] {
+    grid-template-areas: "action action" "progress map";
+  }
+  .journey[data-view="handover"] .codeForm {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .journey[data-view="claim"] {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  }
+}
+@media (max-width: 1023px) {
+  .scanner {
+    background: none;
+    padding: 0;
+    gap: 6px;
+  }
+  .scanner > svg,
+  .scanner > strong {
+    display: none;
+  }
+  .manualCode {
+    order: -1;
+  }
+  .journey[data-view="trip"] .mapDetails:not([open]) {
+    margin: 0;
+  }
+}
+@media (max-height: 720px) and (max-width: 1023px) {
+  .journey[data-view="trip"] {
+    grid-template-areas: "action" "map" "progress";
+  }
+}
+
+@media (max-width: 639px) {
+  .rescueIdentity {
+    padding: 10px;
+  }
+  .rescueIdentity .summaryInfo {
+    min-width: min(122px, 100%);
+  }
+  .rescueIdentity .reference {
+    display: block;
+    line-height: 1.3;
+  }
+  .rescueIdentity p {
+    line-height: 1.45;
+  }
+}

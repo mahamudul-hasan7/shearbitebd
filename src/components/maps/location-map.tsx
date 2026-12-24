@@ -13,6 +13,8 @@ export interface MapLocation {
   label: string;
   description?: string;
   approximate?: boolean;
+  approximateHint?: string;
+  searchRadiusKm?: number;
   pinLabel?: string;
 }
 
@@ -138,12 +140,18 @@ export function LocationMap({
       }).addTo(group);
     }
 
+    const coverage = L.latLngBounds([]);
     for (const point of valid) {
       const position: Leaflet.LatLngTuple = [
         point.coordinates.latitude,
         point.coordinates.longitude,
       ];
-      if (point.approximate)
+      if (point.searchRadiusKm) {
+        for (const radius of [3,5,10].filter(km=>km<=point.searchRadiusKm!)) {
+          const zone = L.circle(position,{radius:radius*1000,color:"#00876c",weight:1,fillOpacity:0.10}).addTo(group);
+          coverage.extend(zone.getBounds());
+        }
+      } else if (point.approximate)
         L.circle(position, {
           radius: 800,
           color: "#059669",
@@ -182,7 +190,7 @@ export function LocationMap({
       }
       if (point.approximate) {
         const text = document.createElement("p");
-        text.textContent = tx(
+        text.textContent = point.approximateHint ?? tx(
           "Approximate area; exact pickup pin unlocks after claim.",
         );
         popup.append(text);
@@ -228,19 +236,19 @@ export function LocationMap({
     }
 
     const nextKey = sizeKey + JSON.stringify(
-      valid.map((point) => [point.id, point.coordinates]),
+      valid.map((point) => [point.id, point.coordinates, point.searchRadiusKm]),
     );
     if (nextKey !== viewKey.current && valid.length) {
       viewKey.current = nextKey;
       instance.fitBounds(
-        L.latLngBounds(
+        coverage.isValid() ? coverage : L.latLngBounds(
           valid.map((point) => [
             point.coordinates.latitude,
             point.coordinates.longitude,
           ]),
         ),
         {
-          padding: [40, 40],
+          padding: coverage.isValid() ? [8,8] : [40, 40],
           maxZoom: valid.some((point) => point.approximate) ? 13 : 16,
           animate: false,
         },

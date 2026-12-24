@@ -176,7 +176,7 @@ export function MissionChat({
       pinBottom.current = true; setAtBottom(true); setLoaded(false); setMore(false); setMessages([]); setLoadingOlder(false);
       dialog.current?.showModal(); setOpen(true);
     }}>
-      <MessageCircle size={17} aria-hidden="true" />{tx("Mission chat")}
+      <MessageCircle size={17} aria-hidden="true" /><span className="max-sm:sr-only">{tx("Mission chat")}</span>
       {isClosed && <span className={styles.closedTag}>{tx("Chat closed")}</span>}
       {unread > 0 && <span className={styles.badge} aria-label={tx("{0} unread messages", unread)}>{unread.toLocaleString(language)}</span>}
     </button>

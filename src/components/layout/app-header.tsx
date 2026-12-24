@@ -283,7 +283,7 @@ export function AppHeader({
           />
         </div>
       </div>
-      <div className={theme.mobileIdentity}>
+      <div id="portal-mobile-identity" className={theme.mobileIdentity}>
         <MobileNotificationSlot />
         <RoleBadge role={role} />
         <span>{session?.displayName || profileName || tx("My account")}</span>
