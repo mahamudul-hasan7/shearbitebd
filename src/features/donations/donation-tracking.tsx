@@ -1,4 +1,5 @@
 "use client";
+import { DonationPhoto } from "@/components/donation/donation-photo";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
@@ -91,6 +92,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
         {data && donation && (
           <>
             <div className={styles.rescueIdentity}>
+            <div className={styles.summaryPhoto}><DonationPhoto thumbnail donation={donation} fill sizes="96px" className="object-cover"/></div>
               <div className={styles.summaryInfo}>
                 <span className={styles.reference}>
                   {tx("Donation reference")} · {donation.id}
@@ -115,11 +117,13 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 />
               )}
             </div>
-            <RescueJourneyLayout
+            <RescueJourneyLayout view="tracking"
               action={data.distribution ? (
                 <DistributionEvidence record={data.distribution} />
               ) : claim && model.action === "PICKUP_CODE" ? (
-                <><PickupEstimate claim={claim}/><HandoverCodePanel selfPickup={claim.selfPickup}
+                <><PickupEstimate claim={claim}/>
+                {data.volunteer?.phone && <a className={styles.riderCall} href={"tel:"+data.volunteer.phone}>{data.volunteer.name} · {tx("Call volunteer")}</a>}
+                <HandoverCodePanel selfPickup={claim.selfPickup}
                   key={claim.id}
                   claimId={claim.id}
                   kind="PICKUP"
@@ -147,8 +151,8 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 />
               }
               map={
-                <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
-                  <RescueLocationMap
+                <RescueMapDisclosure featured={!!claim && ["ASSIGNED","PICKED_UP"].includes(claim.status)} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
+                  <RescueLocationMap focused
                     pickup={donation.pickup.exactAddress?.coordinates}
                     delivery={data.deliveryAddress?.coordinates}
                     pickupLabel={pickupLabel}

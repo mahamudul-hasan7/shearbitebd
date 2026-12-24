@@ -87,7 +87,7 @@ export function DonationSummaryPanel({
             <h3 className="mt-1 text-lg font-black text-slate-900 font-heading">{tx("অনুদানের সারসংক্ষেপ")}</h3>
           </div>
           <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-black text-emerald-800 font-heading">
-            {tx("Step {0} of {1}", currentStep, 6)}</span>
+            {tx("Step {0} of {1}", currentStep, 5)}</span>
         </div>
       </div>
 

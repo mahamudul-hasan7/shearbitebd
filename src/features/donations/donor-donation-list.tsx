@@ -1,4 +1,5 @@
 "use client";
+import { getUiLocale } from "@/lib/i18n/locale";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -6,21 +7,17 @@ import { UiText } from "@/lib/i18n/ui-text-node";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import {
-  CheckCircle2,
-  Clock3,
   Download,
   PackageOpen,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { downloadCsv } from "@/lib/export-csv";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DonationManagementCard } from "@/components/donation/donation-management-card";
-import { DashboardMetric, DashboardMetrics } from "@/components/dashboard/dashboard-ui";
 import { DonorDonationArchiveList } from "@/features/donations/donor-donation-archive";
 import { CollectionFilterTabs, CollectionToolbar, collectionToolbarStyles } from "@/components/portal/collection-toolbar";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -127,6 +124,10 @@ export function DonorDonationList() {
   const completedCount = completedDonations.length;
   const completedMeals = completedDonations.reduce((sum, item) => sum + item.quantity.estimatedMeals, 0);
 
+  function date(item: DonationView) {
+    return new Date(item.publishedAt || item.createdAt).toLocaleDateString(getUiLocale(), { dateStyle: "medium" });
+  }
+
   function exportDonationsCsv() {
     downloadCsv(
       `sharebite-donor-donations-${tab}`,
@@ -165,7 +166,7 @@ export function DonorDonationList() {
       activeHref={ROUTES.donor.donations}
       title={tx("আমার খাদ্য অনুদানসমূহ")}
       description={tx("ক্যাফেটেরিয়া ও রেস্তোরাঁর উদ্বৃত্ত খাবারের তালিকা তৈরি, লাইভ স্ট্যাটাস মনিটরিং এবং ভলান্টিয়ার হ্যান্ডওভার ট্র্যাকিং।")}
-      headerClassName="flex-row flex-wrap items-center justify-between gap-2.5"
+      headerClassName="flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {filtered.length > 0 && (
@@ -182,7 +183,7 @@ export function DonorDonationList() {
           )}
           <Link
             href={ROUTES.donor.newDonation}
-            className="hidden lg:inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors font-heading"
           >
             <Plus className="size-4 stroke-[2.5]" />
             <span><UiText source={"নতুন খাবার পোস্ট করুন"} /></span>
@@ -217,41 +218,7 @@ export function DonorDonationList() {
       )}
 
       {state.data && (
-        <div className="space-y-6">
-          {/* 1. Clear Operational KPI Summary Cards */}
-          <section aria-label={tx("Donation overview")}>
-            <DashboardMetrics columns={4}>
-              <DashboardMetric
-                icon={PackageOpen}
-                label={tx("মোট অনুদান পোস্ট")}
-                value={tx("{0}টি", donations.length)}
-                helper={tx("ক্যাফেটেরিয়ার তালিকা")}
-              />
-              <DashboardMetric
-                icon={Clock3}
-                label={tx("চলমান রেসকিউ")}
-                value={tx("{0}টি", activeRescuesCount)}
-                helper={tx("পিকআপ ও ডেলিভারি সক্রিয়")}
-                tone="info"
-              />
-              <DashboardMetric
-                icon={CheckCircle2}
-                label={tx("সফল বিতরণ সম্পন্ন")}
-                value={tx("{0}টি", completedCount)}
-                helper={tx("{0} বেলার খাবার বিতরণ হয়েছে", completedMeals)}
-                tone="success"
-              />
-              <DashboardMetric
-                icon={ShieldCheck}
-                label={tx("খাদ্য সুরক্ষা স্কোর")}
-                value={tx("১০০%")}
-                helper={tx("নিরাপদ কোল্ড-চেইন মান")}
-                tone="accent"
-              />
-            </DashboardMetrics>
-          </section>
-
-          {/* 2. Streamlined Navigation Tabs & Filters Bar */}
+        <div className="space-y-4 sm:space-y-5">
           <CollectionToolbar label={tx("Donation filters")}>
             <CollectionFilterTabs
               label={tx("Donation filters")}
@@ -312,9 +279,7 @@ export function DonorDonationList() {
           {/* Results Summary & Reset Filter */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs font-heading">
             <p className="font-bold text-slate-500">
-              {tx("প্রদর্শিত হচ্ছে")}{" "}
-              <span className="text-slate-900 font-black">{tx("{0}টি", filtered.length)}</span>{" "}
-              {tx("অনুদান (সর্বমোট")} {donations.length} {tx("টির মধ্যে)")}
+                {tx("Showing {0} of {1} donations", filtered.length, donations.length)}
             </p>
             {(search || category !== "all" || priority !== "all" || tab !== "all" || sort !== "newest") && (
               <button
@@ -377,9 +342,14 @@ export function DonorDonationList() {
                           </span>
                         </div>
                       )}
-                      {activeDonations.map((donation) => (
-                        <DonationManagementCard key={donation.id} donation={donation} />
-                      ))}
+                    <div data-testid="donation-journal" aria-label={tx("Donation journal")} className="relative grid gap-3 border-l-2 border-emerald-700/20 pl-3 sm:pl-6">
+                      {activeDonations.map((donation,i)=>{
+                        return <div key={donation.id} className="min-w-0">
+                          {(i===0 || date(activeDonations[i-1])!==date(donation)) && <h3 className="relative mb-2 font-bold text-sm text-emerald-950"><span className="absolute -left-[19px] top-1 size-3 rounded-full border-2 border-white bg-emerald-700 sm:-left-[31px]" />{date(donation)}</h3>}
+                          <DonationManagementCard donation={donation} />
+                        </div>;
+                      })}
+                    </div>
                     </section>
                   )}
 
@@ -405,6 +375,10 @@ export function DonorDonationList() {
               );
             })()
           )}
+          <details className="rounded-2xl border border-white bg-white/70 px-4 text-sm">
+            <summary className="cursor-pointer py-3 font-bold">{tx("Donation summary")} · {tx("{0} active",activeRescuesCount)}</summary>
+            <p className="pb-4">{tx("মোট অনুদান পোস্ট")} {donations.length} · {tx("সফল বিতরণ সম্পন্ন")} {completedCount} · {tx("{0} বেলার খাবার বিতরণ হয়েছে",completedMeals)}</p>
+          </details>
         </div>
       )}
     </PortalShell>

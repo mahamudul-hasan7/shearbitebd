@@ -47,3 +47,6 @@
 @media(max-width:359px) { .formContent { padding:18px 14px; } .pair { gap:10px; } .fields select { padding-inline:10px; } .presets { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { .summaryContent,.summaryToggle svg,.presets button { animation:none!important; transition:none!important; } }
 @keyframes reveal { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+
+.layout[data-review="true"] { grid-template-columns: minmax(0,1fr); }
+.layout[data-review="true"] .stepHeading { display:none; }

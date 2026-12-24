@@ -26,7 +26,7 @@ const CLOSED_COPY: Partial<Record<DonationStatus, [string, string]>> = {
 
 export function RescueClock({ deadline, compact = false, status }: { deadline: string; compact?: boolean; status?: DonationStatus }) {
   const tx = useUiText();
-  if (!status || PICKUP_PENDING.has(status)) return <PickupCountdown deadline={deadline} compact={compact} />;
+  if (!status || PICKUP_PENDING.has(status)) return <PickupCountdown deadline={deadline} compact={compact} awaitingClaim={status === DonationStatus.AVAILABLE || status === DonationStatus.PUBLISHED} />;
   const [title, description] = CLOSED_COPY[status] ?? [status, "This rescue is closed. The countdown has stopped."];
   const completed = [DonationStatus.PICKED_UP, DonationStatus.DELIVERED, DonationStatus.DISTRIBUTED].includes(status);
   const Icon = completed ? CheckCircle2 : Clock3;
@@ -36,7 +36,7 @@ export function RescueClock({ deadline, compact = false, status }: { deadline: s
   </div>;
 }
 
-function PickupCountdown({ deadline, compact }: { deadline: string; compact: boolean }) {
+function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: string; compact: boolean; awaitingClaim: boolean }) {
   const tx = useUiText();
   const [now, setNow] = useState<number>();
 
@@ -65,7 +65,7 @@ function PickupCountdown({ deadline, compact }: { deadline: string; compact: boo
         {now === undefined ? "--:--:--" : remaining?.isExpired ? tx("সময় শেষ") : `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`}
       </span>
     </div>
-    <p className="text-xs leading-5 text-slate-500">{remaining?.isExpired ? tx("নির্ধারিত পিকআপের সময়সীমা উত্তীর্ণ হয়েছে।") : tx("এই সময়ের মধ্যে ভলান্টিয়ার খাবার সংগ্রহ করবেন।")}</p>
+    {(!awaitingClaim || remaining?.isExpired) && <p className="text-xs leading-5 text-slate-500">{remaining?.isExpired ? tx("নির্ধারিত পিকআপের সময়সীমা উত্তীর্ণ হয়েছে।") : tx("এই সময়ের মধ্যে ভলান্টিয়ার খাবার সংগ্রহ করবেন।")}</p>}
   </div>;
 
   return (

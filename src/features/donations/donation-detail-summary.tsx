@@ -1,4 +1,5 @@
 "use client";
+import { NgoSearchPanel } from "./ngo-search-panel";
 import { addressText } from "@/lib/locations";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -154,6 +155,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
   const canReport = Boolean(data?.claim && ["RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISPUTED", "DISTRIBUTED"].includes(data.claim.status));
 
   const isUrgent = donation?.priority === "URGENT" || donation?.priority === "HIGH";
+  const searching = donation?.status === DonationStatus.AVAILABLE || donation?.status === DonationStatus.PUBLISHED;
 
   return (
     <PortalShell
@@ -252,20 +254,19 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
           )}
 
           {/* Main Grid: Details (Left) + Actions/Status (Right) */}
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
-            <div className="grid gap-6">
-              {/* Food Hero Card */}
-              <Card className="overflow-hidden border-line shadow-sm">
-                <div className="relative h-64 bg-slate-900 sm:h-96">
+          <div className={searching ? "grid min-w-0 items-start gap-4 lg:grid-cols-2" : "grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start"}>
+            <div className={searching ? "contents" : "grid min-w-0 gap-6"}>
+              <Card className="min-w-0 overflow-hidden border-line shadow-sm">
+                <div className={searching ? "relative h-36 bg-slate-900 sm:h-72" : "relative h-64 bg-slate-900 sm:h-96"}>
                   <DonationPhoto
                     donation={donation}
-
+                  hideSampleBadge={!searching}
                     fill
                     priority
                     sizes="(max-width: 1280px) 100vw, 70vw"
                     className="object-cover"
                   />
-                  {/* Top Badges */}
+                {!searching && <>
                   <div className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-3 bg-gradient-to-b from-brand-950/80 via-brand-950/40 to-transparent p-5 sm:p-7">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={donation.status} />
@@ -292,8 +293,20 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                       {donation.title}<DemoBadge show={donation.isDemo} />
                     </h1>
                   </div>
+                </>}
                 </div>
 
+              {searching && <div className="grid gap-1 px-4 py-3 text-sm">
+                <p className="font-semibold">{formatDonationQuantityBn(donation)} · {donation.pickup.approximateArea}</p>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {tx(CATEGORY_LABELS_BN[donation.category] || donation.category)}
+                  {isUrgent && <span className="font-semibold text-rose-700">{tx(PRIORITY_LABELS_BN[donation.priority])}</span>}
+                  <DemoBadge show={donation.isDemo} />
+                </div>
+              </div>}
+                </Card>
+                <div className={searching ? "order-3 grid min-w-0 gap-4 lg:col-span-2" : "grid min-w-0 gap-6"}>
+                <Card className="min-w-0 border-line">
                 <div className="p-5 sm:p-7">
                   <p className="text-sm leading-relaxed text-muted-600 sm:text-base">
                     {donation.description}
@@ -528,12 +541,12 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                   )}
                 </Card>
               </div>
+              </div>
             </div>
 
             {/* Sticky Sidebar: Countdown, Actions & ID */}
-            <aside className="grid gap-5 xl:sticky xl:top-24" aria-label={tx("Donation controls and rescue clock")}>
-              {/* Countdown Card */}
-              <Card className="p-5 border-line shadow-sm">
+            <aside className={searching ? "order-2 grid min-w-0 gap-3" : "grid min-w-0 gap-5 xl:sticky xl:top-24"} aria-label={tx("Donation controls and rescue clock")}>
+              {searching ? <NgoSearchPanel donation={donation} refresh={refresh} stale={state.status==="error"} /> : <Card className="p-5 border-line shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
@@ -552,7 +565,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 </div>
                 <p className="mt-3 text-[11px] leading-4 text-muted-500">
                   {tx("নির্ধারিত ডেডলাইন অনুদানের খাদ্যমান অক্ষুণ্ন রাখার জন্য নির্ধারিত।")}</p>
-              </Card>
+              </Card>}
 
               {/* Action Buttons */}
               <div className="grid gap-2.5">
@@ -574,12 +587,13 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
               </div>
 
               {/* Management Controls */}
-              <Card className="p-5 border-line shadow-sm">
+              <Card className={searching ? "row-start-2 border-line p-4" : "p-5 border-line shadow-sm"}>
+              {!searching && <>
                 <p className="font-black text-ink-900 text-sm">{tx("অনুদানের অ্যাকশন কন্ট্রোল")}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-500">
                   {tx("এনজিও ক্লেইম করার আগ পর্যন্ত তথ্য সংশোধন ও পিকআপের আগে পর্যন্ত বাতিল করা যাবে।")}</p>
+              </>}
                 <div className="mt-4">
-                  <ButtonLink className="mb-3" variant="outline" href={ROUTES.donor.newDonation+"?repeat="+encodeURIComponent(donation.id)}>{tx("Donate again")}</ButtonLink>
                   <DonationActions
                     donation={donation}
                     canEdit={canEditDonation(donation.status)}
@@ -591,6 +605,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                     onCancel={cancelDonation}
                     onReport={reportIssue}
                   />
+                  <ButtonLink className="mt-3" variant="outline" href={ROUTES.donor.newDonation+"?repeat="+encodeURIComponent(donation.id)}>{tx("Donate again")}</ButtonLink>
                 </div>
               </Card>
 

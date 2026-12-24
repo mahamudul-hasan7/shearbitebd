@@ -1,13 +1,21 @@
 "use client";
 import { UiText } from "@/lib/i18n/ui-text-node";
+import { pickupDeadline } from "@/lib/pickup-deadline";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
-import { CalendarClock, CheckCircle2, Edit3, MapPin, PackageCheck, ShieldCheck, Utensils, Zap } from "lucide-react";
+import Image from "next/image";
+import { sampleDonationImage } from "@/lib/sample-donation-images";
+import { CalendarClock, Edit3, MapPin, Utensils, Zap } from "lucide-react";
 import { RescueClock } from "@/components/donor/rescue-clock";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { DonationDraft, DonationDraftErrors, DonationDraftField, DonationWizardStep } from "@/features/donations/types";
+import type {
+  DonationDraft,
+  DonationDraftErrors,
+  DonationDraftField,
+  DonationWizardStep,
+} from "@/features/donations/types";
 import { FOOD_CATEGORY_LABELS, STORAGE_CONDITION_LABELS } from "@/lib/constants/domain";
 import { calculateUrgencyScore } from "@/lib/selectors/donation-selectors";
 
@@ -35,7 +43,8 @@ const checklistBn: Array<{ field: DonationDraftField; label: string; description
   {
     field: "allergensCompleted",
     label: "অ্যালার্জেন ও খাদ্য উপাদান তথ্য",
-    description: "I have listed the ingredients that could cause allergies, or stated that none are known.",
+    description:
+      "I have listed the ingredients that could cause allergies, or stated that none are known.",
   },
   {
     field: "realisticDeadline",
@@ -76,29 +85,146 @@ export function SafetyReviewStep({
   const tx = useUiText();
   const confirmed = checklistBn.filter((item) => draft[item.field] === true).length;
   const hasChecklistErrors = checklistBn.some((item) => errors[item.field]);
-  const urgencyScore = calculateUrgencyScore({ safePickupDeadline: draft.safePickupDeadline, priority: draft.priority });
-
+  const urgencyScore = calculateUrgencyScore({
+    safePickupDeadline: draft.safePickupDeadline,
+    priority: draft.priority,
+  });
+  const photo = draft.photoUrls[0] || sampleDonationImage(draft.sampleImageId)?.url;
+  const rows = [
+    {
+      step: 1,
+      icon: Utensils,
+      title: "Food details",
+      value: [
+        draft.title,
+        draft.quantity + " " + tx(draft.quantityUnit),
+        tx(FOOD_CATEGORY_LABELS[draft.category]),
+        draft.allergenInfo,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    },
+    {
+      step: 2,
+      icon: CalendarClock,
+      title: "Time and storage",
+      value: [
+        tx(STORAGE_CONDITION_LABELS[draft.storageCondition]),
+        tx(draft.foodCondition),
+        readableDateBn(draft.preparationTime) + " – " + readableDateBn(draft.safePickupDeadline),
+      ].join(" · "),
+    },
+    {
+      step: 4,
+      icon: MapPin,
+      title: "Pickup details",
+      value: [
+        draft.pickupAddress,
+        draft.contactPerson,
+        readableDateBn(draft.pickupWindowStart) + " – " + readableDateBn(draft.pickupWindowEnd),
+      ].join(" · "),
+    },
+  ] as const;
   return (
     <div className="grid gap-6">
+      <div
+        data-testid="post-review"
+        className="grid min-w-0 items-start gap-4 lg:grid-cols-[1.12fr_1fr]"
+      >
+        <section className="order-2 grid min-w-0 divide-y divide-emerald-900/10 rounded-2xl border border-line bg-white/80 px-3 lg:order-1 sm:px-5">
+          {rows.map(({ step, icon: Icon, title, value }) => (
+            <div key={step} className="flex items-center gap-3 py-3 sm:py-5">
+              <Icon className="size-5 shrink-0 text-emerald-700" />
+              <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+                <h3 className="font-bold">{tx(title)}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">{value}</p>
+              </div>
+              <button
+                type="button"
+                aria-label={
+                  step === 2 ? tx("Edit time and storage") : tx("পরিবর্তন করুন") + " · " + tx(title)
+                }
+                onClick={() => editStep(step)}
+                className="grid size-11 shrink-0 place-items-center rounded-xl text-emerald-800 hover:bg-emerald-50"
+              >
+                <Edit3 size={18} />
+              </button>
+            </div>
+          ))}
+        </section>
+        <aside className="order-1 min-w-0 rounded-2xl border border-line bg-white p-3 lg:order-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="font-heading text-base font-bold">{tx("Post preview")}</h3>
+            <button
+              type="button"
+              onClick={() => editStep(3)}
+              className="min-h-11 px-1 text-sm font-bold text-emerald-800"
+            >
+              {tx("Edit photos")}
+            </button>
+          </div>
+          {photo ? (
+            <div className="relative h-32 overflow-hidden rounded-xl sm:h-56">
+              <Image
+                fill
+                unoptimized
+                src={photo}
+                sizes="(max-width:1023px) 96vw, 40vw"
+                alt={draft.title}
+                className="object-cover"
+              />
+              {!draft.photoUrls.length && (
+                <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2 py-1 text-xs text-white">
+                  {tx("Sample photo")}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="rounded-xl bg-emerald-50 p-4 text-sm">{tx("Photo not provided")}</p>
+          )}
+          <h3 className="mt-3 font-heading text-lg font-bold [overflow-wrap:anywhere]">{draft.title}</h3>
+          <p className="text-sm text-slate-600">
+            {draft.quantity} {tx(draft.quantityUnit)} · {draft.approximateArea}
+          </p>
+          <p className="mt-1 text-sm font-semibold text-amber-800">
+            {tx(
+              "Pickup by {0}",
+              readableDateBn(pickupDeadline(draft.safePickupDeadline, draft.pickupWindowEnd)),
+            )}
+          </p>
+        </aside>
+      </div>
       <Alert
         tone="warning"
         title={tx("খাদ্য নিরাপত্তা অঙ্গীকার (BFSA নির্দেশিকা)")}
-        description={tx("ShareBite BD খাদ্য সুরক্ষা নীতি অনুযায়ী প্রতিটি খাবারকে অবশ্যই ভোজ্য ও স্বাস্থ্যসম্মত হতে হবে। মিথ্যা বা বিভ্রান্তিকর তথ্যের কারণে খাদ্য নিরাপত্তা ঝুঁকির সৃষ্টি হলে অ্যাকাউন্ট বাতিল হতে পারে।")}
+        description={tx(
+          "ShareBite BD খাদ্য সুরক্ষা নীতি অনুযায়ী প্রতিটি খাবারকে অবশ্যই ভোজ্য ও স্বাস্থ্যসম্মত হতে হবে। মিথ্যা বা বিভ্রান্তিকর তথ্যের কারণে খাদ্য নিরাপত্তা ঝুঁকির সৃষ্টি হলে অ্যাকাউন্ট বাতিল হতে পারে।",
+        )}
       />
 
       <div>
         <h3 className="text-lg font-black text-slate-900 font-heading">
-          {tx("খাদ্য নিরাপত্তা চেকলিস্ট (বাধ্যতামূলক)")}</h3>
+          {tx("খাদ্য নিরাপত্তা চেকলিস্ট (বাধ্যতামূলক)")}
+        </h3>
         <p className="mt-1 text-xs text-slate-600 font-normal">
-          {tx("অনুদান তালিকাটি চূড়ান্তভাবে প্রকাশের পূর্বে প্রতিটি ঘোষণায় সম্মতি প্রদান করুন।")}</p>
+          {tx("অনুদান তালিকাটি চূড়ান্তভাবে প্রকাশের পূর্বে প্রতিটি ঘোষণায় সম্মতি প্রদান করুন।")}
+        </p>
         <div className="mt-3 flex items-center gap-3" role="status" data-testid="safety-progress">
-          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-            <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${confirmed / checklistBn.length * 100}%` }} />
+          <div
+            className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"
+            aria-hidden="true"
+          >
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-all"
+              style={{ width: `${(confirmed / checklistBn.length) * 100}%` }}
+            />
           </div>
-          <span className="shrink-0 text-xs font-bold text-emerald-800">{tx("{0} of {1} declarations confirmed", confirmed, checklistBn.length)}</span>
+          <span className="shrink-0 text-xs font-bold text-emerald-800">
+            {tx("{0} of {1} declarations confirmed", confirmed, checklistBn.length)}
+          </span>
         </div>
 
-        <div className="mt-4 grid gap-3">
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
           {checklistBn.map((item) => (
             <Checkbox
               key={item.field}
@@ -108,88 +234,16 @@ export function SafetyReviewStep({
               error={errors[item.field]}
               label={tx(item.label)}
               description={tx(item.description)}
-              containerClassName={errors[item.field] ? "[&_label]:border-rose-300 [&_label]:bg-rose-50" : draft[item.field] ? "[&_label]:border-emerald-200 [&_label]:bg-emerald-50/50" : undefined}
+              containerClassName={
+                errors[item.field]
+                  ? "[&_label]:border-rose-300 [&_label]:bg-rose-50"
+                  : draft[item.field]
+                    ? "[&_label]:border-emerald-200 [&_label]:bg-emerald-50/50"
+                    : undefined
+              }
             />
           ))}
         </div>
-      </div>
-
-      {/* Review Summaries */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-700 font-heading">
-                {tx("খাদ্যের বিবরণ")}</p>
-              <h4 className="mt-1 text-lg font-black text-slate-900 font-heading">
-                {draft.title || "শিরোনামহীন অনুদান"}
-              </h4>
-            </div>
-            <button
-              type="button"
-              onClick={() => editStep(1)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-2xs transition-all hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-xs hover:-translate-y-0.5 active:translate-y-0 font-heading"
-            >
-              <Edit3 className="size-3.5" />
-              <span>{tx("পরিবর্তন করুন")}</span>
-            </button>
-          </div>
-
-          <div className="mt-4 space-y-2 text-xs text-slate-600">
-            <p className="flex items-center gap-2">
-              <Utensils className="size-4 text-emerald-600 shrink-0" />
-              <span>{draft.quantity || "0"} {tx(draft.quantityUnit)} · {tx(FOOD_CATEGORY_LABELS[draft.category])}</span>
-            </p>
-            <p className="flex items-center gap-2">
-              <PackageCheck className="size-4 text-emerald-600 shrink-0" />
-              <span>{tx(STORAGE_CONDITION_LABELS[draft.storageCondition])} · {tx(draft.foodCondition)}</span>
-            </p>
-            <p className="flex items-start gap-2">
-              <ShieldCheck className="size-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span>{tx("অ্যালার্জেন:")}{" "}{draft.allergenInfo || "উল্লেখ নেই"}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-700 font-heading">
-                {tx("পিকআপ তথ্য")}</p>
-              <h4 className="mt-1 text-lg font-black text-slate-900 font-heading">
-                {draft.approximateArea}
-              </h4>
-            </div>
-            <button
-              type="button"
-              onClick={() => editStep(4)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-2xs transition-all hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-xs hover:-translate-y-0.5 active:translate-y-0 font-heading"
-            >
-              <Edit3 className="size-3.5" />
-              <span>{tx("পরিবর্তন করুন")}</span>
-            </button>
-          </div>
-
-          <div className="mt-4 space-y-2 text-xs text-slate-600">
-            <p className="flex items-start gap-2">
-              <MapPin className="size-4 text-emerald-600 shrink-0 mt-0.5" />
-              <span className="min-w-0 break-words">{draft.pickupAddress}</span>
-            </p>
-            <p className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-emerald-600 shrink-0" />
-              <span>{readableDateBn(draft.pickupWindowStart)} – {readableDateBn(draft.pickupWindowEnd)}</span>
-            </p>
-            <p className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-              <span>{tx("দায়িত্বপ্রাপ্ত ব্যক্তি:")}{" "}{draft.contactPerson}</span>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => editStep(2)} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-emerald-800">{tx("Edit time and storage")}</button>
-        <button type="button" onClick={() => editStep(3)} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-emerald-800">{tx("Edit photos")}</button>
       </div>
 
       {/* Urgency Score Card */}
@@ -198,10 +252,16 @@ export function SafetyReviewStep({
           <div className="flex items-center gap-2">
             <Zap className="size-4 text-amber-600" />
             <h4 className="font-black text-sm text-slate-900 font-heading">
-              {tx("আনুমানিক রেসকিউ জরুরি মাত্রা:")}{urgencyScore}<UiText source={"/১০০"} /></h4>
+              {tx("আনুমানিক রেসকিউ জরুরি মাত্রা:")}
+              {urgencyScore}
+              <UiText source={"/১০০"} />
+            </h4>
           </div>
           <p className="mt-1 text-xs text-slate-600 leading-relaxed max-w-lg">
-            {tx("নিরাপদ পিকআপের সময়সীমার ওপর ভিত্তি করে এই স্কোর স্বয়ংক্রিয়ভাবে নির্ধারিত হয়, যা নিকটবর্তী ভলান্টিয়ারদের দ্রুত রেসপন্স করতে সহায়তা করে।")}</p>
+            {tx(
+              "নিরাপদ পিকআপের সময়সীমার ওপর ভিত্তি করে এই স্কোর স্বয়ংক্রিয়ভাবে নির্ধারিত হয়, যা নিকটবর্তী ভলান্টিয়ারদের দ্রুত রেসপন্স করতে সহায়তা করে।",
+            )}
+          </p>
         </div>
         <RescueClock deadline={draft.safePickupDeadline} compact />
       </div>

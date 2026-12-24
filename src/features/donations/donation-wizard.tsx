@@ -326,7 +326,7 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
       role="donor"
       compactHeader
       activeHref={ROUTES.donor.newDonation}
-      title={currentStep === 6 ? tx("খাদ্য অনুদান সম্পন্ন") : tx("উদ্বৃত্ত খাবার পোস্ট করুন")}
+      title={currentStep === 6 ? tx("খাদ্য অনুদান সম্পন্ন") : currentStep === 5 ? tx("Review your post") : tx("উদ্বৃত্ত খাবার পোস্ট করুন")}
       description={tx("ক্যাফেটেরিয়া বা রেস্তোরাঁর তাজা অতিরিক্ত খাবারের বিবরণ ও পিকআপ তথ্য দিয়ে লাইভ ফিডে তালিকাভুক্ত করুন।")}
       profileName={session?.displayName}
       profileDescription={tx("ভেরিফাইড খাদ্য দাতা")}
@@ -347,7 +347,7 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
         )
       ) : <>
       <Stepper
-        steps={wizardSteps}
+        steps={currentStep === 6 ? wizardSteps : wizardSteps.slice(0,5)}
         current={currentStep}
         label={tx("খাদ্য অনুদান পোস্টের অগ্রগতি")}
         onStepClick={result || uploading || submitting ? undefined : (step) => editStep(step as DonationWizardStep)}
@@ -390,13 +390,13 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
           <DonationConfirmation result={result} addAnother={addAnother} />
         </div>
       ) : (
-        <div className={styles.layout}>
+        <div className={styles.layout} data-review={currentStep===5}>
           <div className={styles.card}>
             <div className={styles.stepHeading}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800 font-heading">
-                    {tx("Step {0} of {1}", currentStep, wizardSteps.length)}</span>
+                    {tx("Step {0} of {1}", currentStep, 5)}</span>
                   <h2 className="mt-3 text-2xl font-black text-slate-900 sm:text-3xl font-heading">
                     {tx(wizardSteps[currentStep - 1]?.label)}
                   </h2>
@@ -431,7 +431,7 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
                 {currentStep === 5 && <SafetyReviewStep draft={draft} errors={errors} update={update} editStep={editStep} />}
               </div>
 
-              <div className={styles.actions} data-testid="donation-form-actions">
+              <div className={styles.actions} data-sticky-actions data-testid="donation-form-actions">
                 <div className={styles.actionLayout}>
                   {/* Left Side: Back Navigation & Draft */}
                   <div className={styles.secondaryActions}>
@@ -497,14 +497,14 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
             </form>
           </div>
 
-          <aside className={styles.summary}>
+          {currentStep !== 5 && <aside className={styles.summary}>
             <button type="button" className={styles.summaryToggle} aria-expanded={summaryOpen} aria-controls="donation-preview" onClick={() => setSummaryOpen((value) => !value)}>
               {tx("View donation summary")}<ChevronDown size={17} aria-hidden="true" />
             </button>
             <div id="donation-preview" className={styles.summaryContent} data-open={summaryOpen}>
               <DonationSummaryPanel draft={draft} currentStep={currentStep} errors={errors} />
             </div>
-          </aside>
+          </aside>}
         </div>
       )}
       </>}
