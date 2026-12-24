@@ -19,6 +19,7 @@ import { rescueNextStep } from "@/lib/rescue-next-step";
 import { STORAGE_CONDITION_LABELS } from "@/lib/constants/domain";
 import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
+import { SelfPickupPanel, PickupEstimate } from "./self-pickup-panel";
 import { useNgoClaim } from "./use-ngo-claims";
 import { ClaimRoutePreview } from "./claim-route-preview";
 import { ClaimVerificationPanel } from "./claim-verification-panel";
@@ -130,7 +131,11 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
             <RescueJourneyLayout
               action={
                 <>
-                  {model.action === "DELIVERY_CODE" ? (
+                  <PickupEstimate claim={claim}/>
+                  {!expired && claim.status === "RESERVED" && <SelfPickupPanel key={claim.status} claim={claim} stale={busy || state.status==="error"} refresh={retry}/>}
+                  {!expired && claim.selfPickup && ["ASSIGNED","PICKED_UP"].includes(claim.status) ?
+                    <SelfPickupPanel key={claim.status} claim={claim} stale={busy || state.status==="error"} refresh={retry}/> :
+                    model.action === "DELIVERY_CODE" ? (
                     <ClaimVerificationPanel claim={claim} />
                   ) : (
                     <RescueNextAction
@@ -199,6 +204,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                   journey
                   collapsibleSteps
                   scope="claim"
+                  selfPickup={claim.selfPickup}
                   status={claim.status}
                   routeStage={claim.routeStage}
                   publishedAt={details.donation.publishedAt}
@@ -307,7 +313,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                     )}
                     phone={details.volunteer.phone}
                     note={tx(
-                      "Route checkpoints are reported by the volunteer. Live GPS and arrival estimates are not measured.",
+                      "Arrival estimates require recent GPS sharing.",
                     )}
                   />
                 )}

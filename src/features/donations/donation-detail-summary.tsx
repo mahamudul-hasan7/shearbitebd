@@ -27,6 +27,7 @@ import {
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { useState } from "react";
 import { PhotoGallery } from "@/components/ui/photo-gallery";
+import { PickupEstimate } from "@/features/claims/self-pickup-panel";
 import { HandoverCodePanel } from "@/components/donation/handover-code-panel";
 import { DonationActions } from "@/components/donation/donation-actions";
 import { DistributionEvidence } from "@/components/donation/distribution-evidence";
@@ -402,11 +403,11 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 </div>
                 <DonationStatusTimeline journey status={donation.status} claim={data.claim} publishedAt={donation.publishedAt} updatedAt={donation.updatedAt} cancellationReason={donation.cancellationReason} stale={state.status === "error"} />
                 {data?.claim && (
-                  <HandoverCodePanel
+                  <><PickupEstimate claim={data.claim}/><HandoverCodePanel selfPickup={data.claim.selfPickup}
                     claimId={data.claim.id}
                     kind="PICKUP"
                     riderArrived={data.claim.routeStage === "at_pickup"}
-                  />
+                  /></>
                 )}
               </Card>
 
@@ -538,7 +539,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                     <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
                       {tx("লাইভ স্ট্যাটাস")}</p>
                     <p className="mt-1 text-lg font-black text-ink-900">
-                      {STATUS_TEXT_BN[donation.status] || donation.status}
+                      {data.claim?.selfPickup && donation.status==="ASSIGNED" ? tx("NGO self-pickup") : STATUS_TEXT_BN[donation.status] || donation.status}
                     </p>
                   </div>
                   <span className="grid size-10 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -578,6 +579,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 <p className="mt-1 text-xs leading-5 text-muted-500">
                   {tx("এনজিও ক্লেইম করার আগ পর্যন্ত তথ্য সংশোধন ও পিকআপের আগে পর্যন্ত বাতিল করা যাবে।")}</p>
                 <div className="mt-4">
+                  <ButtonLink className="mb-3" variant="outline" href={ROUTES.donor.newDonation+"?repeat="+encodeURIComponent(donation.id)}>{tx("Donate again")}</ButtonLink>
                   <DonationActions
                     donation={donation}
                     canEdit={canEditDonation(donation.status)}

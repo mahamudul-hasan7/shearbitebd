@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { RescueProgress } from "@/components/progress/rescue-progress";
 import { RescueLocationMap } from "@/components/maps/rescue-location-map";
+import { PickupEstimate } from "@/features/claims/self-pickup-panel";
 import { HandoverCodePanel } from "@/components/donation/handover-code-panel";
 import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
@@ -118,19 +119,20 @@ export function DonationTracking({ donationId }: { donationId: string }) {
               action={data.distribution ? (
                 <DistributionEvidence record={data.distribution} />
               ) : claim && model.action === "PICKUP_CODE" ? (
-                <HandoverCodePanel
+                <><PickupEstimate claim={claim}/><HandoverCodePanel selfPickup={claim.selfPickup}
                   key={claim.id}
                   claimId={claim.id}
                   kind="PICKUP"
                   riderArrived={claim.routeStage === "at_pickup"}
-                />
+                /></>
               ) : (
-                <RescueNextAction model={model} stale={state.status === "error"} />
+                <RescueNextAction model={claim?.selfPickup && claim.status==="PICKED_UP" ? {...model,description:"The NGO has collected the food."} : model} stale={state.status === "error"} />
               )}
               progress={
                 <RescueProgress
                   journey
                   collapsibleSteps
+                  selfPickup={claim?.selfPickup}
                   status={claim?.status || donation.status}
                   routeStage={claim?.routeStage}
                   publishedAt={donation.publishedAt}
