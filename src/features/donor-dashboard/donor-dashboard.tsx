@@ -159,6 +159,7 @@ export function DonorDashboard() {
             id: post.id, title: post.title, isDemo: post.isDemo, href: ROUTES.donor.donation(post.id),
           }))} />
 
+          <div className={selectedActive ? styles.spotlight : "grid gap-4"}>
           {selectedActive && data.activeDonation && (() => {
             const totalActive = data.activeDonations.length;
             const activeIndex = Math.max(
@@ -172,7 +173,7 @@ export function DonorDashboard() {
             };
             return (
               <section
-                className={styles.section}
+                className={styles.featurePanel}
                 aria-labelledby="donor-active-heading"
               >
                 <DashboardSectionHeading
@@ -236,10 +237,9 @@ export function DonorDashboard() {
             </DashboardWorkCard>
           )}
 
-          {hasDonations ? (
-            <>
+          {hasDonations && (
               <section
-                className={styles.section}
+                className={styles.impactPanel}
                 aria-label={tx("Your contribution")}
                 data-testid="donor-contribution"
               >
@@ -247,6 +247,11 @@ export function DonorDashboard() {
                 <DonorImpactGrid stats={data.stats} />
               </section>
 
+          )}
+          </div>
+
+          {hasDonations ? (
+            <>
               <div className={styles.postsAndImpact}>
                 <section
                   className={styles.listSection}
@@ -321,7 +326,7 @@ export function DonorDashboard() {
                                 <DonationPhoto
                                   donation={donation}
                                   fill
-                                  sizes="56px"
+                                  sizes="(min-width: 768px) 26vw, 68px"
                                   className="object-cover"
                                 />
                               </span>
@@ -372,6 +377,7 @@ export function DonorDashboard() {
                                 aria-hidden="true"
                               />
                             </Link>
+                            <Link className={styles.repeatLink} href={ROUTES.donor.newDonation+"?repeat="+encodeURIComponent(donation.id)}>{tx("Donate again")} <ArrowRight size={14}/></Link>
                           </li>
                         );
                       })}

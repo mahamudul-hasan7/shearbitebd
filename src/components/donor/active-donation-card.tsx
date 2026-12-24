@@ -1,4 +1,7 @@
 "use client";
+import { pickupDeadline } from "@/lib/pickup-deadline";
+import { PickupEstimate } from "@/features/claims/self-pickup-panel";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { useState } from "react";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
@@ -40,10 +43,26 @@ export function ActiveDonationCard({
   const { session } = useMockAuth();
   const [cancelTarget, setCancelTarget] = useState<DonationView>();
   const status: string = donation.status;
-  const claim = donation.latestClaim?.status === status ? donation.latestClaim : undefined;
+  const claim =
+    donation.latestClaim?.status === status ? donation.latestClaim : undefined;
   const next = rescueNextStep({ role: "donor", status });
   const pickupHandover = next.action === "PICKUP_CODE";
-  const allowQuickCancel = Boolean(onCancelled && canCancelDonation(donation.status));
+  function nextStepText() {
+    if (status === "PICKED_UP") {
+      return claim?.selfPickup
+        ? "The NGO has collected the food."
+        : "The rider has collected this food. Follow the delivery progress.";
+    }
+    if (pickupHandover) {
+      return claim?.selfPickup
+        ? "NGO self-pickup confirmed"
+        : "Show the pickup QR or code to the rider when handing over the food.";
+    }
+    return next.description;
+  }
+  const allowQuickCancel = Boolean(
+    onCancelled && canCancelDonation(donation.status),
+  );
 
   async function confirmCancel(target: DonationView, reason: string) {
     await donationService.cancel(target.id, reason, {
@@ -57,6 +76,7 @@ export function ActiveDonationCard({
   return (
     <>
       <DashboardWorkCard
+        className={styles.featureCard}
         data-testid="donor-active-donation"
         data-donation-id={donation.id}
         data-status={donation.status}
@@ -65,33 +85,56 @@ export function ActiveDonationCard({
           <div className={styles.activePhoto}>
             <DonationPhoto
               donation={donation}
-              hideSampleBadge
               fill
-              sizes="(min-width:768px) 112px, 80px"
+              sizes="(min-width:1024px) 48vw, 94vw"
               className="object-cover"
             />
+            <span className="absolute top-3 left-3 rounded-full bg-white/95 shadow-sm">
+              <StatusBadge status={donation.status} />
+            </span>
           </div>
           <div className={styles.activeCopy}>
-            <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
+            <h3>
+              {donation.title}
+              <DemoBadge show={donation.isDemo} />
+            </h3>
             <p>
-              {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}
+              {formatDonationQuantity(donation)} ·{" "}
+              {donation.pickup.approximateArea}
             </p>
           </div>
+          {pickupStatuses.has(donation.status) && (
+            <RescueClock
+              deadline={pickupDeadline(
+                donation.safePickupDeadline,
+                donation.pickup.windowEnd,
+              )}
+              status={donation.status}
+              compact
+            />
+          )}
         </div>
+        <PickupEstimate claim={claim} />
         <div className={styles.activeDeadline}>
-          <RescueStageSummary stale={stale} input={{
-            status: donation.status,
-            routeStage: claim?.routeStage,
-            publishedAt: donation.publishedAt,
-            reservedAt: claim?.reservedAt,
-            assignedAt: claim?.assignedAt,
-            pickedUpAt: claim?.pickedUpAt,
-            deliveredAt: claim?.deliveredAt,
-          }} />
-          <p className={styles.nextStep}>{tx(pickupHandover ? "Show the pickup QR or code to the rider when handing over the food." : next.description)}</p>
-          {pickupStatuses.has(donation.status) && <RescueClock deadline={donation.safePickupDeadline} status={donation.status} compact />}
+          <RescueStageSummary
+            stale={stale}
+            input={{
+              status: donation.status,
+              selfPickup: claim?.selfPickup,
+              routeStage: claim?.routeStage,
+              publishedAt: donation.publishedAt,
+              reservedAt: claim?.reservedAt,
+              assignedAt: claim?.assignedAt,
+              pickedUpAt: claim?.pickedUpAt,
+              deliveredAt: claim?.deliveredAt,
+            }}
+          />
+          <p className={styles.nextStep}>{tx(nextStepText())}</p>
         </div>
-        <div className={styles.activeActions} data-has-cancel={allowQuickCancel ? "true" : undefined}>
+        <div
+          className={styles.activeActions}
+          data-has-cancel={allowQuickCancel ? "true" : undefined}
+        >
           <Link
             href={ROUTES.donor.donation(donation.id)}
             className={ui.workAction}
@@ -103,6 +146,7 @@ export function ActiveDonationCard({
           <Link
             href={ROUTES.donor.donationTracking(donation.id)}
             className={ui.workAction}
+            data-primary="true"
           >
             {tx(pickupHandover ? "Open pickup handover" : "Track progress")}
             <ArrowRight size={15} aria-hidden="true" />

@@ -83,7 +83,9 @@
   padding: 16px 10px;
   margin-inline: -10px;
   border-radius: var(--radius-control);
-  transition: background 180ms, transform 180ms;
+  transition:
+    background 180ms,
+    transform 180ms;
 }
 .listRow:hover {
   background: var(--role-soft, var(--brand-50));
@@ -218,7 +220,9 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 180ms, border-color 180ms;
+  transition:
+    background 180ms,
+    border-color 180ms;
 }
 .cancelAction:hover {
   background: rgb(255 228 230 / 95%);
@@ -245,7 +249,9 @@
   color: var(--ink-700);
   background: transparent;
   cursor: pointer;
-  transition: background 180ms, color 180ms;
+  transition:
+    background 180ms,
+    color 180ms;
 }
 .activePagerButton:hover {
   background: var(--role-soft, var(--brand-50));
@@ -385,5 +391,200 @@
   .dashboard *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.spotlight {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.featurePanel,
+.impactPanel,
+.listSection {
+  min-width: 0;
+  padding: clamp(12px, 1.3vw, 22px);
+  border: 1px solid #ffffffba;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #ffffffdb, #f4fffbbe);
+  box-shadow: 0 5px 20px #064e3b0b;
+}
+.impactPanel {
+  display: flex;
+  flex-direction: column;
+}
+.impactPanel > [data-testid] {
+  flex: 1;
+}
+.featurePanel .featureCard {
+  padding: 0;
+  display: block;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  backdrop-filter: none;
+}
+.featureCard .activeTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.featureCard .activePhoto {
+  grid-column: 1/-1;
+  width: 100%;
+  height: clamp(148px, 16vw, 260px);
+  border-radius: 15px;
+}
+.featureCard .activeCopy {
+  gap: 0;
+}
+.featureCard .activeCopy h3 {
+  font-weight: 700;
+  font-size: clamp(16px, 1.4vw, 21px);
+}
+.featureCard .activeDeadline {
+  padding: 12px 0;
+  margin: 0;
+  border: 0;
+  gap: 5px;
+}
+.featureCard .activeTop [data-testid="rescue-clock"] {
+  padding: 0;
+  min-width: 0;
+  font-size: 12px;
+}
+.featureCard .activeTop [data-testid="rescue-clock"] p,
+.featureCard .activeTop [data-testid="rescue-clock"] span:not([role]) {
+  display: none;
+}
+.featureCard .activeActions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.featureCard .activeActions .cancelAction {
+  grid-column: 1/-1;
+  padding: 5px;
+  min-height: 36px;
+}
+.repeatLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #00664c;
+  min-height: 44px;
+  gap: 6px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.repeatLink:hover {
+  text-decoration: underline;
+}
+@media (min-width: 640px) {
+  .featureCard .activeActions[data-has-cancel="true"] {
+    grid-template-columns: 1.4fr 1fr auto;
+  }
+  .featureCard .activeActions .cancelAction {
+    grid-column: auto;
+    padding: 8px 12px;
+  }
+  .postsAndImpact .list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  .postsAndImpact .list li {
+    border-radius: 15px;
+    border: 1px solid #dbeee5;
+    background: #ffffffbc;
+    overflow: hidden;
+  }
+  .postsAndImpact .listRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    gap: 8px;
+  }
+  .postsAndImpact .listPhoto {
+    width: 100%;
+    height: clamp(106px, 10vw, 170px);
+    border-radius: 12px;
+  }
+  .postsAndImpact .listCopy {
+    padding: 0 12px;
+  }
+  .postsAndImpact .rowArrow {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .dashboard .postsAndImpact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1280px) {
+  .spotlight {
+    grid-template-columns: minmax(0, 2fr) minmax(275px, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .featureCard .nextStep {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .featureCard .activeActions[data-has-cancel="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .featureCard .activeActions a:not([data-secondary]) {
+    grid-column: 1/-1;
+  }
+  .featureCard .activeActions[data-has-cancel="true"] .cancelAction {
+    grid-column: auto;
+  }
+  .featureCard .activeActions a[data-secondary] {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .spotlight {
+    gap: 12px;
+  }
+}
+
+.featurePanel .featureCard .activeActions a[data-primary] {
+  order: -1;
+  background: linear-gradient(120deg, #006047, #047857);
+  color: #fff;
+  justify-content: center;
+  box-shadow: 0 3px 8px #004d3618;
+}
+.featurePanel .featureCard .activeActions .cancelAction {
+  min-height: 44px;
+}
+@media (min-width: 1280px) {
+  .featureCard .activePhoto {
+    height: clamp(164px, 14vw, 235px);
+  }
+}
+@media (max-width: 639px) {
+  .featureCard .activePhoto {
+    height: clamp(120px, 36vw, 165px);
+  }
+  .featureCard .activeTop {
+    gap: 6px;
+  }
+  .featureCard .activeDeadline {
+    padding: 6px 0;
+  }
+  .featureCard .activeCopy h3 {
+    font-size: 15px;
+  }
+  .featurePanel .activePager {
+    padding: 0;
+  }
+  .featurePanel .activePager .activePagerButton {
+    height: 44px;
+    width: 44px;
   }
 }
