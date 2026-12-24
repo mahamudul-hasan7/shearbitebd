@@ -465,6 +465,8 @@ model Donation {
 }
 
 model Claim {
+  selfPickupById String?
+  dispatchRestartedAt DateTime?
   reservedByUserId String?
   deliveryAddressSnapshot Json?
   id                        String             @id @default(cuid())
@@ -787,6 +789,7 @@ model SupportTicket {
 }
 
 model Notification {
+  outreachKey String? @unique
   id        String           @id @default(cuid())
   userId    String
   type      NotificationType @default(SYSTEM)
