@@ -34,14 +34,13 @@ export function IncidentReportScreen({ claimId, donationId, role = "ngo" }: { cl
   }, [load]);
   const back = role === "donor" ? ROUTES.donor.donation(donationId || details?.donation.id || "")
     : role === "volunteer" ? ROUTES.volunteer.mission(`mission-${claimId || details?.claim.id || ""}`) : ROUTES.ngo.claim(claimId || "");
-  return <PortalShell role={role} activeHref={role === "donor" ? ROUTES.donor.donations : role === "volunteer" ? ROUTES.volunteer.dispatches : ROUTES.ngo.claims} title={tx("Rescue incident report")} description={tx("সমস্যা, evidence এবং review history এখানে সংরক্ষিত থাকবে।")} profileName={session?.displayName} avatarInitials={session?.displayName.slice(0, 2).toUpperCase()} backHref={back} backLabel={tx("Return to rescue")}>
+  return <PortalShell role={role} activeHref={role === "donor" ? ROUTES.donor.donations : role === "volunteer" ? back : ROUTES.ngo.claims} title={tx("Rescue incident report")} description={tx("সমস্যা, evidence এবং review history এখানে সংরক্ষিত থাকবে।")} profileName={session?.displayName} avatarInitials={session?.displayName.slice(0, 2).toUpperCase()} backHref={back} backLabel={tx("Return to rescue")}>
     <div className="mx-auto grid max-w-4xl gap-6">
       {loading && <p>{tx("Loading rescue…")}</p>}
       {error && <div role="alert"><p>{tx(error)}</p><Button onClick={() => void load()}>{tx("Try again")}</Button></div>}
       {details && <>
-        <DeliveryClaimSummary details={details} />
         {details.claim.status === "DISPUTED" && <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 font-semibold">{tx("Incident hold: pickup, delivery ও distribution থামানো আছে। Admin/operator review প্রয়োজন।")}</p>}
-        <IncidentPanel key={details.claim.id} claimId={details.claim.id} showForm canReport={["RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISPUTED", "DISTRIBUTED"].includes(details.claim.status)} onSubmitted={() => void load()} />
+        <IncidentPanel key={details.claim.id} claimId={details.claim.id} showForm summary={<DeliveryClaimSummary layout="compact" details={details}/>} pauseWarning={["RESERVED","ASSIGNED","PICKED_UP","DELIVERED"].includes(details.claim.status)} canReport={["RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISPUTED", "DISTRIBUTED"].includes(details.claim.status)} onSubmitted={() => void load()} />
       </>}
       <div><ButtonLink href={back} variant="outline">{tx("Return to rescue")}</ButtonLink></div>
     </div>

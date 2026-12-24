@@ -21,7 +21,8 @@ export const INCIDENT_LABELS: Record<IncidentType, string> = {
   WRONG_ITEM: "Wrong item", SAFETY_CONCERN: "Food safety concern", OTHER: "Other rescue issue",
 };
 
-export function IncidentPanel({ claimId, showForm = false, canReport = true, onSubmitted }: {
+export function IncidentPanel({ claimId, summary, pauseWarning, showForm = false, canReport = true, onSubmitted }: {
+  summary?: React.ReactNode; pauseWarning?: boolean;
   claimId: string; showForm?: boolean; canReport?: boolean; onSubmitted?: () => void;
 }) {
   const tx = useUiText();
@@ -65,7 +66,7 @@ export function IncidentPanel({ claimId, showForm = false, canReport = true, onS
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{tx(error)}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{tx(message)}</p>}
     {loading && <p>{tx("Loading reports…")}</p>}
-    {!loading && !reports.length && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm">{tx("এই rescue-এ এখন কোনো incident report নেই।")}</p>}
+    {!showForm && !loading && !reports.length && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm">{tx("এই rescue-এ এখন কোনো incident report নেই।")}</p>}
     {reports.map((report) => <Card key={report.id}>
       <CardHeader title={tx(INCIDENT_LABELS[report.type])} description={tx(incidentStatusLabel(report.status))} />
       <CardContent className="grid min-w-0 gap-4">
@@ -81,19 +82,25 @@ export function IncidentPanel({ claimId, showForm = false, canReport = true, onS
         </div>)}
       </CardContent>
     </Card>)}
-    {showForm && (canReport ? <form onSubmit={submit}>
+    {showForm && (canReport ? <form data-testid="incident-layout" className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" onSubmit={submit}>
       <Card><CardHeader title={tx("Report a rescue issue")} description={tx("চলমান rescue report জমা হলে review-এর জন্য থামবে। ইতিমধ্যে বিতরণ করা খাবারের report audit হিসেবে সংরক্ষিত হবে।")} />
         <CardContent className="grid min-w-0 gap-5">
           <fieldset disabled={busy} className="grid min-w-0 gap-5">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <Select label={tx("Issue category")} value={type} onChange={(e) => { setType(e.target.value as IncidentType); changed(); }}>{Object.entries(INCIDENT_LABELS).map(([value, label]) => <option key={value} value={value}>{tx(label)}</option>)}</Select>
             <Select label={tx("Severity")} value={severity} onChange={(e) => { setSeverity(e.target.value as PriorityLevel); changed(); }}>{Object.values(PriorityLevel).map((value) => <option key={value} value={value}>{tx(value)}</option>)}</Select>
+            </div>
             <Textarea label={tx("What happened?")} required minLength={12} maxLength={2000} value={description} onChange={(e) => { setDescription(e.target.value); changed(); }} hint={tx("Observed condition, quantity or delay লিখুন। Beneficiary-র ব্যক্তিগত তথ্য দেবেন না।")} />
             <Select label={tx("Follow-up preference")} value={contact} onChange={(e) => { setContact(e.target.value as IncidentReport["preferredContactMethod"]); changed(); }}><option value="IN_APP">{tx("In-app updates")}</option><option value="PHONE">{tx("Phone preference")}</option><option value="EMAIL">{tx("Email preference")}</option></Select>
             <PhotoUpload key={claimId} label={tx("Evidence photos (optional)")} purpose="INCIDENT" claimId={claimId} urls={evidenceUrls} onChange={(urls) => { setEvidenceUrls(urls); changed(); }} onBusyChange={setUploading} disabled={busy} />
           </fieldset>
-          <Button type="submit" variant="danger" disabled={busy || uploading}>{busy ? tx("Submitting…") : tx("Submit incident")}</Button>
         </CardContent>
       </Card>
+      <aside className="grid min-w-0 gap-4 lg:sticky lg:top-24">
+        {summary}
+        {pauseWarning && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-950">{tx("Submitting pauses this mission for review.")}</p>}
+          <Button fullWidth type="submit" variant="danger" disabled={busy || uploading}>{busy ? tx("Submitting…") : tx("Submit incident")}</Button>
+      </aside>
     </form> : <p className="rounded-xl bg-amber-50 p-4 text-sm">{tx("এই rescue-এ নতুন operational report জমা দেওয়া যাবে না। আগের report ও review history উপরে দেখুন।")}</p>)}
   </section>;
 }

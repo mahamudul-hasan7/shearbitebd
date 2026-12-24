@@ -1,7 +1,7 @@
 import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { pickupDeadline } from "@/lib/pickup-deadline";
-import { coordinates, distanceKm } from "@/lib/locations";
+import { approximateCoordinates, coordinates, distanceKm } from "@/lib/locations";
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -28,6 +28,10 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
   const cutoff = pickupDeadline(safeDeadline, pickupWindowEnd);
   const minutes = Math.max(0, Math.ceil((Date.parse(cutoff) - Date.now()) / 60000));
   return { id: row.id, claimId: row.id, donationId: donation.id, isRealDb: true,
+    // Never send the saved street pins in the public job preview.
+    pickupAreaPin: pickup ? approximateCoordinates(pickup) : undefined,
+    deliveryAreaPin: delivery?.coordinates ? approximateCoordinates(delivery.coordinates) : undefined,
+    sampleImageId: donation.sampleImageId || undefined,
     donorName: donation.donor.organizationName || donation.donor.user.displayName,
     donorArea: assigned ? donation.pickupAddress.addressLine : donation.approximateArea,
     donorPhone: assigned ? donation.contactPhone : "", donorContact: assigned ? donation.contactName : "",

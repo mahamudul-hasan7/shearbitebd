@@ -383,7 +383,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         )}
         {mission && (
           <>
-            <RescueJourneyLayout
+              <RescueJourneyLayout view={active && stageAction ? "trip" : "handover"}
               action={
                 <div ref={task} className={mobile.task} data-testid="rider-current-task">
                   {active && stageAction ? (
@@ -405,9 +405,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         )}
                       </div>
                       <div className={mobile.stopActions}>
-                        <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
-                          {tx(RIDER_STAGE_ACTIONS[stageAction])}
-                        </Button>
                         {(routeHref || handoverPhone) && (
                           <div className={mobile.stopTools}>
                             {handoverPhone && (
@@ -422,7 +419,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             )}
                           </div>
                         )}
+                        <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
+                          {tx(RIDER_STAGE_ACTIONS[stageAction])}
+                        </Button>
                       </div>
+                      <ButtonLink variant="outline" href={ROUTES.volunteer.reportIssue(mission.id)}>{tx("Report an issue")}</ButtonLink>
                       {releaseControl}
                     </section>
                   ) : !codeAction || !active ? (
@@ -493,41 +494,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         </div>}
                       </div>
                       <div className={styles.panelBody}>
-                        <form className={styles.codeForm} onSubmit={verify}>
-                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
-                            <p className="font-semibold">{tx("QR ready to verify")}</p>
-                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
-                          </div> : <Input
-                            id={otpId}
-                            label={tx("Six-digit handover code")}
-                            autoComplete="one-time-code"
-                            inputMode="numeric"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            required
-                            value={pin}
-                            disabled={busy || stale || readingQrImage}
-                            onChange={(event) =>
-                              setPin(event.target.value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6)).replace(/\D/g, ""))
-                            }
-                          />}
-                          <div className="flex flex-wrap gap-2.5">
-                            <Button
-                              fullWidth
-                              id={confirmId}
-                              type="submit"
-                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
-                            >
-                              {tx(
-                                busy
-                                  ? "Verifying…"
-                                  : model.action === "PICKUP_CODE"
-                                    ? "Confirm pickup"
-                                    : "Confirm delivery",
-                              )}
-                            </Button>
-                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
-                          </div>
+                        <form className={styles.codeForm} data-testid="handover-inputs" onSubmit={verify}>
+                          <div className={styles.scanner}>
+                            <QrCode size={62} strokeWidth={1.4} aria-hidden="true"/>
+                            <strong>{tx(delivering ? "Scan delivery QR":"Scan donor QR")}</strong>
                           <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
                             <Button
                               type="button"
@@ -587,11 +557,48 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                           {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
                           {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
                           {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
+                          </div>
+                          <div className={styles.manualCode}>
+                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
+                            <p className="font-semibold">{tx("QR ready to verify")}</p>
+                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
+                          </div> : <Input
+                            id={otpId}
+                            label={tx("Six-digit handover code")}
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            required
+                            value={pin}
+                            disabled={busy || stale || readingQrImage}
+                            onChange={(event) =>
+                              setPin(event.target.value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6)).replace(/\D/g, ""))
+                            }
+                          />}
+                          <div className="flex flex-wrap gap-2.5">
+                            <Button
+                              fullWidth
+                              id={confirmId}
+                              type="submit"
+                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
+                            >
+                              {tx(
+                                busy
+                                  ? "Verifying…"
+                                  : model.action === "PICKUP_CODE"
+                                    ? "Confirm pickup"
+                                    : "Confirm delivery",
+                              )}
+                            </Button>
+                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
+                          </div>
                           <p className={styles.status}>
                             {tx(
                               "A code is single use. For an expired or locked code, ask its owner for a replacement.",
                             )}
                           </p>
+                          </div>
                         </form>
                         {releaseControl}
                       </div>
@@ -639,8 +646,26 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                 </>
               }
               map={
-                <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
-                  <div className="grid gap-3">
+                  <RescueMapDisclosure key={active && stageAction ? "trip":"other"} featured={!!(active && stageAction)} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
+                    <div className="grid gap-3">
+                    <RescueLocationMap focused
+                      pickup={mission.pickupCoordinates}
+                      delivery={mission.dropoffCoordinates}
+                      pickupLabel={pickupLabel}
+                      deliveryLabel={deliveryLabel}
+                      liveRiderCoordinates={mission.riderCoordinates}
+                      riderLocationAt={mission.riderLocationAt}
+                      riderLocationSharing={mission.riderLocationSharing}
+                      riderName={session?.displayName}
+                      routeStage={mission.currentStage}
+                      deadlineIso={
+                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff" || mission.currentStage === "at_dropoff"
+                          ? mission.safeDeadline
+                          : mission.pickupWindowEnd || mission.safeDeadline
+                      }
+                    />
+                    <details className="min-w-0">
+                      <summary className="cursor-pointer py-2 text-sm font-bold text-emerald-800">{tx("Location sharing")}{gpsSharing ? " · "+tx("Live rider GPS active"):""}</summary>
                     {active && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-2.5 text-xs">
                         <div className="flex items-center gap-2 font-semibold text-ink-900">
@@ -688,22 +713,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                         {tx(gpsError)}
                       </p>
                     )}
-                    <RescueLocationMap
-                      pickup={mission.pickupCoordinates}
-                      delivery={mission.dropoffCoordinates}
-                      pickupLabel={pickupLabel}
-                      deliveryLabel={deliveryLabel}
-                      liveRiderCoordinates={mission.riderCoordinates}
-                      riderLocationAt={mission.riderLocationAt}
-                      riderLocationSharing={mission.riderLocationSharing}
-                      riderName={session?.displayName}
-                      routeStage={mission.currentStage}
-                      deadlineIso={
-                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff" || mission.currentStage === "at_dropoff"
-                          ? mission.safeDeadline
-                          : mission.pickupWindowEnd || mission.safeDeadline
-                      }
-                    />
+                    </details>
                   </div>
                 </RescueMapDisclosure>
               }

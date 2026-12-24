@@ -11,6 +11,9 @@ export type MissionStage =
 export type DutyStatus = "online" | "offline";
 
 export interface AvailableDispatch {
+  pickupAreaPin?: Coordinates;
+  deliveryAreaPin?: Coordinates;
+  sampleImageId?: string;
   isDemo?: boolean;
   id: string;
   claimId?: string;
