@@ -4070,3 +4070,13 @@ test("recovery QR authorizes NGO pickup once and expired reservations stay close
   await jsonResult("/api/claims",{cookie:ngo,method:"PATCH",body:{id:stale.id,status:"CANCELLED"}});
   assert.equal((await prisma.donation.findUniqueOrThrow({where:{id:stale.donationId}})).status,"EXPIRED");
 });
+
+test("browser page layouts cover sixteen role screens on desktop and mobile", {
+  skip: process.env.RUN_PAGE_LAYOUTS_BROWSER !== "1", timeout: 420_000,
+}, async () => {
+  const { pageLayoutChecks } = await import("./page-layouts-browser.mjs");
+  await pageLayoutChecks({
+    base, prisma, request, login, jsonResult, seedUser, fixturePassword,
+    newDonation, assignedRescue, deliveredRescue, saveReceipt,
+  });
+});

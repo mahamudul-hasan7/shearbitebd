@@ -80,8 +80,8 @@ export async function receiptRecoveryChecks({ base, prisma, deliveredRescue }) {
       await mismatch.check();
       if (damaged) {
         await page
-          .getByRole("combobox", { name: new RegExp(t("Food condition")) })
-          .selectOption("DAMAGED_POOR");
+          .getByRole("group", { name: t("Food condition") })
+          .locator('input[value="DAMAGED_POOR"]').check();
         await save.click();
         assert.equal(
           await page.locator('[name="notes"]').getAttribute("aria-invalid"),

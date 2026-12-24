@@ -117,6 +117,12 @@ export async function runCoordinationBrowserChecks({
       await notice.getByRole("button", { name: "Close notification" }).click();
       await notice.waitFor({ state: "hidden" });
       if (role === "donor") assert.equal(await page.getByTestId("rescue-next-action").count(), 0);
+      const map = page.getByTestId("rescue-journey-map");
+      if (role !== "ngo") {
+        await map.locator("details[open]").first().waitFor();
+        await map.locator("summary").first().click();
+        await page.getByTestId("location-map").waitFor({state:"detached"});
+      }
       assert.equal(await page.getByTestId("location-map").count(), 0, "Closed rescue maps must not mount or request tiles");
       if (process.env.RUN_LAN_BROWSER === "1") {
         await page.route("https://tile.openstreetmap.org/**", route => route.abort());
@@ -133,6 +139,7 @@ export async function runCoordinationBrowserChecks({
       await rider.context().setGeolocation({ latitude: 23.78, longitude: 90.42 });
       const mapControl = page => page.getByText("Map & saved handover locations", { exact: true });
       await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
+      await rider.getByText("Location sharing",{exact:true}).click();
       const expectViewerState = async live => {
         for (const page of [donor, ngo]) {
           await page.locator(`[data-testid="live-rider-gps-banner"][data-live="${live}"]`)
@@ -152,6 +159,10 @@ export async function runCoordinationBrowserChecks({
       await donor.getByTestId("live-rider-gps-banner").getByText("1 hour ago").waitFor();
       await rider.getByTestId("toggle-live-gps").click();
       await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
+    }
+    for (const page of [rider,donor]) {
+      await page.getByTestId("rescue-journey-map").locator("summary").first().click();
+      await page.getByTestId("rescue-journey-map").locator("details[open]").first().waitFor();
     }
     assert.equal(
       await rider
@@ -196,10 +207,12 @@ export async function runCoordinationBrowserChecks({
           const mapBox = await journey.getByTestId("rescue-journey-map").boundingBox();
           assert.ok(actionBox && progressBox && mapBox);
           if (width < 1024) {
-            assert.ok(actionBox.y < progressBox.y && progressBox.y < mapBox.y, "The next action precedes progress and the map on mobile");
+            if (role==="ngo") assert.ok(actionBox.y<progressBox.y && progressBox.y<mapBox.y, "Claim action precedes progress and optional map");
+            else assert.ok(mapBox.y<actionBox.y && actionBox.y<progressBox.y, "Tracking and travel show the route above the action and checkpoints");
             assert.equal(await progress.locator("li:visible").count(), 1, "Collapsed progress shows the current checkpoint");
           } else {
-            assert.ok(progressBox.x + progressBox.width <= actionBox.x && mapBox.y >= actionBox.y + actionBox.height, "Progress is next to the action and map");
+            if(role==="ngo") assert.ok(progressBox.x + progressBox.width <= actionBox.x && mapBox.y >= actionBox.y + actionBox.height, "Claim progress is next to the action and map");
+            else assert.ok(mapBox.x+mapBox.width<=actionBox.x && actionBox.y<progressBox.y, "Route sits beside current task and checkpoints");
             assert.equal(await progress.locator("li:visible").count(), 6, "Desktop shows all checkpoints");
           }
           if (width === 390 || width === 1440)
@@ -432,10 +445,8 @@ export async function runCoordinationBrowserChecks({
     console.log("Saved distribution and NGO dashboard agree:", totals._sum.mealsDistributed, "meals,", totals._sum.beneficiariesServed, "recipients.");
     await dashboard.screenshot({ path: `${artifacts}/ngo-confirmed-impact.png`, animations: "disabled" });
     await dashboard.close();
-    // Maps remain an optional disclosure; navigation is derived from saved pins.
-    await donor
-      .getByText("Map & saved handover locations", { exact: true })
-      .click();
+    const mapDisclosure=donor.getByTestId("rescue-journey-map").locator("details").first();
+    if (!await mapDisclosure.evaluate(el=>el.open)) await mapDisclosure.locator("summary").first().click();
     await donor
       .getByRole("region", {
         name: uiName("Pickup and delivery map"),
