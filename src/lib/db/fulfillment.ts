@@ -31,7 +31,7 @@ export async function saveReceipt(id: string, input: Record<string, unknown>, us
     if (claim.ngoProfileId !== user.ngoProfileId) throw new ApiError(404, "Claim not found for your NGO.");
     if (claim.status !== "DELIVERED" || claim.donation.status !== "DELIVERED") throw new ApiError(409, "The assigned volunteer must verify delivery before the NGO records its receipt.");
     if (claim.deliveryReceipt) throw new ApiError(409, "A receipt already exists for this delivery.");
-    const proof = await tx.handoverChallenge.findUnique({ where: { claimId_kind: { claimId: id, kind: "DELIVERY" } } });
+    const proof = await tx.handoverChallenge.findUnique({ where: { claimId_kind: { claimId: id, kind: claim.selfPickupById ? "PICKUP" : "DELIVERY" } } });
     if (!proof?.consumedAt) throw new ApiError(409, "A verified delivery handover is required.");
     const mismatch = actualQuantity !== claim.donation.quantityValue;
     if (mismatch && input.quantityMismatchConfirmed !== true) throw new ApiError(422, "Confirm the received quantity mismatch.", { quantityMismatchConfirmed: "Acknowledge the difference from the expected quantity." });

@@ -46,9 +46,13 @@ function handoverWindow(claim: WorkflowClaim, kind: VerificationKind, now = Date
   return { expired: now >= closes, opensAt: kind === "PICKUP" && now < opens ? new Date(opens) : null };
 }
 
+function hasCollector(claim: WorkflowClaim, kind: VerificationKind) {
+  return Boolean(claim.volunteerProfileId || (kind === "PICKUP" && claim.selfPickupById === claim.ngo.userId));
+}
+
 function assertHandoverStage(claim: WorkflowClaim, kind: VerificationKind) {
   const expected = kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP";
-  if (claim.status !== expected || claim.donation.status !== expected || !claim.volunteerProfileId) throw new ApiError(409, `This claim is not ready for ${kind.toLowerCase()} verification.`);
+  if (claim.status !== expected || claim.donation.status !== expected || !hasCollector(claim, kind)) throw new ApiError(409, `This claim is not ready for ${kind.toLowerCase()} verification.`);
   const window = handoverWindow(claim, kind);
   if (window.expired) throw new ApiError(409, "The donor-declared safe handover window has expired.");
   if (window.opensAt) throw new ApiError(409, "The pickup window has not opened yet.");
@@ -64,7 +68,7 @@ export async function handoverState(id: string, user: AuthAccount) {
   return { claimId: id, status: claim.status, challenges: Object.values(VerificationKind).map((kind) => {
     const challenge = challenges.find((c) => c.kind === kind);
     const window = handoverWindow(claim, kind);
-    const ready = claim.status === (kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP") && claim.donation.status === claim.status && Boolean(claim.volunteerProfileId) && !window.expired;
+    const ready = claim.status === (kind === "PICKUP" ? "ASSIGNED" : "PICKED_UP") && claim.donation.status === claim.status && hasCollector(claim, kind) && !window.expired;
     return { kind, canIssue: canIssue(claim, kind, user) && ready && !window.opensAt,
       opensAt: ready ? window.opensAt : null,
       issuedAt: challenge?.issuedAt, expiresAt: challenge?.expiresAt, consumedAt: challenge?.consumedAt, verifiedVia: challenge?.verifiedVia ?? null,
@@ -106,7 +110,10 @@ export async function verifyHandoverQr(id: string, kind: VerificationKind, paylo
 
 async function verifyProof(id: string, kind: VerificationKind, credential: string, method: "OTP" | "QR", user: AuthAccount) {
   const outcome = await withClaimLock(id, user, async (tx, claim) => {
-    if (user.role !== "VOLUNTEER" || !user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") throw new ApiError(403, "Only the assigned, verified volunteer can verify this handover.");
+    const collector = kind === "PICKUP" && user.role === "NGO" && claim.selfPickupById === user.id &&
+      claim.ngo.userId === user.id && claim.ngo.verificationStatus === "VERIFIED";
+    const rider = user.role === "VOLUNTEER" && user.volunteerProfileId && claim.volunteerProfileId === user.volunteerProfileId && claim.volunteer?.verificationStatus === "VERIFIED";
+    if (!collector && !rider) throw new ApiError(403, "Only the assigned, verified collector can verify this handover.");
     assertHandoverStage(claim, kind);
     const challenge = await tx.handoverChallenge.findUnique({ where: { claimId_kind: { claimId: id, kind } } });
     if (!challenge) throw new ApiError(409, "Ask the handover owner to generate a code first.");
@@ -129,8 +136,8 @@ async function verifyProof(id: string, kind: VerificationKind, credential: strin
     await tx.handoverChallenge.update({ where: { id: challenge.id }, data: { consumedAt: now, verifiedVia: method } });
     await tx.claim.update({ where: { id }, data: { status, routeStage, ...(kind === "PICKUP" ? { pickedUpAt: now } : { deliveredAt: now }) } });
     await tx.donation.update({ where: { id: claim.donationId }, data: { status } });
-    if (kind === "DELIVERY") await tx.volunteerProfile.update({ where: { id: claim.volunteerProfileId }, data: { completedRescues: { increment: 1 } } });
-    await tx.notification.createMany({ data: [claim.donation.donor.userId, claim.ngo.userId, user.id].map((userId) => ({ userId,
+    if (kind === "DELIVERY" && claim.volunteerProfileId) await tx.volunteerProfile.update({ where: { id: claim.volunteerProfileId }, data: { completedRescues: { increment: 1 } } });
+    await tx.notification.createMany({ data: [claim.donation.donor.userId, claim.ngo.userId, ...(rider ? [user.id] : [])].map((userId) => ({ userId,
       type: kind, title: kind === "PICKUP" ? "Pickup verified" : "Delivery verified", message: claim.donation.title,
       href: userId === claim.donation.donor.userId ? `/donor/donations/${claim.donationId}` : userId === claim.ngo.userId ? `/ngo/claims/${id}` : "/volunteer/history" })) });
     return {

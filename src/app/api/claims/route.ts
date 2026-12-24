@@ -1,3 +1,5 @@
+import { selfPickup } from "@/lib/db/self-pickup";
+import { notifyRescue } from "@/lib/db/rescue-outreach";
 import { teamActor } from "@/lib/db/team";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +49,7 @@ export async function POST(request: Request) {
     const actor = await teamActor(user, body.teamId, "COORDINATOR");
     const id = await reserveDonation(textField(body.donationId, "donationId", 160), actor, textField(body.foodRequestId, "foodRequestId", 160, true) || undefined, body.allergenReviewAcknowledged === true);
     const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: { include: { donor: true } } } });
+    await notifyRescue(row.donationId);
     emitRescueEvent("claim.created", `${row.ngo.organizationName} claimed a food batch`);
     fireAndForgetPush([row.donation.donor.userId], {
       title: "খাবার ক্লেইম করা হয়েছে!",
@@ -62,6 +65,12 @@ export async function PATCH(request: Request) {
   try {
     const { user } = await requireAuth(UserRole.NGO);
     const body = object(await request.json());
+    if (body.action === "selfPickup" || body.action === "confirmArrival") {
+      const claimId = textField(body.id, "id", 160);
+      const result = await selfPickup(claimId, user, body.action === "confirmArrival");
+      emitRescueEvent("claim.created", "NGO collection updated", { claimId });
+      return NextResponse.json(result);
+    }
     if (body.status !== "CANCELLED") throw new ApiError(422, "Pickup and delivery require their dedicated verification workflow.");
     const id = textField(body.id, "id", 160);
     const existing = await prisma.claim.findFirst({ where: { id, ngoProfileId: user.ngoProfileId } });
@@ -72,7 +81,7 @@ export async function PATCH(request: Request) {
         where: { id },
         include: { donation: { include: { donor: true } }, ngo: true, volunteer: true },
       });
-      if (!["RESERVED", "ASSIGNED"].includes(claim.status)) throw new ApiError(409, "This claim can no longer be released.");
+      if (!["RESERVED", "ASSIGNED"].includes(claim.status) || claim.donation.status !== claim.status) throw new ApiError(409, "This claim can no longer be released.");
       const now = new Date();
       await tx.claim.update({ where: { id }, data: { status: "CANCELLED" } });
       await tx.handoverChallenge.updateMany({ where: { claimId: id, consumedAt: null }, data: { expiresAt: now } });
@@ -91,6 +100,7 @@ export async function PATCH(request: Request) {
       if (claim.foodRequestId) await refreshRequestProgress(tx, claim.foodRequestId);
     });
     const row = await prisma.claim.findUniqueOrThrow({ where: { id }, include: { ngo: { include: { user: true } }, volunteer: { include: { user: true } }, donation: { include: { donor: true } } } });
+    await notifyRescue(row.donationId);
     emitRescueEvent("claim.cancelled", `${row.ngo.organizationName} released ${row.donation.title}`);
     fireAndForgetPush(
       [row.donation.donor.userId, ...(row.volunteer ? [row.volunteer.userId] : [])],
