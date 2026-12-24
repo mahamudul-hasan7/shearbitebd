@@ -1,4 +1,8 @@
 "use client";
+import { useState } from "react";
+import { useDesktop } from "@/lib/hooks/use-desktop";
+import { RealInteractiveMap } from "./real-interactive-map";
+
 import {
   Clock3,
   HeartHandshake,
@@ -51,6 +55,15 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
       icon: Clock3,
     },
   ];
+  const desktop=useDesktop();
+  const [highlight,setHighlight]=useState<string>();
+  const selected=filteredItems.find(x=>x.donation.id===highlight)??filteredItems[0];
+  function focusFood(id:string){
+    setHighlight(id);
+    const el=document.getElementById("food-result-"+id);
+    el?.scrollIntoView({block:"nearest"});
+    el?.querySelector<HTMLAnchorElement>("h3 a")?.focus({preventScroll:true});
+  }
   return (
     <PortalShell
       role="ngo"
@@ -78,22 +91,6 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
       compactHeader
     >
       <div className={styles.workspace}>
-        {state.data && (
-          <section
-            className={styles.metrics}
-            aria-label={tx("Matching food overview")}
-          >
-            {metrics.map(({ text, value, icon: Icon }) => (
-              <div className={styles.metric} key={text}>
-                <div>
-                  <span>{tx(text)}</span>
-                  <Icon size={20} />
-                </div>
-                <strong>{number(value)}</strong>
-              </div>
-            ))}
-          </section>
-        )}
         <DiscoveryControls
           mode={mode}
           {...discovery}
@@ -143,15 +140,15 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
           </div>
         )}
         {state.data && (
-          <div className={styles.layout}>
+          <div className={styles.layout} data-mode={mode}>
             <aside
               className={styles.sidebar}
               aria-label={tx("Desktop food filters")}
             >
-              <div className={styles.sidebarHeader}>
-                <h2>{tx("Refine your search")}</h2>
-              </div>
-              <DiscoveryFilterFields {...discovery} />
+              <details open={activeFilterCount>0}>
+                <summary className={styles.filterSummary}>{tx("Refine your search")}</summary>
+                <DiscoveryFilterFields {...discovery}/>
+              </details>
             </aside>
             <section
               className={styles.results}
@@ -177,14 +174,15 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
                 />
               ) : mode === "list" ? (
                 filteredItems.map((item) => (
+                  <div key={item.donation.id} id={"food-result-"+item.donation.id} className={styles.resultRow} data-active={item===selected} onFocus={()=>setHighlight(item.donation.id)} onPointerEnter={event=>{ if(event.pointerType==="mouse")setHighlight(item.donation.id) }}>
                   <DonationDiscoveryCard
-                    key={item.donation.id}
                     item={item}
                     now={now}
                     saved={savedIds.includes(item.donation.id)}
                     onToggleSaved={() => toggleSaved(item.donation.id)}
                     queryString={discovery.queryString}
                   />
+                  </div>
                 ))
               ) : (
                 <RescueMap
@@ -194,7 +192,28 @@ export function DiscoveryWorkspace({ mode }: { mode: DiscoveryMode }) {
                 />
               )}
             </section>
+            {desktop && mode==="list" && filteredItems.length>0 && <section className={styles.foodMap} aria-label={tx("Food locations")}>
+              <h2>{tx("Approximate pickup locations")}</h2>
+              <RealInteractiveMap items={filteredItems} selectedId={selected?.donation.id} onSelect={focusFood}/>
+              <p>{tx("Donor locations are approximate. Exact pins and navigation unlock only after a successful claim.")}</p>
+            </section>}
           </div>
+        )}
+        {state.data && (
+          <section
+            className={styles.metrics}
+            aria-label={tx("Matching food overview")}
+          >
+            {metrics.map(({ text, value, icon: Icon }) => (
+              <div className={styles.metric} key={text}>
+                <div>
+                  <span>{tx(text)}</span>
+                  <Icon size={20} />
+                </div>
+                <strong>{number(value)}</strong>
+              </div>
+            ))}
+          </section>
         )}
       </div>
     </PortalShell>

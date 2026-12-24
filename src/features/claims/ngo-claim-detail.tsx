@@ -1,4 +1,6 @@
 "use client";
+import { pickupDeadline } from "@/lib/pickup-deadline";
+import { getUiLocale } from "@/lib/i18n/locale";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -102,12 +104,12 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
         )}
         {details && claim && (
           <>
-            <div className={styles.rescueIdentity}>
+            <div data-testid="claim-summary" className={styles.rescueIdentity}>
               <div className={styles.summaryPhoto}>
                 <DonationPhoto
                   donation={details.donation}
                   fill
-                  sizes="52px"
+                  sizes="(max-width: 639px) 64px, 144px" thumbnail
                   className="object-cover"
                 />
               </div>
@@ -116,7 +118,8 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                   {tx("Claim reference")} · {claim.id}
                 </span>
                 <h2>{details.donation.title}<DemoBadge show={details.donation.isDemo} /></h2>
-                <p>{details.donorOrganization}</p>
+                <p>{details.donorOrganization} · {tx("{0} meals",details.donation.quantity.estimatedMeals)} · {details.donation.pickup.approximateArea}</p>
+                {!expired && ["RESERVED","ASSIGNED"].includes(claim.status) && <p className="font-bold text-amber-800">{tx("Pickup by {0}",new Date(pickupDeadline(details.donation.safePickupDeadline, details.donation.pickup.windowEnd)).toLocaleTimeString(getUiLocale(), {hour:"numeric",minute:"2-digit"}))}</p>}
               </div>
               {session && (
                 <MissionChat

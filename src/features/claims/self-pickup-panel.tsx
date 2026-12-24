@@ -56,16 +56,17 @@ export function SelfPickupPanel({
     }
   }
   return (
-    <section className="grid gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+    <section data-testid="pickup-options" className="grid gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-br from-white to-emerald-50 p-5 text-sm text-emerald-950">
       <h3 className="font-bold">
         {bn ? "নিজস্ব ব্যবস্থায় সংগ্রহ" : "NGO self-pickup"}
       </h3>
       {start ? (
         <details>
-          <summary className="cursor-pointer py-2 font-semibold">
+
+          <summary className="cursor-pointer rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white">
             {bn ? "রাইডার পাচ্ছেন না?" : "No rider available?"}
           </summary>
-          <p className="mb-3">
+          <p className="my-3 leading-relaxed">
             {bn
               ? "নিজে সংগ্রহের দায়িত্ব নিলে রাইডার খোঁজা বন্ধ হবে। ডোনারের কাছ থেকে কোড বা QR নিয়ে খাবার যাচাই করুন।"
               : "This stops the rider search. Collect the food yourself and verify the donor’s code or QR at pickup."}

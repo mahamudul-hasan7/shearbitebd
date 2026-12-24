@@ -25,6 +25,7 @@ export function RealInteractiveMap({
               label: donation.title,
               description: `${donorOrganization} · ${donation.pickup.approximateArea} · ${tx("{0} meals", donation.quantity.estimatedMeals)}`,
               approximate: true,
+              pinLabel: tx("{0} meals",donation.quantity.estimatedMeals),
             },
           ]
         : [];
@@ -35,7 +36,7 @@ export function RealInteractiveMap({
       points={points}
       selectedId={selectedId}
       onSelect={onSelect}
-      className="h-[30rem]"
+      className="h-[clamp(185px,35svh,330px)] lg:h-[clamp(360px,52svh,600px)]"
       label={tx("Available donations map")}
     />
   );

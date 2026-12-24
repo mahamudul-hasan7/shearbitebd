@@ -190,9 +190,10 @@ export function DonationDiscoveryCard({
       </div>
       <details className={styles.matchDetails}>
         <summary>
-          {tx("Why this food fits")} · {number(matchScore)}% ({tx("Category")} +{categoryPts}, {tx("Distance")} +{distancePts}, {tx("Window")} +{windowPts})
+            {tx("Why this food fits")}
           <ChevronDown size={15} />
         </summary>
+          <p className="px-2 pt-2 text-xs text-slate-600">{number(matchScore)}% ({tx("Category")} +{categoryPts}, {tx("Distance")} +{distancePts}, {tx("Window")} +{windowPts})</p>
         <ul>
           {item.eligibility.checks.map((check) => (
             <li key={check.label}>

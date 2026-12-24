@@ -998,3 +998,154 @@
     display: none;
   }
 }
+
+.workspace .layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.workspace .sidebar {
+  grid-column: 1/-1;
+  position: static;
+  max-height: none;
+  border-radius: 16px;
+}
+.filterSummary {
+  padding: 12px 18px;
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+}
+.resultRow {
+  min-width: 0;
+  scroll-margin: 110px 0;
+}
+@media (min-width: 1024px) {
+  .workspace .layout[data-mode="list"]:has(.foodMap) {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+  .sidebar .filterFields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+  .foodMap {
+    min-width: 0;
+    position: sticky;
+    top: 88px;
+    border-radius: 22px;
+    background: var(--glass-surface);
+    border: 1px solid white;
+    padding: 14px;
+  }
+  .foodMap h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .foodMap p {
+    font-size: 12px;
+    margin: 10px 0 0;
+    color: var(--muted-600);
+  }
+  .resultRow[data-active="true"] .card {
+    border-color: var(--brand-700);
+    background: #f5fffa;
+  }
+  .resultRow .cardGrid {
+    grid-template-columns: clamp(90px, 8vw, 144px) minmax(0, 1fr);
+    padding: 12px 12px 0;
+    gap: 12px;
+  }
+  .resultRow .photo {
+    min-height: 124px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .resultRow .cardContent {
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .resultRow .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 0;
+  }
+  .resultRow .fact {
+    padding: 0;
+    background: none;
+  }
+  .resultRow .cardFooter {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+  }
+  .resultRow .card h3 {
+    font-size: 17px;
+  }
+  .resultRow .card {
+    border-radius: 18px;
+  }
+}
+@media (max-width: 767px) {
+  .workspace .mapLayout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mapLayout .mapResults {
+    order: 3;
+  }
+  .mapLayout .mapSelection {
+    order: 2;
+    position: relative;
+    z-index: 1;
+    margin-top: -8px;
+  }
+  .mapSelection .cardGrid,
+  .resultRow .cardGrid {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .workspace .cardContent {
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .workspace .photo {
+    min-height: 94px;
+    max-height: 140px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .workspace .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .workspace .fact {
+    padding: 0;
+    background: none;
+  }
+}
+
+.workspace
+  :is(
+    .iconButton,
+    .viewToggle a,
+    .filterButton,
+    .pageSelect,
+    .chip,
+    .matchDetails summary
+  ) {
+  min-height: 44px;
+}
+.workspace .photo > span {
+  max-width: 100%;
+  bottom: 0;
+  left: 0;
+  padding: 4px;
+  font-size: 10px;
+  text-align: center;
+  width: 100%;
+  border-radius: 0;
+}

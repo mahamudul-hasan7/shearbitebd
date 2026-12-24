@@ -24,9 +24,7 @@ import {
 } from "@/services";
 import type { DeliveryFoodCondition, DeliveryReceipt } from "@/types/domain";
 
-type ReceiptErrors = Partial<
-  Record<"actualQuantity" | "quantityMismatchConfirmed" | "notes", string>
->;
+type ReceiptErrors = Partial<Record<"actualQuantity" | "quantityMismatchConfirmed" | "notes", string>>;
 const conditionLabels: Record<DeliveryFoodCondition, string> = {
   GOOD: "Good",
   ACCEPTABLE: "Acceptable",
@@ -65,9 +63,7 @@ function ReceiptForm({ claimId }: { claimId: string }) {
         if (!cancelled) {
           setDetails(data);
           setReceipt(saved);
-          setQuantity(
-            String(saved?.actualQuantity ?? data.donation.quantity.value),
-          );
+          setQuantity(String(saved?.actualQuantity ?? data.donation.quantity.value));
           setError("");
         }
       })
@@ -90,27 +86,22 @@ function ReceiptForm({ claimId }: { claimId: string }) {
     setErrors(fields);
     requestAnimationFrame(() => {
       const target =
-        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ||
-        errorRef.current;
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') || errorRef.current;
       target?.scrollIntoView({ block: "center", behavior: "smooth" });
       target?.focus({ preventScroll: true });
     });
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current || uploading || loading || !details || receipt)
-      return;
+    if (submitting.current || uploading || loading || !details || receipt) return;
     const next: ReceiptErrors = {},
       actual = Number(quantity);
     if (!Number.isFinite(actual) || actual <= 0 || actual > 1_000_000)
-      next.actualQuantity =
-        "Enter a received quantity greater than zero and no more than 1,000,000.";
+      next.actualQuantity = "Enter a received quantity greater than zero and no more than 1,000,000.";
     else if (actual !== details.donation.quantity.value && !mismatch)
-      next.quantityMismatchConfirmed =
-        "Confirm the difference from the expected quantity.";
+      next.quantityMismatchConfirmed = "Confirm the difference from the expected quantity.";
     if (condition === "DAMAGED_POOR" && notes.trim().length < 12)
-      next.notes =
-        "Describe the damaged food condition in at least 12 characters.";
+      next.notes = "Describe the damaged food condition in at least 12 characters.";
     if (Object.keys(next).length) {
       reveal("Check the highlighted fields before saving the receipt.", next);
       return;
@@ -156,14 +147,27 @@ function ReceiptForm({ claimId }: { claimId: string }) {
       setBusy(false);
     }
   }
+  function updateQuantity(value: string) {
+    setQuantity(value);
+    setMismatch(false);
+    setErrors((current) => ({
+      ...current,
+      actualQuantity: undefined,
+      quantityMismatchConfirmed: undefined,
+    }));
+  }
+
+  function adjustQuantity(delta: number) {
+    const amount = Math.min(1000000, Math.max(0, (Number(quantity) || 0) + delta));
+    updateQuantity(String(Number(amount.toFixed(6))));
+  }
+
   return (
     <PortalShell
       role="ngo"
       activeHref={ROUTES.ngo.claims}
       title={tx("Delivery receipt")}
-      description={tx(
-        "Verified handover-এর পর প্রাপ্ত খাবারের পরিমাণ ও অবস্থা সংরক্ষণ করুন।",
-      )}
+      description={tx("Verified handover-এর পর প্রাপ্ত খাবারের পরিমাণ ও অবস্থা সংরক্ষণ করুন।")}
       profileName="NGO"
       profileDescription={tx("Receiving organization")}
       avatarInitials="NG"
@@ -176,18 +180,11 @@ function ReceiptForm({ claimId }: { claimId: string }) {
           <div ref={errorRef} tabIndex={-1}>
             <Alert
               tone="danger"
-              title={tx(
-                details
-                  ? "Receipt could not be saved"
-                  : "Receipt details could not load",
-              )}
+              title={tx(details ? "Receipt could not be saved" : "Receipt details could not load")}
               description={tx(error)}
               action={
                 !details ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => setRevision((value) => value + 1)}
-                  >
+                  <Button variant="outline" onClick={() => setRevision((value) => value + 1)}>
                     {tx("Try again")}
                   </Button>
                 ) : undefined
@@ -196,33 +193,27 @@ function ReceiptForm({ claimId }: { claimId: string }) {
           </div>
         )}
         {!loading && details && (
-          <>
-            <DeliveryClaimSummary details={details} />
+          <div
+            data-testid="receipt-layout"
+            className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
+          >
+            <DeliveryClaimSummary details={details} layout="receipt" />
             {receipt ? (
               <Card>
-                <CardHeader
-                  title={tx("Receipt saved")}
-                  description={receipt.id}
-                />
+                <CardHeader title={tx("Receipt saved")} description={receipt.id} />
                 <CardContent className="grid gap-4">
                   <p>
-                    {tx("Received:")} {receipt.actualQuantity}{" "}
-                    {tx(UNIT_LABELS_BN[receipt.quantityUnit])} ·{" "}
-                    {tx(conditionLabels[receipt.foodCondition])}
+                    {tx("Received:")} {receipt.actualQuantity} {tx(UNIT_LABELS_BN[receipt.quantityUnit])}{" "}
+                    · {tx(conditionLabels[receipt.foodCondition])}
                   </p>
                   <p>{tx("Handover verified by OTP.")}</p>
-                  <PhotoGallery
-                    urls={receipt.photoUrls}
-                    label={tx("Receipt photos")}
-                  />
+                  <PhotoGallery urls={receipt.photoUrls} label={tx("Receipt photos")} />
                   {receipt.distributionBlocked ? (
                     <Alert
                       tone="danger"
                       className="flex-wrap"
                       title={tx("Do not distribute this food")}
-                      description={tx(
-                        "The recorded food condition blocks distribution.",
-                      )}
+                      description={tx("The recorded food condition blocks distribution.")}
                       action={
                         <ButtonLink
                           variant="outline"
@@ -238,10 +229,7 @@ function ReceiptForm({ claimId }: { claimId: string }) {
                       {tx("Record distribution")}
                     </ButtonLink>
                   )}
-                  <ButtonLink
-                    variant="outline"
-                    href={ROUTES.ngo.claim(claimId)}
-                  >
+                  <ButtonLink variant="outline" href={ROUTES.ngo.claim(claimId)}>
                     {tx("Return to claim")}
                   </ButtonLink>
                 </CardContent>
@@ -253,20 +241,14 @@ function ReceiptForm({ claimId }: { claimId: string }) {
                 description={tx(
                   "NGO claim page থেকে delivery code তৈরি করুন। Assigned volunteer code দিয়ে delivery নিশ্চিত করলে receipt জমা দেওয়া যাবে।",
                 )}
-                action={
-                  <ButtonLink href={ROUTES.ngo.claim(claimId)}>
-                    {tx("Go to claim")}
-                  </ButtonLink>
-                }
+                action={<ButtonLink href={ROUTES.ngo.claim(claimId)}>{tx("Go to claim")}</ButtonLink>}
               />
             ) : (
               <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy}>
                 <Card>
                   <CardHeader
                     title={tx("Received food")}
-                    description={tx(
-                      "Compare the food with the donor's declared quantity.",
-                    )}
+                    description={tx("Compare the food with the donor's declared quantity.")}
                   />
                   <CardContent className="grid gap-5">
                     {now !== null && Date.parse(details.donation.safePickupDeadline) <= now && (
@@ -277,59 +259,77 @@ function ReceiptForm({ claimId }: { claimId: string }) {
                           "The donor's safe food deadline has already passed. Record damaged/poor condition if spoiled, or submit an issue report before distributing.",
                         )}
                         action={
-                          <ButtonLink
-                            variant="outline"
-                            href={ROUTES.ngo.reportIssue(claimId)}
-                          >
+                          <ButtonLink variant="outline" href={ROUTES.ngo.reportIssue(claimId)}>
                             {tx("Report an issue / history")}
                           </ButtonLink>
                         }
                       />
                     )}
-                    <Input
-                      name="actualQuantity"
-                      label={tx(
-                        "Received quantity ({0})",
-                        tx(UNIT_LABELS_BN[details.donation.quantity.unit]),
-                      )}
-                      type="number"
-                      min="0"
-                      max="1000000"
-                      step="any"
-                      required
-                      value={quantity}
-                      disabled={busy}
-                      error={tx(errors.actualQuantity)}
-                      onChange={(e) => {
-                        setQuantity(e.target.value);
-                        setMismatch(false);
-                        clear("actualQuantity");
-                        setErrors((current) => ({
-                          ...current,
-                          quantityMismatchConfirmed: undefined,
-                        }));
-                      }}
-                    />
-                    <label className="grid gap-2 text-sm font-semibold">
-                      {tx("Food condition")}
-                      <select
-                        className="rounded-xl border border-slate-300 p-3"
-                        value={condition}
-                        disabled={busy}
-                        onChange={(e) => {
-                          setCondition(e.target.value as DeliveryFoodCondition);
-                          clear("notes");
-                        }}
+                    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
+                      <label
+                        htmlFor="actualQuantity"
+                        className="col-span-full text-sm font-bold text-ink-700"
                       >
-                        {Object.entries(conditionLabels).map(
-                          ([value, label]) => (
-                            <option key={value} value={value}>
-                              {tx(label)}
-                            </option>
-                          ),
+                        {tx(
+                          "Received quantity ({0})",
+                          tx(UNIT_LABELS_BN[details.donation.quantity.unit]),
                         )}
-                      </select>
-                    </label>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={tx("Decrease quantity")}
+                        disabled={busy || !(Number(quantity) > 0)}
+                        onClick={() => adjustQuantity(-1)}
+                      >
+                        −
+                      </Button>
+                      <Input
+                        name="actualQuantity"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="any"
+                        required
+                        value={quantity}
+                        disabled={busy}
+                        error={tx(errors.actualQuantity)}
+                        onChange={(e) => {
+                          updateQuantity(e.target.value);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={tx("Increase quantity")}
+                        disabled={busy || Number(quantity) >= 1000000}
+                        onClick={() => adjustQuantity(1)}
+                      >
+                        +
+                      </Button>
+                    </div>
+                    <fieldset className="grid min-w-0 gap-2 sm:grid-cols-3" disabled={busy}>
+                      <legend className="mb-2 text-sm font-semibold">{tx("Food condition")}</legend>
+                      {Object.entries(conditionLabels).map(([value, label]) => (
+                        <label
+                          key={value}
+                          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white/80 px-3 py-2 text-sm has-checked:border-emerald-700 has-checked:bg-emerald-50 has-checked:font-bold"
+                        >
+                          <input
+                            className="size-4 shrink-0 accent-emerald-700"
+                            type="radio"
+                            name="foodCondition"
+                            value={value}
+                            checked={condition === value}
+                            onChange={() => {
+                              setCondition(value as DeliveryFoodCondition);
+                              clear("notes");
+                            }}
+                          />
+                          {tx(label)}
+                        </label>
+                      ))}
+                    </fieldset>
                     {Number(quantity) !== details.donation.quantity.value && (
                       <Checkbox
                         name="quantityMismatchConfirmed"
@@ -378,14 +378,14 @@ function ReceiptForm({ claimId }: { claimId: string }) {
                       onBusyChange={setUploading}
                       disabled={busy}
                     />
-                    <Button type="submit" disabled={busy || uploading}>
+                    <Button fullWidth type="submit" disabled={busy || uploading}>
                       {busy ? tx("Saving…") : tx("Save receipt")}
                     </Button>
                   </CardContent>
                 </Card>
               </form>
             )}
-          </>
+          </div>
         )}
       </div>
     </PortalShell>
