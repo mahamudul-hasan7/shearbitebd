@@ -5,6 +5,23 @@ PostgreSQL persistence. See [REAL_IMPLEMENTATION.md](REAL_IMPLEMENTATION.md) for
 verified scope. The Phase 3 conventions below are historical and do not supersede
 the implemented route handlers.
 
+## Rescue recovery
+
+The existing Node scheduler checks open donations once per minute unless disabled by `DISABLE_EXPIRY_SCHEDULER`. A verified administrator can also run one sweep with `POST /api/admin/scheduler`. Publication, reservation and release trigger an immediate check. These alerts do not reserve food or assign a rider.
+
+| Situation | Notification rule |
+| --- | --- |
+| Food is available | Notify active, verified NGOs accepting the category within 3 km, then 5 km after 15 minutes and 10 km after 30 minutes. A preferred eligible NGO is included immediately. |
+| No claim | Alert the donor and administrators after 60 minutes or with 60 minutes remaining. The existing expiry warning covers the donor in the final 30 minutes. |
+| Reserved, no rider | Notify verified on-duty riders with no active mission within 3 km, then 5 km after 5 minutes and 10 km after 10 minutes. Alert the receiving NGO and administrators after 15 minutes or with 10 minutes left. |
+| Short window | Use the earlier of pickup end and the food deadline. Raise priority to at least HIGH at 90 minutes and URGENT at 30 minutes. NGO and rider searches also widen early near the cutoff. |
+
+Distances use saved locations. When coordinates are missing, matching falls back to declared service areas. Each recipient gets one invitation per search. A released mission starts a new rider search. Releasing a reservation before pickup reopens eligible food and excludes the releasing NGO from that invitation round. Expired food stays closed.
+
+The receiving NGO account can send `PATCH /api/claims` with `{ id, action: "selfPickup" }` for a reserved claim. Claim responses expose `selfPickup` as a boolean. The NGO verifies the donor's single-use pickup QR or code through `POST /api/handovers`, then sends `{ id, action: "confirmArrival" }` to the same claims endpoint on arrival. The receipt uses the consumed pickup proof. No delivery code or volunteer credit is created for this path. Normal receipt, incident and distribution checks still apply.
+
+During rider pickup, live location sharing can supply an estimated pickup time. The estimate uses distance and a fixed travel speed. It excludes live traffic and is omitted when sharing stops or the fix reaches 60 seconds old.
+
 ## Volunteer duty
 
 - GET /api/volunteer/duty returns the authenticated rider's saved duty state,

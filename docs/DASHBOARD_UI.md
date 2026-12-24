@@ -1,20 +1,11 @@
 # Portal dashboard UI
 
-Donor and NGO dashboards use `src/components/dashboard/dashboard-ui.tsx` and its CSS module
-for headings, metric cards, active-work surfaces, history disclosures, activity rows
-and retry feedback. Header actions use the same button styles. Colors and borders
-come from the existing global design tokens.
+The four dashboards share the existing navigation and language switcher. Each first screen focuses on the next action.
 
-Donors keep their active rescue first, plus food-post filters and a first-use guide.
-The dashboard shows recorded meal totals and saved food posts. It does not render
-an empty supported-NGO card. After pickup, the active card explains the next stage
-instead of showing a pickup countdown.
-
-NGOs keep nearby-food availability, active claim stages, recommendations, account
-verification and safety guidance. Food category matching, authorization, claim
-creation and receipt/distribution workflows use their existing services. Optional
-activity history starts collapsed in both dashboards and uses the selected
-language and Bangladesh time. User-authored food titles remain unchanged.
+- **Donor** shows the active donation beside the impact ring on wide screens and above it on mobile. The ring tracks donor score and its centre shows recorded meals. Repeat a post from the recent gallery or its details page. A repeated draft has separate session storage and starts without the previous submission key, times, photos or safety confirmations.
+- **NGO** displays the list and approximate map side by side. Mobile starts on the list with a map toggle. Sort by pickup cutoff or approximate distance. Active cards link to the relevant reservation, handover, receipt or distribution task.
+- **Rider** shows the current route, stops, contact actions and a shortcut to the mission page. If a saved pin is missing, the stop names remain available. In landscape the mission shortcut moves beside the deadline to stay clear of the navigation dock.
+- **Admin** shows the priority queue before the trend chart and latest updates. The queue opens existing dialogs for reports, rescues and account decisions. Unclaimed batches expand to show their title and cutoff.
 
 The volunteer offer component resets its offer during a guarded render when duty
 eligibility or identity changes. Its effect synchronizes polling and its current
@@ -29,6 +20,9 @@ node --import tsx --test tests/*.test.ts
 npm run build
 npm run test:auth
 npm run test:portals:browser
+npm run test:role-ui:browser
+npm run test:admin:browser
+npm run test:journey:browser
 ```
 
 On Linux, set `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/chromium` for the portal test when
@@ -40,8 +34,17 @@ verifies initial-error and failed-refresh recovery.
 Existing donor, NGO and rider-offer browser scenarios also cover posting,
 claiming, handovers, duty changes, competing riders and repeated acceptance.
 
-Rider now uses the same dashboard work cards, section headings, metric grid and
-header action styles. Its next mission action and recorded delivery totals replace
-the decorative hero metrics. Operational mission, OTP and safety controls remain
-available. All three roles receive distinct scoped accents and persistent identity
-badges through the [shared portal system](PORTAL_UI_SYSTEM_BN.md).
+Run the dedicated workflow checks separately in PowerShell on Windows after the production build. Each command uses an isolated schema.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "msedge"
+$env:RUN_RECOVERY_BROWSER = "1"
+node --test --test-name-pattern="browser recovery dashboards" tests/auth.integration.test.mjs
+$env:RUN_RIDER_MOBILE_WORKFLOW_BROWSER = "1"
+node --test --test-name-pattern="browser rider mobile workflow" tests/auth.integration.test.mjs
+$env:RUN_NGO_DASHBOARD_BROWSER = "1"
+node --test --test-name-pattern="browser NGO dashboard" tests/auth.integration.test.mjs
+npm run test:donor-mobile:browser
+```
+
+The recovery test checks all four dashboards at 320, 390, 768 and 1440 pixels. Screenshots are written to the ignored `.local-postgres/dashboard-recovery/` directory.

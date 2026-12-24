@@ -83,13 +83,17 @@ The Windows launcher or `npm run db:setup` applies the support migration. It pre
 
 1. **Donor** saves a pickup address pin and publishes an unexpired surplus food listing.
 2. **Verified NGO** discovers the listing (coarse ~1 km preview) and claims the batch atomically (or matches it to a Food Request).
-3. **Verified On-Duty Volunteer** accepts the reserved dispatch from the dispatch board.
-4. **Donor** issues a 6-digit pickup OTP; **Volunteer** enters it at pickup (`ASSIGNED` -> `PICKED_UP`).
-5. **NGO** issues a separate 6-digit delivery OTP upon arrival; **Volunteer** enters it at drop-off (`PICKED_UP` -> `DELIVERED`).
+3. A **verified on-duty volunteer** can accept the dispatch. The receiving NGO can also choose [self-pickup](docs/RESCUE_COORDINATION_BN.md#ngo-self-pickup) while the claim is still unassigned.
+4. The **donor** issues a QR or six-digit code. The assigned collector verifies it during the collection window (`ASSIGNED` → `PICKED_UP`).
+5. For a rider delivery, the **NGO** issues a separate QR or code at drop-off. For self-pickup, the **collecting NGO** confirms arrival after verified pickup (`PICKED_UP` → `DELIVERED`).
 6. **NGO** records the delivery receipt (quantity and condition check) and logs beneficiary distribution within the donor-declared safe deadline (`DELIVERED` -> `DISTRIBUTED`), generating an `ImpactRecord`.
 7. **Any Rescue Participant** can submit an incident report during an active rescue, placing an atomic `DISPUTED` hold until reviewed by an **Admin**.
 
 ---
+
+### Upgrading an existing installation
+
+Apply the additive `202612240001_rescue_recovery` migration with `npm run db:migrate`, then run `npm run db:generate` before building the app. Keep the expiry scheduler enabled on a running Node server for the [timed notifications and dispatch expansion](docs/API_CONTRACTS.md#rescue-recovery). The [dashboard guide](docs/DASHBOARD_UI.md) lists the browser checks.
 
 ## Technology Stack
 
