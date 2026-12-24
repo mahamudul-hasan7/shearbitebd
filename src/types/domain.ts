@@ -201,6 +201,7 @@ export type DonationView = Omit<Donation, "pickup"> & {
 };
 
 export interface Claim {
+  selfPickup?: boolean;
   foodRequestId?: EntityId;
   requestMealsAllocated?: number;
   id: EntityId;

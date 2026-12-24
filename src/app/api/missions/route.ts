@@ -1,3 +1,6 @@
+import { pickupEta } from "@/lib/rescue-recovery";
+import { coordinates } from "@/lib/locations";
+import { notifyRescue } from "@/lib/db/rescue-outreach";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { MissionRouteStage } from "@prisma/client";
@@ -36,6 +39,7 @@ export async function PATCH(request: Request) {
     const id = textField(body.claimId, "claimId", 160);
     if (body.action === "release") {
       let releasedTitle = "";
+      let releasedId = "";
       await withClaimLock(id, user, async (tx, claim) => {
         if (!user.volunteerProfileId || claim.volunteerProfileId !== user.volunteerProfileId || claim.volunteer?.verificationStatus !== "VERIFIED") {
           throw new ApiError(403, "Only the assigned volunteer can release this mission.");
@@ -44,6 +48,7 @@ export async function PATCH(request: Request) {
           throw new ApiError(409, "Only missions before pickup can be released back to dispatch.");
         }
         const now = new Date();
+        releasedId = claim.donationId;
         releasedTitle = claim.donation.title;
         await tx.claim.update({
           where: { id },
@@ -51,6 +56,8 @@ export async function PATCH(request: Request) {
             status: "RESERVED",
             volunteerProfileId: null,
             assignedAt: null,
+            estimatedPickupAt: null,
+            dispatchRestartedAt: now,
             routeStage: "assigned",
             volunteerLatitude: null,
             volunteerLongitude: null,
@@ -67,6 +74,7 @@ export async function PATCH(request: Request) {
           ],
         });
       });
+      await notifyRescue(releasedId);
       emitRescueEvent("mission.released", `${user.displayName} released ${releasedTitle || "rescue mission"}`, { claimId: id });
       return NextResponse.json({ success: true, released: true });
     }
@@ -81,7 +89,7 @@ export async function PATCH(request: Request) {
           // A late stop from an older tab must leave the current session alone.
           if (sessionId !== claim.volunteerGpsSession) return { success: true, stoppedAt: null };
           const stopped = await tx.claim.update({
-            where: { id }, data: { volunteerGpsSession: null }, select: { updatedAt: true },
+            where: { id }, data: { volunteerGpsSession: null, estimatedPickupAt: null }, select: { updatedAt: true },
           });
           return { success: true, stoppedAt: stopped.updatedAt.toISOString() };
         }
@@ -98,6 +106,7 @@ export async function PATCH(request: Request) {
         }
         const liveSession = sessionId || (body.startSharing === true ? randomUUID() : null);
         const now = new Date();
+        const pickup = coordinates(claim.donation.pickupLatitude, claim.donation.pickupLongitude);
         await tx.claim.update({
           where: { id },
           data: {
@@ -105,6 +114,7 @@ export async function PATCH(request: Request) {
             volunteerLongitude: Number(point.longitude.toFixed(6)),
             volunteerLocationAt: now,
             volunteerGpsSession: liveSession,
+            estimatedPickupAt: liveSession && pickup && claim.status === "ASSIGNED" ? pickupEta(point, pickup, now) : null,
           },
         });
         return { success: true, sessionId: liveSession, riderCoordinates: point, riderLocationAt: now.toISOString() };

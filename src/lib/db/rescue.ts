@@ -4,6 +4,7 @@ import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
 import { requestAddress } from "@/lib/db/locations";
+import { isLiveRiderFix } from "@/lib/rider-location";
 import { coordinates } from "@/lib/locations";
 import { Prisma, FoodCategory, DietaryType, QuantityUnit, StorageCondition, FoodCondition, PriorityLevel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -37,9 +38,9 @@ export function claimDto(row: DonationRow["claims"][number]): Claim {
     : undefined;
   return JSON.parse(JSON.stringify({
     id, donationId, ngoProfileId, volunteerProfileId: volunteerProfileId ?? undefined,
-    status, routeStage, foodRequestId: foodRequestId || undefined, requestMealsAllocated,
+    selfPickup: Boolean(row.selfPickupById), status, routeStage, foodRequestId: foodRequestId || undefined, requestMealsAllocated,
     matchScore, reservedAt, assignedAt, pickedUpAt, deliveredAt, distributedAt,
-    estimatedPickupAt, estimatedDeliveryAt,
+    estimatedPickupAt: status === "ASSIGNED" && isLiveRiderFix(Boolean(row.volunteerGpsSession), volunteerLocationAt?.toISOString(), Date.now()) ? estimatedPickupAt : undefined, estimatedDeliveryAt,
     ...(activeGps ? { riderCoordinates: activeGps, riderLocationAt: volunteerLocationAt ?? undefined, riderLocationSharing: Boolean(row.volunteerGpsSession) && status !== "DISPUTED" } : {}),
     updatedAt,
   })) as Claim;
