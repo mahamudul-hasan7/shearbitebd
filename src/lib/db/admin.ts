@@ -125,6 +125,8 @@ const rescueSelect = {
   id: true,
   status: true,
   routeStage: true,
+  selfPickupById: true,
+  dispatchRestartedAt: true,
   createdAt: true,
   updatedAt: true,
   reservedAt: true,
@@ -138,6 +140,8 @@ const rescueSelect = {
       title: true,
       estimatedMeals: true,
       safePickupDeadline: true,
+      windowEnd: true,
+      approximateArea: true,
       publishedAt: true,
       cancellationReason: true,
       contactName: true,
@@ -165,6 +169,10 @@ function rescueDto(
     id: row.id,
     status: row.status,
     routeStage: row.routeStage,
+    selfPickup: Boolean(row.selfPickupById),
+    dispatchSince: (row.dispatchRestartedAt ?? row.reservedAt).toISOString(),
+    pickupArea: row.donation.approximateArea,
+    pickupEnd: row.donation.windowEnd.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.donation.publishedAt?.toISOString(),
     reservedAt: row.reservedAt.toISOString(),
@@ -782,6 +790,8 @@ export async function adminOverview() {
         zoneRequests,
         recentPostedRows,
         recentDistributedRows,
+        latestFood,
+        waiting,
       ] = await Promise.all([
         tx.user.count({ where: pendingWhere }),
         tx.claim.count({ where: { status: { in: [...active] } } }),
@@ -898,6 +908,14 @@ export async function adminOverview() {
         tx.distributionRecord.findMany({
           where: { distributedAt: { gte: trendSince } },
           select: { distributedAt: true, mealsDistributed: true },
+        }),
+        tx.donation.findMany({
+          where:{status:{not:"DRAFT"}}, orderBy:{updatedAt:"desc"}, take:4,
+          select:{id:true,title:true,status:true,updatedAt:true},
+        }),
+        tx.donation.findMany({
+          where:{status:"AVAILABLE", OR:[{windowEnd:{lte:new Date(Date.now()+3600000)}},{safePickupDeadline:{lte:new Date(Date.now()+3600000)}},{publishedAt:{lte:new Date(Date.now()-3600000)}}]},
+          orderBy:{windowEnd:"asc"},take:4,select:{id:true,title:true,approximateArea:true,publishedAt:true,createdAt:true,windowEnd:true,safePickupDeadline:true},
         }),
       ]);
       const zoneMap = new Map<
@@ -1068,6 +1086,9 @@ export async function adminOverview() {
           distributed: totalDistributed,
         },
         dailyTrend,
+        latestFood:latestFood.map(item=>({...item,updatedAt:item.updatedAt.toISOString()})),
+        waiting:waiting.map(item=>({id:item.id,title:item.title,area:item.approximateArea,since:(item.publishedAt??item.createdAt).toISOString(),cutoff:Math.min(+item.windowEnd,+item.safePickupDeadline)})),
+        attentionRescues:activeRescueRows.filter(row=>row.status==="RESERVED"||row.status==="ASSIGNED").map(rescueDto),
         zones,
         accounts,
         rescues,

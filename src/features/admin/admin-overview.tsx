@@ -1,4 +1,5 @@
 "use client";
+import { AttentionQueue } from "./attention-queue";
 import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
@@ -175,6 +176,39 @@ export function AdminOverviewView() {
       {data && (
         <>
           {data.demoRecords > 0 && <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-amber-900"><DemoBadge show />{tx("These totals include demonstration records, not only real activity.")}</p>}
+          <AttentionQueue data={data} account={setAccount} report={setReport} rescue={setRescue}/>
+          <div className={s.liveGrid}>
+          {data.dailyTrend && (
+            <Panel
+              title="7-day rescue velocity"
+              subtitle="Posted vs distributed meals across the last 7 days"
+            >
+              <AnalyticsTrendChart
+                points={data.dailyTrend.map((point) => ({
+                  label: point.label,
+                  primary: point.postedMeals,
+                  secondary: point.distributedMeals,
+                }))}
+                primaryLabel={tx("Posted")}
+                secondaryLabel={tx("Distributed")}
+                unitLabel={tx("meals")}
+                ariaLabel={tx("7-day rescue velocity")}
+                defaultMode="area"
+              />
+            </Panel>
+          )}
+
+
+            <Panel title="Latest activity" subtitle="Recent food updates">
+              <ol className={s.activity}>
+                {data.latestFood.map(row=><li key={row.id}>
+                  <span className={s.activityDot} data-tone="success"><Clock3 size={14}/></span>
+                  <div><strong>{row.title}</strong><p>{tx(labels[row.status]||row.status)}</p><time>{date(row.updatedAt)}</time></div>
+                </li>)}
+              </ol>
+              {!data.latestFood.length && <Empty>{tx("No active rescues at the moment.")}</Empty>}
+            </Panel>
+          </div>
           <div className={s.metrics}>
             {metrics.map(
               ({ label, value, note, href, tone, icon: Icon }) => (
@@ -351,26 +385,6 @@ export function AdminOverviewView() {
             </Panel>
           </div>
 
-          {data.dailyTrend && (
-            <Panel
-              title="7-day rescue velocity"
-              subtitle="Posted vs distributed meals across the last 7 days"
-            >
-              <AnalyticsTrendChart
-                points={data.dailyTrend.map((point) => ({
-                  label: point.label,
-                  primary: point.postedMeals,
-                  secondary: point.distributedMeals,
-                }))}
-                primaryLabel={tx("Posted")}
-                secondaryLabel={tx("Distributed")}
-                unitLabel={tx("meals")}
-                ariaLabel={tx("7-day rescue velocity")}
-                defaultMode="bar"
-              />
-            </Panel>
-          )}
-
           <div className={s.overviewGrid}>
             <Panel
               title="Account verification"
@@ -421,7 +435,7 @@ export function AdminOverviewView() {
                   {data.rescues.map((r) => {
                     const contextNote = r.distributionBlocked
                       ? tx("Distribution held")
-                      : !r.volunteer
+                      : r.selfPickup ? tx("NGO self-pickup") : !r.volunteer
                         ? tx("No driver assigned")
                         : r.volunteer;
                     return (

@@ -710,6 +710,7 @@ export function RescueDialog({
       <RescueProgress
         journey
         stale={stale}
+        selfPickup={rescue.selfPickup}
         status={rescue.status}
         routeStage={rescue.routeStage}
         publishedAt={rescue.publishedAt}
@@ -734,7 +735,7 @@ export function RescueDialog({
           ["NGO", rescue.ngo],
           ["NGO phone", rescue.ngoPhone],
           ["Saved delivery address", rescue.deliveryAddress],
-          ["Volunteer", rescue.volunteer],
+          ["Volunteer", rescue.selfPickup ? tx("NGO self-pickup") : rescue.volunteer],
           ["Volunteer phone", rescue.volunteerPhone],
         ]}
       />
