@@ -1,3 +1,4 @@
+import { notifyRescue } from "@/lib/db/rescue-outreach";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/lib/constants/roles";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   try {
     const { user } = await requireAuth(UserRole.DONOR);
     const { donation, created } = await publishDonation(object(await request.json()), user);
+    if (created && donation.status === "AVAILABLE") await notifyRescue(donation.id);
     if (created && donation.status === "AVAILABLE") emitRescueEvent("donation.created", `${donation.title} (${donation.estimatedMeals} meals) posted`);
     return NextResponse.json({ success: true, donation: donationDto(donation, user) }, { status: created ? 201 : 200 });
   } catch (error) { return apiError(error); }
@@ -112,6 +114,7 @@ export async function PATCH(request: Request) {
       } else throw new ApiError(422, "Use a supported donation operation.");
     });
     if (body.action === "cancel") emitRescueEvent("donation.cancelled", `Donation ${id} cancelled by donor`);
+    if (body.action === "publish") await notifyRescue(id);
     if (body.action === "publish") emitRescueEvent("donation.created", `Draft donation ${id} published by donor`);
     return NextResponse.json({ donation: donationDto(await findVisibleDonation(id, user), user) });
   } catch (error) { return apiError(error); }

@@ -5,7 +5,7 @@ import { apiError, ApiError, object, requireAuth, textField } from "@/lib/api";
 export async function GET() {
   try {
     const { user } = await requireAuth();
-    const notifications = await prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 });
+    const notifications = await prisma.notification.findMany({ omit: { outreachKey: true }, where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 });
     return NextResponse.json({ success: true, count: notifications.length, unreadCount: notifications.filter((n) => !n.readAt).length, notifications: notifications.map((n) => ({ ...n, read: Boolean(n.readAt) })) });
   } catch (error) { return apiError(error); }
 }
@@ -21,7 +21,7 @@ export async function PATCH(request: Request) {
     const id = textField(body.id, "id", 200);
     const result = await prisma.notification.updateMany({ where: { id, userId: user.id }, data: { readAt: body.read === false ? null : new Date() } });
     if (!result.count) throw new ApiError(404, "Notification not found.");
-    const notification = await prisma.notification.findUniqueOrThrow({ where: { id } });
+    const notification = await prisma.notification.findUniqueOrThrow({ omit: { outreachKey: true }, where: { id } });
     return NextResponse.json({ success: true, notification: { ...notification, read: Boolean(notification.readAt) } });
   } catch (error) { return apiError(error); }
 }

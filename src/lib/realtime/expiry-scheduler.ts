@@ -1,3 +1,4 @@
+import { expandSearches } from "@/lib/db/rescue-outreach";
 import { prisma } from "@/lib/prisma";
 import { expireOpenDonations } from "@/lib/db/rescue";
 import { fireAndForgetPush } from "@/lib/push/web-push";
@@ -73,7 +74,6 @@ export async function runExpirySweep(now = new Date()): Promise<{ warningsSent: 
       take: 30,
     });
 
-    let verifiedNgoUserIds: string[] | null = null;
 
     for (const donation of expiring) {
       // Atomic single-winner claim guarantees each batch warns at most once.
@@ -94,21 +94,6 @@ export async function runExpirySweep(now = new Date()): Promise<{ warningsSent: 
         targets.set(activeClaim.ngo.userId, `/ngo/claims/${activeClaim.id}`);
         if (activeClaim.volunteer?.userId) {
           targets.set(activeClaim.volunteer.userId, `/volunteer/missions/${activeClaim.id}`);
-        }
-      } else {
-        if (verifiedNgoUserIds === null) {
-          const ngos = await prisma.nGOProfile.findMany({
-            where: {
-              verificationStatus: "VERIFIED",
-              user: { isActive: true, deletedAt: null },
-            },
-            select: { userId: true },
-            take: 40,
-          });
-          verifiedNgoUserIds = ngos.map((n) => n.userId);
-        }
-        for (const ngoUserId of verifiedNgoUserIds) {
-          targets.set(ngoUserId, `/ngo/donations/${donation.id}`);
         }
       }
 
@@ -138,6 +123,7 @@ export async function runExpirySweep(now = new Date()): Promise<{ warningsSent: 
       warningsSent++;
     }
 
+    await expandSearches(now);
     state.lastRunAt = now.toISOString();
     state.lastWarningsSent = warningsSent;
     state.totalRuns += 1;
