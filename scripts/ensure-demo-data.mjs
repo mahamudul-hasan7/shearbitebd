@@ -2,8 +2,11 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 
 // Normal launchers and npm dev/demo all enter through ensure-database.mjs.
-// This fills missing synthetic records without requiring a separate preparation step.
-for (const script of ["prisma/seed.ts", "scripts/seed-showcase.ts"]) {
+// Keep login accounts ready without auto-seeding sample posts/claims/requests.
+// Set SHAREBITE_SEED_SHOWCASE=true or run npm run demo:prepare to add showcase data.
+const scripts = ["prisma/seed.ts"];
+if (process.env.SHAREBITE_SEED_SHOWCASE === "true") scripts.push("scripts/seed-showcase.ts");
+for (const script of scripts) {
   const child = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", script, ...(script.endsWith("seed-showcase.ts") ? ["--refresh-expired"] : [])], { stdio: "inherit", windowsHide: true });
   try {
     const [code] = await once(child, "exit");
