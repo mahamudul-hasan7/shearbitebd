@@ -354,6 +354,35 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const inMap = !!(mapLayout && (mission?.pickupCoordinates || mission?.dropoffCoordinates || mission?.riderCoordinates));
   // Completing or releasing a mission can unmount the map before its dialog fires close.
   if (mapLayout && !inMap) setMapLayout(null);
+
+  // Keep the rider's phone screen awake while viewing the fullscreen map or sharing live GPS.
+  useEffect(() => {
+    if (!active || (!gpsSharing && !inMap)) return;
+    if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    let released = false;
+    let sentinel: WakeLockSentinel | undefined;
+    const acquire = async () => {
+      if (released || document.visibilityState !== "visible") return;
+      try {
+        sentinel = await navigator.wakeLock.request("screen");
+        sentinel.addEventListener("release", () => {
+          sentinel = undefined;
+        });
+      } catch {
+        // Ignore when unsupported or denied by browser power policy.
+      }
+    };
+    void acquire();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && !sentinel) void acquire();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      released = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      void sentinel?.release().catch(() => {});
+    };
+  }, [active, gpsSharing, inMap]);
   const retryNotice = stale && (
     <div role="alert" data-error="true" className={styles.notice}>
       <p>
@@ -756,6 +785,31 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                             : stageAction && active ? (delivering ? "Delivery stop" : "Pickup stop") : "Rescue mission")}
                         >
                           {retryNotice}
+                          {active && !gpsUnavailable && (
+                            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs">
+                              <span className="flex min-w-0 items-center gap-1.5 font-semibold text-emerald-950">
+                                <Radio className={`size-4 shrink-0 ${gpsSharing ? "text-emerald-600" : "text-slate-500"}`} />
+                                <span className="truncate">
+                                  {gpsSharing
+                                    ? tx(gpsLive ? "Live rider GPS active" : "Waiting for GPS signal...")
+                                    : tx("Location sharing")}
+                                </span>
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={gpsSharing ? "primary" : "outline"}
+                                disabled={gpsBusy}
+                                onClick={() => {
+                                  setGpsError(undefined);
+                                  setGpsClaim(gpsSharing ? undefined : liveClaimId);
+                                }}
+                                data-testid="sheet-toggle-live-gps"
+                              >
+                                {gpsSharing ? tx("Stop live GPS") : tx("Start live GPS")}
+                              </Button>
+                            </div>
+                          )}
                           {actions}
                           {details}
                           {checkpoints}

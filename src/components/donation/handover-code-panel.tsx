@@ -194,23 +194,25 @@ export function HandoverCodePanel({
         ) : (
           <>
             {visible && (
-              <div ref={qrCard} className="grid gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 sm:grid-cols-[auto_1fr] sm:items-center">
-                <p className="font-semibold sm:col-span-2">
+              <div ref={qrCard} className="@container grid justify-items-center gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 text-center @[460px]:grid-cols-[auto_minmax(0,1fr)] @[460px]:items-center @[460px]:justify-items-start @[460px]:p-5 @[460px]:text-left">
+                <p className="w-full text-sm font-semibold leading-relaxed @[460px]:col-span-2">
                   {tx(kind === "PICKUP"
                     ? selfPickup ? "Show this code only to the collecting NGO at pickup." : "Show the rider this QR or code as you hand over the food."
                     : "Show the rider this QR or code once you have received the food.")}
                 </p>
-                <QrMatrix
-                  value={code!.qrPayload}
-                  size={184}
-                  label={tx("Handover QR code")}
-                />
-                <div className="space-y-2 text-center sm:text-left">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                    <QrCode className="size-3.5" />
+                <div className="shrink-0">
+                  <QrMatrix
+                    value={code!.qrPayload}
+                    size={184}
+                    label={tx("Handover QR code")}
+                  />
+                </div>
+                <div className="flex w-full min-w-0 flex-col items-center gap-2.5 @[460px]:items-start">
+                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold leading-snug text-emerald-800">
+                    <QrCode className="size-3.5 shrink-0" />
                     <span>{tx("QR + 6-Digit Handover Proof")}</span>
                   </div>
-                  <Button type="button" variant="outline" size="sm" leftIcon={<Download size={16} />} onClick={async () => {
+                  <Button type="button" variant="outline" size="sm" className="whitespace-nowrap" leftIcon={<Download size={16} />} onClick={async () => {
                     try {
                       const { toDataURL } = await import("qrcode");
                       const link = document.createElement("a");
@@ -221,10 +223,10 @@ export function HandoverCodePanel({
                     } catch { setDownloadError(true); }
                   }}>{tx("Save QR image")}</Button>
                   {downloadError && <p role="alert">{tx("QR image could not be saved. Try again or use the six-digit code.")}</p>}
-                  <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 @[460px]:justify-start">
                     <p
                       aria-label={tx("Six digit handover code")}
-                      className="select-all font-mono text-3xl font-extrabold tracking-widest text-ink-900 sm:text-4xl"
+                      className="select-all whitespace-nowrap font-mono text-3xl font-extrabold tracking-[0.16em] text-ink-900 tabular-nums @[460px]:text-4xl"
                     >
                       {code!.code}
                     </p>
@@ -235,13 +237,13 @@ export function HandoverCodePanel({
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
                     >
-                      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                      {copied ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
                       <span>{copied ? tx("Copied") : tx("Copy")}</span>
                     </button>
                   </div>
-                  <p className="text-sm font-medium text-muted-600" role="timer" aria-live="off">
+                  <p className="whitespace-nowrap text-sm font-medium text-muted-600" role="timer" aria-live="off">
                     {tx(
                       "Code valid for {0}:{1}",
                       number(Math.floor(seconds / 60)),

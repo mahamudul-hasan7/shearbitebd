@@ -482,17 +482,6 @@
   padding: 10px 14px;
   font-size: 13px;
 }
-.riderCall {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  color: var(--brand-800);
-  border: 1px solid #b0dacc;
-  border-radius: 14px;
-  background: white;
-  font-weight: 650;
-}
 .rescueIdentity {
   padding: 14px;
   border-radius: 20px;
@@ -537,8 +526,8 @@
   .journey[data-view="tracking"],
   .journey[data-view="trip"] {
     grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
-    grid-template-areas: "map action" "map progress";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "map action" "progress progress";
+    grid-template-rows: auto auto;
     gap: 18px;
   }
   .journey[data-view="handover"] {

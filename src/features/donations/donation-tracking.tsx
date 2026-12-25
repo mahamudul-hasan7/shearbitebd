@@ -1,10 +1,12 @@
 "use client";
+import { useState } from "react";
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
 import { DistributionEvidence } from "@/components/donation/distribution-evidence";
+import { MissionMapSheet } from "@/features/volunteer-dashboard/mission-map-sheet";
 import { RefreshCw } from "lucide-react";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -26,6 +28,7 @@ import { formatAddress } from "@/features/claims/claim-presentation";
 import styles from "@/components/rescue/rescue-coordination.module.css";
 export function DonationTracking({ donationId }: { donationId: string }) {
   const {session} = useMockAuth();
+  const [mapExpanded, setMapExpanded] = useState(false);
   const tx = useUiText(),
     { language } = useLanguage(),
     { state, refresh } = useDonationTracking(donationId);
@@ -43,6 +46,39 @@ export function DonationTracking({ donationId }: { donationId: string }) {
     status: claim?.status || donation?.status || "AVAILABLE",
     routeStage: claim?.routeStage,
   });
+  const nextActionModel =
+    claim?.selfPickup && claim.status === "PICKED_UP"
+      ? { ...model, description: "The NGO has collected the food." }
+      : model;
+  const contactCards = (
+    <div className={styles.contacts}>
+      {data?.volunteer && (
+        <RescueContactCard
+          title="Assigned volunteer"
+          name={data.volunteer.name}
+          phone={data.volunteer.phone}
+          contact={tx(
+            data.volunteer.transportMethod
+              .toLowerCase()
+              .replaceAll("_", " "),
+          )}
+        />
+      )}
+      {data?.receiverNgo && (
+        <RescueContactCard
+          title="Receiving NGO"
+          name={data.receiverNgo.name}
+          address={
+            data.deliveryAddress
+              ? formatAddress(data.deliveryAddress)
+              : data.receiverNgo.serviceAreas.join(", ")
+          }
+          contact={data.receiverNgo.contactName}
+          phone={data.receiverNgo.contactPhone}
+        />
+      )}
+    </div>
+  );
   return (
     <PortalShell
       role="donor"
@@ -122,7 +158,6 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 <DistributionEvidence record={data.distribution} />
               ) : claim && model.action === "PICKUP_CODE" ? (
                 <><PickupEstimate claim={claim}/>
-                {data.volunteer?.phone && <a className={styles.riderCall} href={"tel:"+data.volunteer.phone}>{data.volunteer.name} · {tx("Call volunteer")}</a>}
                 <HandoverCodePanel selfPickup={claim.selfPickup}
                   key={claim.id}
                   claimId={claim.id}
@@ -130,7 +165,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                   riderArrived={claim.routeStage === "at_pickup"}
                 /></>
               ) : (
-                <RescueNextAction model={claim?.selfPickup && claim.status==="PICKED_UP" ? {...model,description:"The NGO has collected the food."} : model} stale={state.status === "error"} />
+                <RescueNextAction model={nextActionModel} stale={state.status === "error"} />
               )}
               progress={
                 <RescueProgress
@@ -153,6 +188,25 @@ export function DonationTracking({ donationId }: { donationId: string }) {
               map={
                 <RescueMapDisclosure featured={!!claim && ["ASSIGNED","PICKED_UP"].includes(claim.status)} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
                   <RescueLocationMap focused
+                    panel={{
+                      open: mapExpanded,
+                      onOpenChange: setMapExpanded,
+                      content: (details) => (
+                        <MissionMapSheet
+                          title={donation.title}
+                          status={tx(nextActionModel.title)}
+                          stage={claim?.routeStage || nextActionModel.action}
+                        >
+                          <PickupEstimate claim={claim} />
+                          <RescueNextAction
+                            model={nextActionModel}
+                            stale={state.status === "error"}
+                          />
+                          {details}
+                          {contactCards}
+                        </MissionMapSheet>
+                      ),
+                    }}
                     pickup={donation.pickup.exactAddress?.coordinates}
                     delivery={data.deliveryAddress?.coordinates}
                     pickupLabel={pickupLabel}
@@ -171,33 +225,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                 </RescueMapDisclosure>
               }
             />
-            <div className={styles.contacts}>
-              {data.volunteer && (
-                <RescueContactCard
-                  title="Assigned volunteer"
-                  name={data.volunteer.name}
-                  phone={data.volunteer.phone}
-                  contact={tx(
-                    data.volunteer.transportMethod
-                      .toLowerCase()
-                      .replaceAll("_", " "),
-                  )}
-                />
-              )}
-              {data.receiverNgo && (
-                <RescueContactCard
-                  title="Receiving NGO"
-                  name={data.receiverNgo.name}
-                  address={
-                    data.deliveryAddress
-                      ? formatAddress(data.deliveryAddress)
-                      : data.receiverNgo.serviceAreas.join(", ")
-                  }
-                  contact={data.receiverNgo.contactName}
-                  phone={data.receiverNgo.contactPhone}
-                />
-              )}
-            </div>
+            {contactCards}
           </>
         )}
       </div>

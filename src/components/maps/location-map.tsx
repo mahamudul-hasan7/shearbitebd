@@ -5,8 +5,20 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Maximize2, X } from "lucide-react";
 import type * as Leaflet from "leaflet";
 import type { Coordinates } from "@/types/domain";
-import { isCoordinates } from "@/lib/locations";
+import { isCoordinates, navigationUrl } from "@/lib/locations";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import styles from "./location-map.module.css";
+
+const PICKUP_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+const CHECK_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const DELIVERY_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>';
+const BIKE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>';
+const PIN_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7Z"/></svg>';
 
 export interface MapLocation {
   id: string;
@@ -27,8 +39,13 @@ interface Props {
   onSelect?: (id: string) => void;
   onChoose?: (point: Coordinates) => void;
   routePath?: Coordinates[];
+  riderRoutePath?: Coordinates[];
   riderCoordinates?: Coordinates;
   riderLabel?: string;
+  riderLive?: boolean;
+  pickupDone?: boolean;
+  activeStop?: "pickup" | "delivery";
+  showLegend?: boolean;
   className?: string;
   label?: string;
 }
@@ -85,7 +102,7 @@ function ExpandableMap(props: Props) {
         ref={dialog}
         aria-label={label}
         data-testid="expanded-map"
-        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden overscroll-contain border-0 bg-white p-0 backdrop:bg-slate-950/50"
+        className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden overscroll-contain border-0 bg-white p-0 backdrop:bg-slate-950/50"
         onClose={event => {
           // React also delivers the close events of dialogs inside the mission panel.
           if (event.target !== event.currentTarget) return;
@@ -125,8 +142,13 @@ function MapSurface({
   onSelect,
   onChoose,
   routePath,
+  riderRoutePath,
   riderCoordinates,
   riderLabel,
+  riderLive = false,
+  pickupDone = false,
+  activeStop,
+  showLegend = false,
   className = "h-80",
   label = "Location map",
 }: Props & { expanded?: boolean }) {
@@ -134,6 +156,8 @@ function MapSurface({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Leaflet.Map | null>(null);
   const leaflet = useRef<typeof Leaflet | null>(null);
+  const riderMarkerRef = useRef<Leaflet.Marker | null>(null);
+  const riderGlideTimer = useRef<number | null>(null);
   const callbacks = useRef({ onSelect, onChoose });
   const viewKey = useRef("");
   const lastSelected = useRef<string | undefined>(undefined);
@@ -193,6 +217,11 @@ function MapSurface({
       });
     return () => {
       disposed = true;
+      if (riderGlideTimer.current !== null) {
+        window.clearTimeout(riderGlideTimer.current);
+        riderGlideTimer.current = null;
+      }
+      riderMarkerRef.current = null;
       observer?.disconnect();
       map.current?.remove();
       map.current = null;
@@ -213,11 +242,25 @@ function MapSurface({
         c.longitude,
       ]);
       if (expanded) latLngs.forEach(point => roadBounds.extend(point));
+      const hasLiveSegment = Boolean(riderRoutePath && riderRoutePath.length >= 2);
       L.polyline(latLngs, {
-        color: "#059669",
+        color: hasLiveSegment ? "#64748b" : "#059669",
+        weight: hasLiveSegment ? 3.5 : 5,
+        opacity: hasLiveSegment ? 0.55 : 0.85,
+        dashArray: hasLiveSegment ? "6 7" : "8 6",
+      }).addTo(group);
+    }
+
+    if (riderRoutePath && riderRoutePath.length >= 2) {
+      const liveLatLngs: Leaflet.LatLngTuple[] = riderRoutePath.map((c) => [
+        c.latitude,
+        c.longitude,
+      ]);
+      if (expanded) liveLatLngs.forEach(point => roadBounds.extend(point));
+      L.polyline(liveLatLngs, {
+        color: "#d97706",
         weight: 5,
-        opacity: 0.85,
-        dashArray: "8 6",
+        opacity: 0.92,
       }).addTo(group);
     }
 
@@ -239,25 +282,61 @@ function MapSurface({
           weight: 1,
           fillOpacity: 0.08,
         }).addTo(group);
-      const iconContent = document.createElement("span");
-      iconContent.textContent =
-        point.id === "pickup" ? "P" : point.id === "delivery" ? "D" : "●";
-      iconContent.style.cssText = `display:grid;place-items:center;width:32px;height:32px;border:3px solid white;border-radius:50%;background:${point.id === selectedId ? "#b45309" : point.id === "delivery" ? "#2563eb" : "#047857"};color:white;font-weight:900;box-shadow:0 2px 8px #0006`;
+      const isPickup = point.id === "pickup";
+      const isDelivery = point.id === "delivery";
+      const isNamedPin = isPickup || isDelivery;
+      const isActive = (isPickup && activeStop === "pickup" && !pickupDone) || (isDelivery && activeStop === "delivery");
+      const iconContent = document.createElement("div");
       if (point.pinLabel) {
-        iconContent.textContent = point.pinLabel;
-        Object.assign(iconContent.style,{width:"78px",borderRadius:"20px",fontSize:"11px",borderWidth:"2px"});
+        const pill = document.createElement("span");
+        pill.textContent = point.pinLabel;
+        pill.style.cssText = `display:grid;place-items:center;width:78px;height:32px;border:2px solid white;border-radius:20px;background:${point.id === selectedId ? "#b45309" : isDelivery ? "#1d4ed8" : "#047857"};color:white;font-size:11px;font-weight:900;box-shadow:0 2px 8px #0006`;
+        iconContent.append(pill);
+      } else {
+        iconContent.className = styles.pinWrap;
+        const drop = document.createElement("span");
+        drop.className = [
+          styles.teardrop,
+          point.id === selectedId
+            ? styles.selected
+            : isPickup
+              ? pickupDone
+                ? styles.pickupDone
+                : styles.pickup
+              : isDelivery
+                ? styles.delivery
+                : styles.generic,
+          isActive ? styles.activeStop : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        drop.innerHTML = isPickup
+          ? pickupDone
+            ? CHECK_SVG
+            : PICKUP_SVG
+          : isDelivery
+            ? DELIVERY_SVG
+            : PIN_SVG;
+        iconContent.append(drop);
+        if (isNamedPin) {
+          const tag = document.createElement("span");
+          tag.className = styles.pinTag;
+          tag.textContent = isPickup ? tx("Pickup") : tx("NGO");
+          iconContent.append(tag);
+        }
       }
       const marker = L.marker(position, {
         icon: L.divIcon({
           html: iconContent,
           className: "sharebite-location-pin",
-          iconSize: [point.pinLabel ? 78 : 32, 32],
-          iconAnchor: [point.pinLabel ? 39 : 16, 16],
+          iconSize: point.pinLabel ? [78, 32] : isNamedPin ? [68, isActive ? 60 : 56] : [36, 40],
+          iconAnchor: point.pinLabel ? [39, 16] : isNamedPin ? [34, isActive ? 41 : 37] : [18, 37],
         }),
         title: point.label,
         alt: point.label,
         draggable: Boolean(onChoose),
         keyboard: true,
+        zIndexOffset: isActive ? 250 : isNamedPin ? 150 : 0,
       }).addTo(group);
 
       const popup = document.createElement("div");
@@ -275,6 +354,14 @@ function MapSurface({
           "Approximate area; exact pickup pin unlocks after claim.",
         );
         popup.append(text);
+      } else if (isNamedPin && !onChoose) {
+        const link = document.createElement("a");
+        link.className = styles.popupLink;
+        link.href = navigationUrl(point.coordinates);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `${tx("Directions")} ↗`;
+        popup.append(link);
       }
       marker.bindPopup(popup);
       marker.on("click", () => {
@@ -292,30 +379,6 @@ function MapSurface({
       });
     }
 
-    if (riderCoordinates && isCoordinates(riderCoordinates)) {
-      const riderEl = document.createElement("span");
-      riderEl.textContent = "R";
-      riderEl.style.cssText =
-        "display:grid;place-items:center;width:34px;height:34px;border:3px solid #ffffff;border-radius:50%;background:#d97706;color:white;font-weight:900;box-shadow:0 0 0 6px rgba(217,119,6,0.28),0 4px 12px rgba(0,0,0,0.35);";
-      const riderMarker = L.marker([riderCoordinates.latitude, riderCoordinates.longitude], {
-        icon: L.divIcon({
-          html: riderEl,
-          className: "sharebite-rider-pin",
-          iconSize: [34, 34],
-          iconAnchor: [17, 17],
-        }),
-        title: riderLabel || tx("Volunteer rider"),
-        zIndexOffset: 500,
-      }).addTo(group);
-      const riderPopup = document.createElement("div");
-      const riderTitle = document.createElement("strong");
-      riderTitle.textContent = riderLabel || tx("Volunteer rider");
-      const riderCoordsLine = document.createElement("p");
-      riderCoordsLine.textContent = `${riderCoordinates.latitude.toFixed(5)}, ${riderCoordinates.longitude.toFixed(5)}`;
-      riderPopup.append(riderTitle, riderCoordsLine);
-      riderMarker.bindPopup(riderPopup);
-    }
-
     // The road may turn outside the rectangle between the two stops.
     // Refit on a new route or orientation, never on each live GPS fix.
     const routeKey = roadBounds.isValid() ? roadBounds.toBBoxString() : "";
@@ -331,7 +394,7 @@ function MapSurface({
       instance.fitBounds(
         bounds,
         {
-          padding: coverage.isValid() ? [8,8] : [40, 40],
+          padding: coverage.isValid() ? [8,8] : [48, 48],
           maxZoom: valid.some((point) => point.approximate) ? 13 : 16,
           animate: false,
         },
@@ -350,7 +413,74 @@ function MapSurface({
     return () => {
       group.remove();
     };
-  }, [ready, expanded, sizeKey, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
+  }, [ready, expanded, sizeKey, points, selectedId, onChoose, routePath, riderRoutePath, pickupDone, activeStop, tx]);
+
+  // Keep the rider marker mounted across GPS updates so it glides smoothly instead of jumping.
+  useEffect(() => {
+    const L = leaflet.current,
+      instance = map.current;
+    if (!ready || !L || !instance) return;
+    if (!riderCoordinates || !isCoordinates(riderCoordinates)) {
+      if (riderMarkerRef.current) {
+        riderMarkerRef.current.remove();
+        riderMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const riderWrap = document.createElement("div");
+    riderWrap.className = styles.riderWrap;
+    const riderEl = document.createElement("span");
+    riderEl.className = `${styles.riderPin} ${riderLive ? styles.riderLive : ""}`;
+    riderEl.innerHTML = BIKE_SVG;
+    const riderTag = document.createElement("span");
+    riderTag.className = styles.riderTag;
+    riderTag.textContent = tx(riderLive ? "Live" : "Rider");
+    riderWrap.append(riderEl, riderTag);
+
+    const icon = L.divIcon({
+      html: riderWrap,
+      className: "sharebite-rider-pin",
+      iconSize: [52, 56],
+      iconAnchor: [26, 20],
+    });
+    const latLng: Leaflet.LatLngTuple = [riderCoordinates.latitude, riderCoordinates.longitude];
+    const riderPopup = document.createElement("div");
+    const riderTitle = document.createElement("strong");
+    riderTitle.textContent = riderLabel || tx("Volunteer rider");
+    const riderCoordsLine = document.createElement("p");
+    riderCoordsLine.textContent = `${riderCoordinates.latitude.toFixed(5)}, ${riderCoordinates.longitude.toFixed(5)}`;
+    riderPopup.append(riderTitle, riderCoordsLine);
+
+    if (riderMarkerRef.current) {
+      const marker = riderMarkerRef.current;
+      const prev = marker.getLatLng();
+      const moved =
+        Math.abs(prev.lat - latLng[0]) > 0.00001 || Math.abs(prev.lng - latLng[1]) > 0.00001;
+      marker.setIcon(icon);
+      marker.setPopupContent(riderPopup);
+      if (moved) {
+        const el = marker.getElement();
+        if (el) {
+          el.classList.add("sharebite-rider-glide");
+          if (riderGlideTimer.current !== null) window.clearTimeout(riderGlideTimer.current);
+          riderGlideTimer.current = window.setTimeout(() => {
+            marker.getElement()?.classList.remove("sharebite-rider-glide");
+            riderGlideTimer.current = null;
+          }, 900);
+        }
+        marker.setLatLng(latLng);
+      }
+    } else {
+      riderMarkerRef.current = L.marker(latLng, {
+        icon,
+        title: riderLabel || tx("Volunteer rider"),
+        zIndexOffset: 500,
+      })
+        .bindPopup(riderPopup)
+        .addTo(instance);
+    }
+  }, [ready, riderCoordinates, riderLabel, riderLive, tx]);
 
   return (
     <div className={expanded ? "relative flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100" : "relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"}>
@@ -361,6 +491,32 @@ function MapSurface({
         data-testid="location-map"
         className={`relative z-0 w-full ${className}`}
       />
+      {showLegend && ready && !error && (points.some((p) => p.id === "pickup" || p.id === "delivery") || riderCoordinates) && (
+        <div
+          aria-hidden="true"
+          className={`${styles.legend} ${hasSheet ? styles.legendWithSheet : ""}`}
+          data-testid="map-legend"
+        >
+          {points.some((p) => p.id === "pickup") && (
+            <span className={styles.legendItem}>
+              <span className={`${styles.dot} ${styles.dotPickup}`} />
+              {tx("Pickup")}
+            </span>
+          )}
+          {points.some((p) => p.id === "delivery") && (
+            <span className={styles.legendItem}>
+              <span className={`${styles.dot} ${styles.dotDelivery}`} />
+              {tx("NGO")}
+            </span>
+          )}
+          {riderCoordinates && (
+            <span className={styles.legendItem}>
+              <span className={`${styles.dot} ${styles.dotRider}`} />
+              {tx("Rider")}
+            </span>
+          )}
+        </div>
+      )}
       {!ready && !error && (
         <div className="absolute inset-0 z-10 grid place-items-center bg-slate-50">
           <LoadingSpinner label={tx("Loading map…")} />

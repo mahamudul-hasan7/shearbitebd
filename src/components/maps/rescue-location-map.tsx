@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, Navigation, Play, Radio, Route, Square } from "lucide-react";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -57,6 +57,8 @@ export function RescueLocationMap({
   const tx = useUiText();
   const locale = getUiLocale();
   const [savedRoute, setSavedRoute] = useState<{ key: string; route: RouteSummary }>();
+  const [riderRouteState, setRiderRouteState] = useState<{ targetKey: string; route: RouteSummary }>();
+  const lastRiderFetch = useRef<{ coords: Coordinates; targetKey: string; at: number } | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [simStep, setSimStep] = useState(0);
 
@@ -158,23 +160,72 @@ export function RescueLocationMap({
 
   const headingToDelivery = routeStage === "cargo_loaded" || routeStage === "en_route_dropoff" || routeStage === "at_dropoff";
   const nextStop = headingToDelivery ? delivery || pickup : pickup || delivery;
-  const remainingKm =
-    hasRiderPin && liveRiderCoordinates && nextStop
-      ? distanceKm(liveRiderCoordinates, nextStop)
-      : undefined;
-  const remainingEtaMin =
-    remainingKm !== undefined
-      ? Math.max(1, Math.round(((remainingKm * 1.3) / 18) * 60))
-      : undefined;
   const now = useClock();
+  const fixTime = Date.parse(riderLocationAt || "");
+  const ageMs = now !== null && Number.isFinite(fixTime) ? Math.max(0, now - fixTime) : undefined;
+  const live = isLiveRiderFix(riderLocationSharing, riderLocationAt, now);
+  const targetKey = nextStop ? `${headingToDelivery ? "d" : "p"}:${nextStop.latitude},${nextStop.longitude}` : "";
+
+  useEffect(() => {
+    if (!hasRiderPin || !live || !liveRiderCoordinates || !nextStop || !targetKey) return;
+    const prev = lastRiderFetch.current;
+    const nowMs = Date.now();
+    if (
+      prev &&
+      prev.targetKey === targetKey &&
+      distanceKm(prev.coords, liveRiderCoordinates) < 0.08 &&
+      nowMs - prev.at < 20_000
+    ) {
+      return;
+    }
+    lastRiderFetch.current = { coords: liveRiderCoordinates, targetKey, at: nowMs };
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      fromLat: String(liveRiderCoordinates.latitude),
+      fromLng: String(liveRiderCoordinates.longitude),
+      toLat: String(nextStop.latitude),
+      toLng: String(nextStop.longitude),
+      profile: "driving",
+    });
+    fetch(`/api/routing?${params}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: RouteSummary | null) => {
+        if (!controller.signal.aborted && json && Array.isArray(json.path) && json.path.length >= 2) {
+          setRiderRouteState({
+            targetKey,
+            route: {
+              path: json.path,
+              distanceKm: Number(json.distanceKm),
+              durationMin: Number.isFinite(json.durationMin) ? json.durationMin : undefined,
+              source: json.source === "osrm" ? "osrm" : "estimate",
+            },
+          });
+        }
+      })
+      .catch(() => {
+        // Keep straight-line distance/ETA fallback cleanly when offline.
+      });
+    return () => controller.abort();
+  }, [hasRiderPin, live, liveRiderCoordinates, nextStop, targetKey]);
+
+  const activeRiderRoute = hasRiderPin && live && riderRouteState?.targetKey === targetKey
+    ? riderRouteState.route
+    : undefined;
+  const remainingKm =
+    activeRiderRoute?.distanceKm ??
+    (hasRiderPin && liveRiderCoordinates && nextStop
+      ? distanceKm(liveRiderCoordinates, nextStop)
+      : undefined);
+  const remainingEtaMin =
+    activeRiderRoute?.durationMin ??
+    (remainingKm !== undefined
+      ? Math.max(1, Math.round(((remainingKm * 1.3) / 18) * 60))
+      : undefined);
   const activeEtaMin = remainingEtaMin ?? route?.durationMin;
   const etaCheck = useMemo(
     () => (now !== null ? evaluateEtaDeadline(activeEtaMin, deadlineIso, now) : undefined),
     [activeEtaMin, deadlineIso, now],
   );
-  const fixTime = Date.parse(riderLocationAt || "");
-  const ageMs = now !== null && Number.isFinite(fixTime) ? Math.max(0, now - fixTime) : undefined;
-  const live = isLiveRiderFix(riderLocationSharing, riderLocationAt, now);
   const ageMinutes = Math.floor((ageMs ?? 0) / 60_000);
   const ageUnit = ageMinutes < 60 ? "minute" : ageMinutes < 1440 ? "hour" : "day";
   const ageValue = ageUnit === "minute" ? ageMinutes : Math.floor(ageMinutes / (ageUnit === "hour" ? 60 : 1440));
@@ -346,8 +397,13 @@ export function RescueLocationMap({
     <LocationMap expandable
       points={points}
       routePath={route?.path}
+      riderRoutePath={activeRiderRoute?.path}
       riderCoordinates={live ? liveRiderCoordinates : undefined}
       riderLabel={tx("Volunteer rider")}
+      riderLive={Boolean(live)}
+      pickupDone={headingToDelivery}
+      activeStop={headingToDelivery ? "delivery" : "pickup"}
+      showLegend={points.length > 0 || Boolean(live && liveRiderCoordinates)}
       className="h-[clamp(156px,26svh,300px)] lg:h-[clamp(510px,68svh,760px)]"
       label={tx("Pickup and delivery map")}
     />
@@ -361,8 +417,13 @@ export function RescueLocationMap({
           onExpandedChange={panel?.onOpenChange}
           className={focused ? "h-[clamp(212px,28svh,350px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
           routePath={route?.path}
+          riderRoutePath={activeRiderRoute?.path}
           riderCoordinates={riderCoordinates}
           riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
+          riderLive={Boolean(live || activeSimulating)}
+          pickupDone={headingToDelivery}
+          activeStop={headingToDelivery ? "delivery" : "pickup"}
+          showLegend={points.length > 0 || Boolean(riderCoordinates)}
           label={tx("Pickup and delivery map")}
         />
       )}
