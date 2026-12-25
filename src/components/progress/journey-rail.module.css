@@ -10,7 +10,7 @@
   align-items: center;
   padding-top: var(--sky);
 }
-.rail[data-scenic="true"] { --sky: clamp(64px, 17cqi, 103px); }
+.rail[data-scenic="true"] { --sky: clamp(82px, 23cqi, 138px); }
 .rail[data-small="true"] { --diameter: 20px; }
 .rail[data-state="complete"] { --accent: var(--green); }
 .rail[data-state="paused"], .rail[data-state="expired"] { --accent: #a45a04; }
@@ -30,22 +30,74 @@
   height: var(--sky);
   top: 0;
 }
-.scene::before {
-  content: "";
+.scenery {
   position: absolute;
   inset: 0 -10% 0;
-  background: url("/journey-dhaka.svg") center bottom / 100% 100% no-repeat;
-  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
+  overflow: hidden;
+  background: linear-gradient(transparent, #ddf5ee);
+  mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+  pointer-events: none;
+}
+.scenery::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  top: 36%;
+  height: 30%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: #ffdbad;
+  border-radius: 50%;
+}
+.scenery > svg {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 6px);
+}
+.scenery::after {
+  content: "";
+  position: absolute;
+  height: 6px;
+  bottom: 0;
+  inset-inline: 0 -26px;
+  background: repeating-linear-gradient(to right, white 0 12px, transparent 12px 26px)
+    0 center / auto 2px repeat-x #c7e4db;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scenery::after { animation: lane .27s linear infinite; }
+  .layer { animation: drift linear infinite; }
+  .bird { animation: fly linear infinite; }
+  .glide { animation: soar 3.6s ease-in-out infinite; }
+  .wings { animation: flap 3s ease-in-out infinite; }
+  .layer, .bird, .glide, .wings, .scenery::after {
+    animation-play-state: var(--motion, paused);
+  }
+  .rail[data-moving="true"][data-state="active"] .scene[data-travelling="true"] { --motion: running; }
+}
+@keyframes drift { to { transform: translateX(-600px); } }
+@keyframes lane { to { transform: translateX(-26px); } }
+@keyframes fly {
+  from { transform: translateX(-35px); }
+  to { transform: translateX(635px); }
+}
+@keyframes soar {
+  0%, 100% { transform: translateY(-4px) rotate(-6deg); }
+  50% { transform: translateY(4px) rotate(5deg); }
+}
+@keyframes flap {
+  0%, 18%, 36%, 54%, 72% { transform: scaleY(1); }
+  9%, 27%, 45%, 63% { transform: scaleY(-.55); }
+  83%, 92% { transform: scaleY(.5); }
 }
 .traveller {
   position: absolute;
   left: var(--position);
-  bottom: 1px;
+  bottom: 2px;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
 }
-.bike { width: clamp(57px, 14cqi, 80px); filter: drop-shadow(0 2px 1px #fff); }
+.bike { width: clamp(67px, 17cqi, 98px); filter: drop-shadow(0 2px 1px #fff); }
 .pin {
   display: grid;
   place-items: center;
@@ -94,10 +146,11 @@
     animation: pulse 2.6s ease-out infinite;
   }
   .rail[data-small="true"] .point[data-current="true"]::before { animation-iteration-count: 1; }
-  .rail[data-moving="true"] .traveller[data-travelling="true"] .wheel {
+  .wheel {
     transform-box: fill-box;
     transform-origin: center;
-    animation: roll 1.6s linear infinite;
+    animation: roll .82s linear infinite;
+    animation-play-state: var(--motion, paused);
   }
   .rail[data-state="complete"][data-moving="true"] .pin { animation: arrive .62s ease-out both; }
   .rail[data-state="complete"][data-moving="true"] .point:last-child { animation: confirm .55s ease-out both; }

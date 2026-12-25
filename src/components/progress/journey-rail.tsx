@@ -23,8 +23,9 @@ export function JourneyRail({ model, moving, scenic = false, small = false, trav
     <div className={styles.rail} data-state={state} data-moving={moving} data-small={small}
       data-scenic={scenic} aria-hidden="true" style={{ "--position": model.position + "%", "--step-count": steps.length } as CSSProperties}>
       {scenic && (
-        <div className={styles.scene}>
-          <div className={styles.traveller} data-travelling={travelling}>
+        <div className={styles.scene} data-travelling={travelling && onBike}>
+          <JourneyScenery />
+          <div className={styles.traveller}>
             {onBike && !stopIcon ? <Courier /> : (
               <div className={styles.pin} key={state}><Marker size={19} strokeWidth={2.25} /></div>
             )}
@@ -38,6 +39,49 @@ export function JourneyRail({ model, moving, scenic = false, small = false, trav
           <Icon strokeWidth={step.done ? 2.7 : 1.9} />
         </span>;
       })}
+    </div>
+  );
+}
+
+// Each strip repeats after one viewBox width. The foreground passes faster than the skyline.
+const layers = [
+  ["clouds", 150], ["buildings", 50], ["landmarks", 24], ["trees", 11], ["verge", 7],
+] as const;
+
+// Separate offsets keep the two flocks in loose formation even when motion is paused.
+const birds = [
+  { y: 23, scale: 1.06, duration: 22, offset: 14.2 },
+  { y: 34, scale: .82, duration: 22, offset: 13.05 },
+  { y: 17, scale: .72, duration: 22, offset: 12.1 },
+  { y: 23, scale: .86, duration: 29, offset: 4.9 },
+  { y: 35, scale: .67, duration: 29, offset: 3.6 },
+];
+
+function JourneyScenery() {
+  return (
+    <div className={styles.scenery} data-testid="journey-scenery">
+      <svg viewBox="0 0 600 125" preserveAspectRatio="none" fill="none" focusable="false">
+        <g transform="translate(0 15)">
+          {layers.map(([id, seconds]) => (
+            <g key={id} className={styles.layer} data-layer={id} style={{ animationDuration: seconds + "s" }}>
+              <use href={`/journey-dhaka.svg#${id}`} />
+              <use href={`/journey-dhaka.svg#${id}`} x="600" />
+            </g>
+          ))}
+        </g>
+        {birds.map(({ y, scale, duration, offset }, i) => (
+          <g key={i} transform={`translate(${Math.round(670 * offset / duration - 35)} 0)`} className={styles.bird} fill={i < 3 ? "#417d74" : "#61988f"}
+            style={{ animationDuration: duration + "s", animationDelay: -offset + "s" }}>
+            <g transform={`translate(0 ${y}) scale(${scale})`}>
+              <g className={styles.glide} style={{ animationDelay: -i * .65 + "s" }}>
+                <path className={styles.wings} style={{ animationDelay: -i * .43 + "s" }}
+                  d="M0-1Q-5-10-13-6Q-6-7-1 2H1Q6-7 13-6Q5-10 0-1Z" />
+                <path d="M-2 0q.5-2.1 3.7-1.2l2.3.8-1.9.6L.3 2.6-2 3.6l.7-2.3Z" />
+              </g>
+            </g>
+          </g>
+        ))}
+      </svg>
     </div>
   );
 }

@@ -1175,6 +1175,22 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     return page;
   }
   const panel = (page) => page.getByTestId("rescue-progress");
+  async function checkScenery(page, running) {
+    const scenery = panel(page).getByTestId("journey-scenery");
+    await scenery.waitFor();
+    const motion = await scenery.evaluate(node => {
+      const layers = [...node.querySelectorAll("[data-layer]")];
+      const flock = node.querySelectorAll("svg > g:not(:first-child)");
+      const animations = node.getAnimations({ subtree: true });
+      return {
+        layers: layers.length, birds: flock.length,
+        states: [...new Set(animations.map(animation => animation.playState))],
+        count: animations.length,
+      };
+    });
+    assert.ok(motion.layers >= 3 && motion.birds >= 2 && motion.count >= motion.layers + motion.birds);
+    assert.deepEqual(motion.states, [running ? "running" : "paused"]);
+  }
   async function phase(page, id, state = "active") {
     await page.locator(`[data-testid="rescue-progress"][data-phase="${id}"][data-state="${state}"]`).waitFor({ timeout: 15_000 });
   }
@@ -1186,7 +1202,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     const adminCookie = (await login("ADMIN")).cookie;
     const admin = await pageFor(adminCookie, 1440);
     await admin.goto("/admin/rescues");
-    await admin.locator("tbody tr").filter({ hasText: r.donation.title }).first().getByRole("button").click();
+    await admin.getByTestId("rescue-board").getByRole("article").filter({ hasText: r.donation.title }).first().getByRole("button").click();
     await phase(admin, "rider");
     const detail = "/api/admin/rescues?id=" + encodeURIComponent(r.claim.id);
     assert.equal((await request(detail, { cookie: r.donor })).status, 403);
@@ -1205,14 +1221,21 @@ test("browser animated rescue progress follows real handovers across donor NGO a
       assert.equal(await panel(page).getAttribute("data-motion"), "running");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     }
+    await checkScenery(rider, false);
     // Use the real rider action. Other devices must update without reload.
     await rider.getByRole("button", { name: uiName("Start pickup trip"), exact: true }).click();
     await phase(rider, "rider");
     await panel(rider).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor();
     await Promise.all([donor, ngo].map((page) => panel(page).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor({ timeout: 15_000 })));
+    await checkScenery(rider, true);
+    await panel(rider).getByRole("button", { name: uiName("Pause animation"), exact: true }).click();
+    await checkScenery(rider, false);
+    await panel(rider).getByRole("button", { name: uiName("Play animation"), exact: true }).click();
+    await checkScenery(rider, true);
     await rider.getByRole("button", { name: uiName("I have arrived at pickup"), exact: true }).click();
     await phase(rider, "rider");
     await panel(rider).getByRole("heading", { name: uiName("At donor location"), exact: true }).waitFor();
+    await checkScenery(rider, false);
     const pickupCode = await issue(r, "PICKUP");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(pickupCode);
     await rider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).click();
@@ -1252,6 +1275,9 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     assert.equal(await panel(rider).getByRole("button", { name: uiName("Pause animation"), exact: true }).isVisible(), false);
     assert.equal(await panel(rider).evaluate((root) => [...root.querySelectorAll("*")].some((node) => getComputedStyle(node).animationName !== "none")), false);
     await rider.emulateMedia({ reducedMotion: "no-preference" });
+    await rider.getByRole("button", { name: uiName("I have arrived at the NGO"), exact: true }).click();
+    await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).waitFor();
+    await checkScenery(rider, false);
     const deliveryCode = await issue(r, "DELIVERY");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(deliveryCode);
     await rider.getByRole("button", { name: uiName("Confirm delivery"), exact: true }).click();
