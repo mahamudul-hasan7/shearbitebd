@@ -620,7 +620,7 @@ export function HomeView() {
 
         {/* Mobile Slide-down Drawer */}
         {isMobileMenuOpen && (
-          <div className={cn("border-t border-slate-200/60 bg-white/98 backdrop-blur-2xl px-4 py-5 shadow-2xl lg:hidden animate-in slide-in-from-top duration-200 overflow-y-auto overscroll-contain touch-pan-y", isScrolled ? "max-h-[calc(100dvh-3.75rem)]" : "max-h-[calc(100dvh-4.75rem)] sm:max-h-[calc(100dvh-5.25rem)]")}>
+          <div className={cn("border-t border-slate-200/60 bg-white/98 backdrop-blur-2xl px-4 py-5 shadow-2xl lg:hidden animate-in slide-in-from-top duration-200 overflow-y-auto overscroll-contain touch-pan-y", isScrolled ? "max-h-[calc(var(--app-dvh)-3.75rem)]" : "max-h-[calc(var(--app-dvh)-4.75rem)] sm:max-h-[calc(var(--app-dvh)-5.25rem)]")}>
             <nav className="grid gap-1.5">
               {navLinks.map((item) => (
                 <a

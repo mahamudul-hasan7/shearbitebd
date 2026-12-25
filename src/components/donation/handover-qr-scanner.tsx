@@ -40,13 +40,13 @@ export function HandoverQrScanner({ claimId, kind, onScan, onUseOtp, onClose }: 
   useEffect(() => {
     mounted.current = true;
     const current = dialog.current, opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
+    const previousOverflow = document.documentElement.style.overflow;
     current?.showModal();
-    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     return () => {
       mounted.current = false;
       if (current?.open) current.close();
-      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousOverflow;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);

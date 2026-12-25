@@ -55,14 +55,21 @@ export function NotificationPopover({ notificationHref, className }: { role: Por
     if (!mounted) return;
     const current = dialog.current;
     const opener = trigger.current;
-    const previous = document.body.style.overflow;
+    const previous = document.documentElement.style.overflow;
     closing.current = false;
     const position = () => {
+      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
       const box = opener?.getBoundingClientRect();
-      current?.style.setProperty("--notice-right", `${Math.max(12, innerWidth - (box?.right || innerWidth - 16))}px`);
-      current?.style.setProperty("--notice-top", `${Math.min((box?.bottom || 64) + 12, innerHeight - 140)}px`);
+      const vw = innerWidth / zoom;
+      const vh = innerHeight / zoom;
+      const right = box ? box.right / zoom : vw - 16;
+      const bottom = box ? box.bottom / zoom : 64;
+      current?.style.setProperty("--notice-right", `${Math.max(12, vw - right)}px`);
+      current?.style.setProperty("--notice-top", `${Math.min(bottom + 12, vh - 140)}px`);
     };
-    position(); current?.showModal(); document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    position();
+    current?.showModal();
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       if (panel.current) motions.current.push(panel.current.animate([{ opacity:0, transform:"translateY(-10px) scale(.985)" },{ opacity:1, transform:"translateY(0) scale(1)" }], { duration:200, easing:"cubic-bezier(.16,1,.3,1)", fill:"both" }));
       if (backdrop.current) motions.current.push(backdrop.current.animate([{opacity:0},{opacity:1}],{duration:180,fill:"both"}));
@@ -70,7 +77,7 @@ export function NotificationPopover({ notificationHref, className }: { role: Por
     window.addEventListener("resize", position);
     return () => {
       window.removeEventListener("resize", position); motions.current.forEach(a => a.cancel()); motions.current = [];
-      current?.close(); document.body.style.overflow = previous; closing.current = false; opener?.focus({preventScroll:true});
+      current?.close(); document.documentElement.style.overflow = previous; closing.current = false; opener?.focus({preventScroll:true});
     };
   }, [mounted]);
 

@@ -21,12 +21,12 @@ export function DiscoveryDialog({
     ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current,
-      previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+      previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
     dialog?.showModal();
     return () => {
       dialog?.close();
-      document.body.style.overflow = previous;
+      document.documentElement.style.overflow = previous;
     };
   }, []);
   return (

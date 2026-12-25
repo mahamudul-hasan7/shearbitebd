@@ -145,14 +145,14 @@ export function RiderIncomingOffer() {
     if (!offerId) return;
     const current = dialog.current;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-    const previous = document.body.style.overflow;
+    const previous = document.documentElement.style.overflow;
     closing.current = false;
-    current?.showModal(); document.body.style.overflow = "hidden";
+    current?.showModal(); document.documentElement.style.overflow = "hidden";
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       if (panel.current) animations.current.push(panel.current.animate([{opacity:0,transform:"translateY(28px) scale(.98)"},{opacity:1,transform:"translateY(0) scale(1)"}],{duration:240,easing:"cubic-bezier(.16,1,.3,1)",fill:"both"}));
       if (backdrop.current) animations.current.push(backdrop.current.animate([{opacity:0},{opacity:1}],{duration:180,fill:"both"}));
     }
-    return () => { animations.current.forEach(a => a.cancel()); animations.current = []; current?.close(); document.body.style.overflow = previous; closing.current = false; focused?.focus({preventScroll:true}); };
+    return () => { animations.current.forEach(a => a.cancel()); animations.current = []; current?.close(); document.documentElement.style.overflow = previous; closing.current = false; focused?.focus({preventScroll:true}); };
   }, [offerId]);
 
   if (!visible) return null;

@@ -116,7 +116,7 @@ export function ExecutiveDialog({
       <div
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          "relative flex w-full max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-white/95 bg-[radial-gradient(circle_at_92%_6%,rgba(16,185,129,0.11),transparent_42%),radial-gradient(circle_at_8%_14%,rgba(56,189,248,0.08),transparent_38%),linear-gradient(165deg,rgba(255,255,255,0.98),rgba(247,251,249,0.96))] text-ink-900 shadow-[0_32px_90px_-16px_rgba(2,24,18,0.52),inset_0_1px_0_rgba(255,255,255,1)]",
+          "relative flex w-full max-h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border border-white/95 bg-[radial-gradient(circle_at_92%_6%,rgba(16,185,129,0.11),transparent_42%),radial-gradient(circle_at_8%_14%,rgba(56,189,248,0.08),transparent_38%),linear-gradient(165deg,rgba(255,255,255,0.98),rgba(247,251,249,0.96))] text-ink-900 shadow-[0_32px_90px_-16px_rgba(2,24,18,0.52),inset_0_1px_0_rgba(255,255,255,1)]",
           SIZE_CLASSES[size],
         )}
       >

@@ -41,8 +41,8 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  width: min(248px, calc(100vw - 24px));
-  max-height: calc(100dvh - var(--offset) - 66px);
+  width: min(248px, calc(var(--app-vw) - 24px));
+  max-height: calc(var(--app-dvh) - var(--offset) - 66px);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--role-border, #badfce);
@@ -124,5 +124,5 @@
 .switcher[data-inline="true"] .panel {
   top: calc(100% + 6px);
   bottom: auto;
-  max-height: calc(100dvh - 126px);
+  max-height: calc(var(--app-dvh) - 126px);
 }

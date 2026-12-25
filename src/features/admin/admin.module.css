@@ -2,7 +2,7 @@
   --glass: var(--glass-surface-strong);
   --glass-line: var(--glass-border);
   --glass-shadow: var(--glass-shadow-card);
-  min-height: 100dvh;
+  min-height: var(--app-dvh);
   display: grid;
   grid-template-columns: 242px minmax(0, 1fr);
   color: var(--ink-900);
@@ -42,7 +42,7 @@
 .sidebar {
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--app-dvh);
   padding: 32px 18px 18px;
   background: linear-gradient(165deg, var(--brand-900), var(--brand-800));
   color: white;
@@ -986,7 +986,7 @@
   margin: auto;
   padding: 0;
   width: min(650px, calc(100% - 32px));
-  max-height: calc(100dvh - 48px);
+  max-height: calc(var(--app-dvh) - 48px);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-panel);
   background: var(--glass-modal);
@@ -1582,7 +1582,7 @@
   }
   .dialog {
     width: calc(100% - 20px);
-    max-height: calc(100dvh - 24px);
+    max-height: calc(var(--app-dvh) - 24px);
     border-radius: 20px;
   }
   .dialogHeader {

@@ -184,7 +184,7 @@ export function ProfilePopover({
           className={cn(
             theme.profilePopoverPanel,
             closing && theme.profilePopoverClosing,
-            "fixed right-3 top-[4.25rem] z-50 grid max-h-[calc(100dvh-5rem)] w-[min(18rem,calc(100vw-1.5rem))] gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_20px_48px_-14px_rgba(15,23,42,0.28)] sm:absolute sm:right-0 sm:top-12 sm:w-76 sm:p-4",
+            "fixed right-3 top-[4.25rem] z-50 grid max-h-[calc(var(--app-dvh)-5rem)] w-[min(18rem,calc(var(--app-vw)-1.5rem))] gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_20px_48px_-14px_rgba(15,23,42,0.28)] sm:absolute sm:right-0 sm:top-12 sm:w-76 sm:p-4",
           )}
         >
           <div className={theme.profilePopoverItem} style={nextItemStyle()}>

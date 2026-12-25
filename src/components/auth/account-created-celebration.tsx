@@ -93,7 +93,7 @@ export function AccountCreatedCelebration({
             onClick={() => setPopupOpen(false)}
           >
             <div
-              className="animate-popup-pop relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/85 bg-white/95 backdrop-blur-2xl shadow-[0_28px_72px_rgba(2,44,34,0.38)]"
+              className="animate-popup-pop relative flex max-h-[calc(var(--app-dvh)-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/85 bg-white/95 backdrop-blur-2xl shadow-[0_28px_72px_rgba(2,44,34,0.38)]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Branded Popup Header */}

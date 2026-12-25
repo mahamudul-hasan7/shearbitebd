@@ -110,10 +110,10 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
     if (!menuOpen) return;
     const current = dialog.current;
     const opener = trigger.current;
-    const previous = document.body.style.overflow;
+    const previous = document.documentElement.style.overflow;
     closing.current = false;
     current?.showModal();
-    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const panel = menuPanel.current;
     const backdrop = menuBackdrop.current;
     if (panel && backdrop && typeof panel.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -131,7 +131,7 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
       menuAnimations.current = [];
       closing.current = false;
       current?.close();
-      document.body.style.overflow = previous;
+      document.documentElement.style.overflow = previous;
       opener?.focus({ preventScroll: true });
     };
   }, [menuOpen]);

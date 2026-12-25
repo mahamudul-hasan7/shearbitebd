@@ -12,12 +12,12 @@ export function HowItWorksVideo({ trigger, onClose }: { trigger: HTMLButtonEleme
 
   useLayoutEffect(() => {
     const element = dialog.current!;
-    const previousOverflow = document.body.style.overflow;
+    const previousOverflow = document.documentElement.style.overflow;
     element.showModal();
-    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     return () => {
       element.close();
-      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousOverflow;
       trigger.focus({ preventScroll: true });
     };
   }, [trigger]);
@@ -40,7 +40,7 @@ export function HowItWorksVideo({ trigger, onClose }: { trigger: HTMLButtonEleme
         referrerPolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
-        className="block aspect-video max-h-[calc(100dvh-5.5rem)] w-full border-0 bg-black"
+        className="block aspect-video max-h-[calc(var(--app-dvh)-5.5rem)] w-full border-0 bg-black"
       />
     </dialog>
   );

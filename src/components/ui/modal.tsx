@@ -42,7 +42,7 @@ export function Modal({
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        className={cn("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-panel border border-white/80 bg-white/82 p-0 shadow-dialog backdrop-blur-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-md sm:w-[calc(100%-2rem)]", sizes[size])}
+        className={cn("m-auto max-h-[calc(var(--app-dvh)-2rem)] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-panel border border-white/80 bg-white/82 p-0 shadow-dialog backdrop-blur-2xl backdrop:bg-slate-900/35 backdrop:backdrop-blur-md sm:w-[calc(100%-2rem)]", sizes[size])}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/65 p-5 sm:p-6">
           <div>

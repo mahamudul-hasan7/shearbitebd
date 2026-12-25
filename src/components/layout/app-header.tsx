@@ -145,11 +145,11 @@ export function AppHeader({
   }, []);
   useEffect(() => {
     if (!drawerOpen) return;
-    const previous = document.body.style.overflow;
+    const previous = document.documentElement.style.overflow;
     const dialog = drawer.current;
     const opener = menuButton.current;
     if (dialog && !dialog.open) dialog.showModal();
-    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const desktop = window.matchMedia("(min-width: 1024px)");
     const onResize = () => {
       if (desktop.matches) closeDrawerImmediate();
@@ -158,7 +158,7 @@ export function AppHeader({
     return () => {
       desktop.removeEventListener("change", onResize);
       dialog?.close();
-      document.body.style.overflow = previous;
+      document.documentElement.style.overflow = previous;
       opener?.focus({ preventScroll: true });
     };
   }, [drawerOpen, closeDrawerImmediate]);
@@ -304,7 +304,7 @@ export function AppHeader({
             className={cn(
               theme.theme,
               drawerClosing && theme.mobileDrawerClosing,
-              "fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-transparent p-0",
+              "fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0",
             )}
           >
             <button
@@ -320,7 +320,7 @@ export function AppHeader({
             <aside
               className={cn(
                 theme.mobileDrawerPanel,
-                "relative flex h-full w-[min(86vw,22rem)] flex-col rounded-r-3xl border-r border-slate-200/90 bg-white p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
+                "relative flex h-full w-[min(86%,22rem)] flex-col rounded-r-3xl border-r border-slate-200/90 bg-white p-4 shadow-2xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
               )}
             >
               <div className="mb-4 flex shrink-0 items-center justify-between border-b border-white/60 pb-3">

@@ -37,8 +37,8 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-strong: var(--info-strong);
-  --font-sans: 'Inter', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Inter', 'Hind Siliguri', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Hind Siliguri', monospace;
   --radius-sm: 0.625rem;
   --radius-card: 1.375rem;
@@ -108,11 +108,15 @@
   --info: #3b82f6;
   --info-soft: #eff6ff;
   --info-strong: #1d4ed8;
-  --font-sans: 'Inter', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Inter', 'Hind Siliguri', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Hind Siliguri', monospace;
   --sidebar-width: 17.5rem;
   --page-max-width: 90rem;
+  --app-vw: 100vw;
+  --app-vh: 100vh;
+  --app-dvh: 100dvh;
+  --app-svh: 100svh;
 
   /* Executive NagarAI Desktop Theme Tokens */
   --executive-sidebar-bg: #03271d;
@@ -166,6 +170,7 @@
 html {
   background: var(--canvas);
   overflow-x: clip;
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -174,10 +179,49 @@ html {
   touch-action: manipulation;
 }
 
+@media (max-width: 767px) {
+  @supports (zoom: 0.8) {
+    html {
+      zoom: 0.8;
+    }
+
+    :root {
+      --app-vw: 125vw;
+      --app-vh: 125vh;
+      --app-dvh: 125dvh;
+      --app-svh: 125svh;
+    }
+
+    .min-h-screen {
+      min-height: var(--app-vh);
+    }
+
+    .h-screen {
+      height: var(--app-vh);
+    }
+
+    .min-h-dvh {
+      min-height: var(--app-dvh);
+    }
+
+    .min-h-svh {
+      min-height: var(--app-svh);
+    }
+
+    .h-dvh {
+      height: 100%;
+    }
+
+    .w-screen {
+      width: 100%;
+    }
+  }
+}
+
 body {
   margin: 0;
   min-width: 20rem;
-  min-height: 100vh;
+  min-height: var(--app-vh);
   background: var(--canvas);
   color: var(--ink-900);
   font-family: var(--font-sans);
@@ -236,6 +280,15 @@ select {
   textarea,
   select {
     font-size: max(16px, 1em);
+  }
+}
+
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  textarea,
+  select {
+    /* Counter html { zoom: 0.8 } so mobile browsers keep >= 16px visual input size (no auto-zoom). */
+    font-size: max(20px, 1em);
   }
 }
 
