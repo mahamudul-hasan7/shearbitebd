@@ -159,6 +159,14 @@ export async function runCoordinationBrowserChecks({
       await donor.getByTestId("live-rider-gps-banner").getByText("1 hour ago").waitFor();
       await rider.getByTestId("toggle-live-gps").click();
       await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
+    } else {
+      const disclosure = rider.getByTestId("rescue-journey-map").locator("summary").first();
+      await disclosure.click();
+      await rider.getByText("Location sharing", { exact: true }).click();
+      await rider.getByTestId("gps-unavailable").getByText(/HTTPS/).waitFor();
+      assert.equal(await rider.getByTestId("toggle-live-gps").count(), 0);
+      assert.equal(await rider.getByTestId("send-gps-pin").count(), 0);
+      await disclosure.click();
     }
     for (const page of [rider,donor]) {
       await page.getByTestId("rescue-journey-map").locator("summary").first().click();

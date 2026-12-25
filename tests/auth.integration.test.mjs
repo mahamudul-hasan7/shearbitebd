@@ -3457,6 +3457,13 @@ test("browser rider mobile workflow keeps the mission action visible and refresh
   await runRiderMobileWorkflowChecks({ base, prisma, assignedRescue, request, issue, login });
 });
 
+test("browser rider mobile workflow completes a mission in the full map", {
+  skip: process.env.RUN_RIDER_MOBILE_WORKFLOW_BROWSER !== "1", timeout: 180_000,
+}, async () => {
+  const { checkMissionMapSheet } = await import("./mission-map-sheet-browser.mjs");
+  await checkMissionMapSheet({ base, prisma, assignedRescue, issue, handover });
+});
+
 function qrHelpers() { return { base, prisma, request, login, secondLogin, assignedRescue, handover, saveReceipt }; }
 test("QR handover validates mission stage identity and keeps credentials private", async () => {
   const { qrAccessChecks } = await import("./handover-qr.integration.mjs"); await qrAccessChecks(qrHelpers());

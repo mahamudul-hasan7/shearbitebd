@@ -1,4 +1,5 @@
 "use client";
+import { MissionMapSheet } from "./mission-map-sheet";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
 import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
@@ -78,9 +79,13 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   const lock = useRef(false);
   const task = useRef<HTMLDivElement>(null);
   function focusNextStep() {
-    window.requestAnimationFrame(() => task.current?.scrollIntoView({
-      block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    }));
+    window.requestAnimationFrame(() => {
+      // The sheet scrolls its own content when the stage changes.
+      if (task.current?.closest("dialog")) return;
+      task.current?.scrollIntoView({
+        block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
   }
 
   useEffect(() => {
@@ -169,6 +174,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     );
   const liveClaimId = active ? mission?.claimId : undefined;
   const gpsSharing = Boolean(liveClaimId && gpsClaim === liveClaimId);
+  const gpsUnavailable =
+    typeof window === "undefined" ? undefined :
+    !window.isSecureContext ? "GPS requires HTTPS or localhost. You can still view the route and use Directions." :
+    !navigator.geolocation ? "Location access is unavailable on this browser." : undefined;
+  const gpsLive = gpsSharing && isLiveRiderFix(mission?.riderLocationSharing, mission?.riderLocationAt, now);
   useEffect(() => {
     if (!gpsSharing || !liveClaimId) return;
     let active = true;
@@ -194,9 +204,11 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     }, error => {
       if (!active) return;
       if (error.code === error.PERMISSION_DENIED) {
-        onError(new Error("Allow location permission in your browser to share live GPS."));
+        onError(new Error("Location access was blocked. Check both device location services and the site permission, then try again."));
       } else {
-        setGpsError("Waiting for GPS signal...");
+        setGpsError(error.code === error.TIMEOUT
+          ? "GPS timed out. Waiting for a new location…"
+          : "Waiting for GPS signal...");
       }
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
 
@@ -215,10 +227,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
   }, [gpsSharing, liveClaimId, updateLiveLocation, stopLiveLocation]);
 
   async function sendCurrentPinOnce() {
-    if (!liveClaimId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setGpsError("Location access is unavailable on this browser.");
-      return;
-    }
+    if (!liveClaimId || gpsUnavailable) return;
     setGpsBusy(true);
     setGpsError(undefined);
     navigator.geolocation.getCurrentPosition(
@@ -238,8 +247,10 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         setGpsBusy(false);
         setGpsError(
           err.code === err.PERMISSION_DENIED
-            ? "Allow location permission in your browser to share live GPS."
-            : "Could not read GPS location. Try again outdoors or near a window.",
+            ? "Location access was blocked. Check both device location services and the site permission, then try again."
+            : err.code === err.TIMEOUT
+              ? "GPS timed out. Try again."
+              : "Could not read GPS location. Try again outdoors or near a window.",
         );
       },
       { enableHighAccuracy: true, timeout: 10000 },
@@ -337,6 +348,358 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       setBusy(false);
     }
   }
+  const layout = active && stageAction ? "trip" : "handover";
+  // Freeze the disclosure key while a handover advances inside the dialog.
+  const [mapLayout, setMapLayout] = useState<typeof layout | null>(null);
+  const inMap = !!(mapLayout && (mission?.pickupCoordinates || mission?.dropoffCoordinates || mission?.riderCoordinates));
+  // Completing or releasing a mission can unmount the map before its dialog fires close.
+  if (mapLayout && !inMap) setMapLayout(null);
+  const retryNotice = stale && (
+    <div role="alert" data-error="true" className={styles.notice}>
+      <p>
+        {tx(
+          "Mission updates could not load. Refresh to reconnect before continuing.",
+        )}
+      </p>
+      <Button
+        variant="outline"
+        onClick={() => setRevision((value) => value + 1)}
+      >
+        {tx("Try again")}
+      </Button>
+    </div>
+  );
+  const actions = mission && (
+    <div ref={task} className={mobile.task} data-testid="rider-current-task">
+      {active && stageAction ? (
+        <section data-testid="rescue-next-action" className={`liquid-glass-card ${mobile.stop}`}>
+          <div className={mobile.destination}>
+            <span className={mobile.stopLabel}>
+              <MapPin size={16} aria-hidden="true" />{tx(delivering ? "Delivery stop" : "Pickup stop")}
+            </span>
+            <h2>{delivering ? mission.ngoName : mission.donorName}</h2>
+            <p>{destination}</p>
+            {deadline && (
+              <div className={mobile.deadline}>
+                <Clock3 size={15} aria-hidden="true" />
+                {tx(delivering ? "Safety deadline" : "Pick up by")}
+                <time dateTime={deadline}>
+                  {new Date(deadline).toLocaleString(locale, { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                </time>
+              </div>
+            )}
+          </div>
+          <div className={mobile.stopActions}>
+            {(routeHref || handoverPhone) && (
+              <div className={mobile.stopTools}>
+                {handoverPhone && (
+                  <a href={`tel:${handoverPhone}`} aria-label={callLabel}>
+                    <Phone size={16} aria-hidden="true" />{tx("Call")}
+                  </a>
+                )}
+                {routeHref && (
+                  <a href={routeHref} aria-label={routeLabel} target="_blank" rel="noopener noreferrer">
+                    <Navigation size={16} aria-hidden="true" />{tx(target ? "Directions" : "Find on map")}
+                  </a>
+                )}
+              </div>
+            )}
+            <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
+              {tx(RIDER_STAGE_ACTIONS[stageAction])}
+            </Button>
+          </div>
+          <ButtonLink variant="outline" href={ROUTES.volunteer.reportIssue(mission.id)}>{tx("Report an issue")}</ButtonLink>
+          {releaseControl}
+        </section>
+      ) : !codeAction || !active ? (
+        <RescueNextAction model={model} stale={stale}>
+          {model.action === "REPORT_ISSUE" && (
+            <ButtonLink
+              href={ROUTES.volunteer.reportIssue(mission.id)}
+              variant="danger"
+            >
+              {tx("Report an issue / history")}
+            </ButtonLink>
+          )}
+          {["DELIVERED", "DISTRIBUTED"].includes(
+            mission.claimStatus || "",
+          ) && (
+            <ButtonLink href={ROUTES.volunteer.history} variant="outline">
+              {tx("View mission history")}
+            </ButtonLink>
+          )}
+        </RescueNextAction>
+      ) : null}
+      {notice && (
+        <p
+          role={notice.success ? "status" : "alert"}
+          className={styles.notice}
+          data-error={!notice.success}
+        >
+          {tx(notice.message)}
+        </p>
+      )}
+      {active && codeAction && (
+        <section
+          className={styles.panel}
+          id="mission-action"
+          data-testid="mission-handover"
+        >
+          <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
+            <div>
+              <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
+              <h2>
+                {tx(
+                  model.action === "PICKUP_CODE"
+                    ? "Verify food pickup"
+                    : "Verify food delivery",
+                )}
+              </h2>
+            </div>
+            {(routeHref || handoverPhone) && (
+              <div className={mobile.handoverTools}>
+                {routeHref && (
+                  <a href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
+                    <Navigation size={18} aria-hidden="true" />
+                  </a>
+                )}
+                {handoverPhone && (
+                  <a href={`tel:${handoverPhone}`} aria-label={callLabel} title={callLabel}>
+                    <Phone size={18} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
+            <p className="col-span-full">
+              {tx(delivering ? "After handing over the food, scan the NGO’s QR or enter its code."
+                : "When you receive the food, scan the donor’s QR or enter their code.")}
+            </p>
+            {delivering && <div className={mobile.deliveryAddress}>
+              <strong>{mission.ngoName}</strong> · {destination}
+            </div>}
+          </div>
+          <div className={styles.panelBody}>
+            <form className={styles.codeForm} data-testid="handover-inputs" onSubmit={verify}>
+              <div className={styles.scanner}>
+                <QrCode size={62} strokeWidth={1.4} aria-hidden="true"/>
+                <strong>{tx(delivering ? "Scan delivery QR":"Scan donor QR")}</strong>
+              <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                  disabled={busy || stale || readingQrImage}
+                  leftIcon={<QrCode className="size-4" aria-hidden="true" />}
+                  onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
+                >
+                  {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
+                  disabled={busy || stale || readingQrImage}
+                  leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
+                  onClick={() => qrImageInput.current?.click()}
+                >
+                  {tx("Choose QR image")}
+                </Button>
+                <input
+                  ref={qrImageInput}
+                  type="file"
+                  hidden
+                  tabIndex={-1}
+                  accept={handoverQrImageTypes}
+                  data-testid="mission-qr-image"
+                  onChange={event => void chooseQrImage(event)}
+                />
+                {!cameraAvailable && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="col-span-2 h-auto min-h-11 border-emerald-300/90 bg-emerald-50/75 px-3 py-2 text-center font-bold leading-snug text-emerald-900 hover:bg-emerald-100/80"
+                      disabled={busy || stale || readingQrImage}
+                      leftIcon={<Camera className="size-4" aria-hidden="true" />}
+                      data-testid="mission-qr-camera-btn"
+                      onClick={() => qrCameraInput.current?.click()}
+                    >
+                      {tx("Open phone camera")}
+                    </Button>
+                    <input
+                      ref={qrCameraInput}
+                      type="file"
+                      hidden
+                      tabIndex={-1}
+                      accept={handoverQrCameraTypes}
+                      capture="environment"
+                      data-testid="mission-qr-camera"
+                      onChange={event => void chooseQrImage(event, true)}
+                    />
+                  </>
+                )}
+              </div>
+              {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
+              {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
+              {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
+              </div>
+              <div className={styles.manualCode}>
+              {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
+                <p className="font-semibold">{tx("QR ready to verify")}</p>
+                <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
+              </div> : <Input
+                id={otpId}
+                label={tx("Six-digit handover code")}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                value={pin}
+                disabled={busy || stale || readingQrImage}
+                onChange={(event) =>
+                  setPin(event.target.value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6)).replace(/\D/g, ""))
+                }
+              />}
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  fullWidth
+                  id={confirmId}
+                  type="submit"
+                  disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
+                >
+                  {tx(
+                    busy
+                      ? "Verifying…"
+                      : model.action === "PICKUP_CODE"
+                        ? "Confirm pickup"
+                        : "Confirm delivery",
+                  )}
+                </Button>
+                {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
+              </div>
+              <p className={styles.status}>
+                {tx(
+                  "A code is single use. For an expired or locked code, ask its owner for a replacement.",
+                )}
+              </p>
+              </div>
+            </form>
+            {releaseControl}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+  const checkpoints = mission && (
+    <>
+      <div className={`${styles.rescueIdentity} ${mobile.missionSummary}`}>
+        <div className={styles.summaryInfo}>
+          <span className={styles.reference}>
+            {tx("Claim reference")} · {mission.claimId}
+          </span>
+          <h2>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
+          <p>
+            {mission.donorName} → {mission.ngoName}
+          </p>
+        </div>
+        {mission.claimId && session && (
+          <MissionChat
+            key={`${session.id}:${mission.claimId}`}
+            userId={session.id}
+            claimId={mission.claimId}
+            title={mission.foodTitle}
+            closed={isMissionChatClosed(mission.claimStatus)}
+          />
+        )}
+      </div>
+      <RescueProgress
+        journey
+        collapsibleSteps
+        status={mission.claimStatus || "ASSIGNED"}
+        routeStage={mission.currentStage}
+        publishedAt={mission.publishedAt}
+        reservedAt={mission.reservedAt}
+        assignedAt={mission.assignedAt}
+        pickedUpAt={mission.pickedUpAt}
+        deliveredAt={mission.deliveredAt}
+        distributedAt={mission.distributedAt}
+        updatedAt={mission.updatedAt}
+        cancellationReason={mission.cancellationReason}
+        stale={stale}
+      />
+    </>
+  );
+  const missionDetails = mission && (
+    <>
+      <div className={styles.grid}>
+        <div className={styles.column}>
+          <div className={styles.contacts}>
+            <RescueContactCard
+              title="Pickup from donor"
+              name={mission.donorName}
+              address={pickupLabel}
+              contact={mission.donorContact}
+              phone={mission.donorPhone}
+            />
+            <RescueContactCard
+              title="Deliver to NGO"
+              name={mission.ngoName}
+              address={deliveryLabel}
+              contact={mission.ngoContact}
+              phone={mission.ngoPhone}
+            />
+          </div>
+        </div>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <h2>{tx("Rescue essentials")}</h2>
+          </div>
+          <div className={styles.panelBody}>
+            <dl className={styles.facts}>
+              <div>
+                <dt>{tx("Estimated meals")}</dt>
+                <dd>{mission.servings.toLocaleString(locale)}</dd>
+              </div>
+              <div>
+                <dt>{tx("Storage condition")}</dt>
+                <dd>
+                  {tx(
+                    mission.storageCondition
+                      .toLowerCase()
+                      .replaceAll("_", " "),
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{tx("Donor-declared safe deadline:")}</dt>
+                <dd>
+                  {new Date(mission.safeDeadline).toLocaleString(locale, { timeZone: "Asia/Dhaka" })}
+                </dd>
+              </div>
+            </dl>
+            <ButtonLink
+              href={ROUTES.volunteer.reportIssue(mission.id)}
+              variant="outline"
+            >
+              {tx("Report an issue / history")}
+            </ButtonLink>
+          </div>
+        </section>
+      </div>
+      {mission.claimId && (
+        <details className={styles.disclosure}>
+          <summary>
+            {tx("Issues & rescue history")}
+            <ChevronDown size={17} />
+          </summary>
+          <div>
+            <IncidentPanel claimId={mission.claimId} />
+          </div>
+        </details>
+      )}
+    </>
+  );
   return (
     <PortalShell
       role="volunteer"
@@ -358,21 +721,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         {loading && !mission && (
           <LoadingSpinner label={tx("Loading assigned mission…")} />
         )}
-        {stale && (
-          <div role="alert" data-error="true" className={styles.notice}>
-            <p>
-              {tx(
-                "Mission updates could not load. Refresh to reconnect before continuing.",
-              )}
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => setRevision((value) => value + 1)}
-            >
-              {tx("Try again")}
-            </Button>
-          </div>
-        )}
+        {!inMap && retryNotice}
         {!loading && !mission && !stale && (
           <div className={styles.notice}>
             <p>{tx("No assigned mission is available for this account.")}</p>
@@ -383,407 +732,136 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         )}
         {mission && (
           <>
-              <RescueJourneyLayout view={active && stageAction ? "trip" : "handover"}
-              action={
-                <div ref={task} className={mobile.task} data-testid="rider-current-task">
-                  {active && stageAction ? (
-                    <section data-testid="rescue-next-action" className={`liquid-glass-card ${mobile.stop}`}>
-                      <div className={mobile.destination}>
-                        <span className={mobile.stopLabel}>
-                          <MapPin size={16} aria-hidden="true" />{tx(delivering ? "Delivery stop" : "Pickup stop")}
-                        </span>
-                        <h2>{delivering ? mission.ngoName : mission.donorName}</h2>
-                        <p>{destination}</p>
-                        {deadline && (
-                          <div className={mobile.deadline}>
-                            <Clock3 size={15} aria-hidden="true" />
-                            {tx(delivering ? "Safety deadline" : "Pick up by")}
-                            <time dateTime={deadline}>
-                              {new Date(deadline).toLocaleString(locale, { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-                            </time>
-                          </div>
-                        )}
-                      </div>
-                      <div className={mobile.stopActions}>
-                        {(routeHref || handoverPhone) && (
-                          <div className={mobile.stopTools}>
-                            {handoverPhone && (
-                              <a href={`tel:${handoverPhone}`} aria-label={callLabel}>
-                                <Phone size={16} aria-hidden="true" />{tx("Call")}
-                              </a>
-                            )}
-                            {routeHref && (
-                              <a href={routeHref} aria-label={routeLabel} target="_blank" rel="noopener noreferrer">
-                                <Navigation size={16} aria-hidden="true" />{tx(target ? "Directions" : "Find on map")}
-                              </a>
-                            )}
-                          </div>
-                        )}
-                        <Button fullWidth disabled={busy || stale} onClick={() => void progress(stageAction)}>
-                          {tx(RIDER_STAGE_ACTIONS[stageAction])}
-                        </Button>
-                      </div>
-                      <ButtonLink variant="outline" href={ROUTES.volunteer.reportIssue(mission.id)}>{tx("Report an issue")}</ButtonLink>
-                      {releaseControl}
-                    </section>
-                  ) : !codeAction || !active ? (
-                    <RescueNextAction model={model} stale={stale}>
-                      {model.action === "REPORT_ISSUE" && (
-                        <ButtonLink
-                          href={ROUTES.volunteer.reportIssue(mission.id)}
-                          variant="danger"
-                        >
-                          {tx("Report an issue / history")}
-                        </ButtonLink>
-                      )}
-                      {["DELIVERED", "DISTRIBUTED"].includes(
-                        mission.claimStatus || "",
-                      ) && (
-                        <ButtonLink href={ROUTES.volunteer.history} variant="outline">
-                          {tx("View mission history")}
-                        </ButtonLink>
-                      )}
-                    </RescueNextAction>
-                  ) : null}
-                  {notice && (
-                    <p
-                      role={notice.success ? "status" : "alert"}
-                      className={styles.notice}
-                      data-error={!notice.success}
-                    >
-                      {tx(notice.message)}
-                    </p>
-                  )}
-                  {active && codeAction && (
-                    <section
-                      className={styles.panel}
-                      id="mission-action"
-                      data-testid="mission-handover"
-                    >
-                      <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
-                        <div>
-                          <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
-                          <h2>
-                            {tx(
-                              model.action === "PICKUP_CODE"
-                                ? "Verify food pickup"
-                                : "Verify food delivery",
-                            )}
-                          </h2>
-                        </div>
-                        {(routeHref || handoverPhone) && (
-                          <div className={mobile.handoverTools}>
-                            {routeHref && (
-                              <a href={routeHref} aria-label={routeLabel} title={routeLabel} target="_blank" rel="noopener noreferrer">
-                                <Navigation size={18} aria-hidden="true" />
-                              </a>
-                            )}
-                            {handoverPhone && (
-                              <a href={`tel:${handoverPhone}`} aria-label={callLabel} title={callLabel}>
-                                <Phone size={18} aria-hidden="true" />
-                              </a>
-                            )}
-                          </div>
-                        )}
-                        <p className="col-span-full">
-                          {tx(delivering ? "After handing over the food, scan the NGO’s QR or enter its code."
-                            : "When you receive the food, scan the donor’s QR or enter their code.")}
-                        </p>
-                        {delivering && <div className={mobile.deliveryAddress}>
-                          <strong>{mission.ngoName}</strong> · {destination}
-                        </div>}
-                      </div>
-                      <div className={styles.panelBody}>
-                        <form className={styles.codeForm} data-testid="handover-inputs" onSubmit={verify}>
-                          <div className={styles.scanner}>
-                            <QrCode size={62} strokeWidth={1.4} aria-hidden="true"/>
-                            <strong>{tx(delivering ? "Scan delivery QR":"Scan donor QR")}</strong>
-                          <div role="group" aria-label={tx("Handover QR options")} className="grid grid-cols-2 gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                              disabled={busy || stale || readingQrImage}
-                              leftIcon={<QrCode className="size-4" aria-hidden="true" />}
-                              onClick={() => { setQrImage(undefined); setQrScannerKey(pinKey); }}
-                            >
-                              {tx(cameraAvailable ? "Scan handover QR" : "More QR options")}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="h-auto min-h-11 min-w-0 px-2.5 py-2 text-center leading-snug"
-                              disabled={busy || stale || readingQrImage}
-                              leftIcon={<ImageUp className="size-4" aria-hidden="true" />}
-                              onClick={() => qrImageInput.current?.click()}
-                            >
-                              {tx("Choose QR image")}
-                            </Button>
-                            <input
-                              ref={qrImageInput}
-                              type="file"
-                              hidden
-                              tabIndex={-1}
-                              accept={handoverQrImageTypes}
-                              data-testid="mission-qr-image"
-                              onChange={event => void chooseQrImage(event)}
-                            />
-                            {!cameraAvailable && (
-                              <>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="col-span-2 h-auto min-h-11 border-emerald-300/90 bg-emerald-50/75 px-3 py-2 text-center font-bold leading-snug text-emerald-900 hover:bg-emerald-100/80"
-                                  disabled={busy || stale || readingQrImage}
-                                  leftIcon={<Camera className="size-4" aria-hidden="true" />}
-                                  data-testid="mission-qr-camera-btn"
-                                  onClick={() => qrCameraInput.current?.click()}
-                                >
-                                  {tx("Open phone camera")}
-                                </Button>
-                                <input
-                                  ref={qrCameraInput}
-                                  type="file"
-                                  hidden
-                                  tabIndex={-1}
-                                  accept={handoverQrCameraTypes}
-                                  capture="environment"
-                                  data-testid="mission-qr-camera"
-                                  onChange={event => void chooseQrImage(event, true)}
-                                />
-                              </>
-                            )}
-                          </div>
-                          {!cameraAvailable && !qrProof && <p className={styles.status}>{tx("On this connection, choose a QR image or enter the six-digit code.")}</p>}
-                          {readingQrImage && <p role="status" className={styles.status}>{tx("Reading QR image…")}</p>}
-                          {currentQrImage?.error && <p role="alert" className="text-sm text-danger">{tx(currentQrImage.error)}</p>}
-                          </div>
-                          <div className={styles.manualCode}>
-                          {qrProof ? <div className="grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3" data-testid="scanned-handover-qr">
-                            <p className="font-semibold">{tx("QR ready to verify")}</p>
-                            <p className="text-sm">{tx("Confirm only after handing over the food. Scanning alone does not complete the handover.")}</p>
-                          </div> : <Input
-                            id={otpId}
-                            label={tx("Six-digit handover code")}
-                            autoComplete="one-time-code"
-                            inputMode="numeric"
-                            pattern="[0-9]{6}"
-                            maxLength={6}
-                            required
-                            value={pin}
-                            disabled={busy || stale || readingQrImage}
-                            onChange={(event) =>
-                              setPin(event.target.value.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 0x09e6)).replace(/\D/g, ""))
-                            }
-                          />}
-                          <div className="flex flex-wrap gap-2.5">
-                            <Button
-                              fullWidth
-                              id={confirmId}
-                              type="submit"
-                              disabled={busy || stale || readingQrImage || (!qrProof && pin.length !== 6)}
-                            >
-                              {tx(
-                                busy
-                                  ? "Verifying…"
-                                  : model.action === "PICKUP_CODE"
-                                    ? "Confirm pickup"
-                                    : "Confirm delivery",
-                              )}
-                            </Button>
-                            {qrProof && <Button type="button" variant="outline" disabled={busy || stale} onClick={useOtp}>{tx("Use six-digit code instead")}</Button>}
-                          </div>
-                          <p className={styles.status}>
-                            {tx(
-                              "A code is single use. For an expired or locked code, ask its owner for a replacement.",
-                            )}
-                          </p>
-                          </div>
-                        </form>
-                        {releaseControl}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              }
-              progress={
-                <>
-                  <div className={`${styles.rescueIdentity} ${mobile.missionSummary}`}>
-                    <div className={styles.summaryInfo}>
-                      <span className={styles.reference}>
-                        {tx("Claim reference")} · {mission.claimId}
-                      </span>
-                      <h2>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
-                      <p>
-                        {mission.donorName} → {mission.ngoName}
-                      </p>
-                    </div>
-                    {mission.claimId && session && (
-                      <MissionChat
-                        key={`${session.id}:${mission.claimId}`}
-                        userId={session.id}
-                        claimId={mission.claimId}
-                        title={mission.foodTitle}
-                        closed={isMissionChatClosed(mission.claimStatus)}
-                      />
-                    )}
-                  </div>
-                  <RescueProgress
-                    journey
-                    collapsibleSteps
-                    status={mission.claimStatus || "ASSIGNED"}
-                    routeStage={mission.currentStage}
-                    publishedAt={mission.publishedAt}
-                    reservedAt={mission.reservedAt}
-                    assignedAt={mission.assignedAt}
-                    pickedUpAt={mission.pickedUpAt}
-                    deliveredAt={mission.deliveredAt}
-                    distributedAt={mission.distributedAt}
-                    updatedAt={mission.updatedAt}
-                    cancellationReason={mission.cancellationReason}
-                    stale={stale}
-                  />
-                </>
-              }
+            <RescueJourneyLayout
+              view={layout}
+              action={!inMap && actions}
+              progress={!inMap && checkpoints}
               map={
-                  <RescueMapDisclosure key={active && stageAction ? "trip":"other"} featured={!!(active && stageAction)} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
-                    <div className="grid gap-3">
-                    <RescueLocationMap focused
-                      pickup={mission.pickupCoordinates}
-                      delivery={mission.dropoffCoordinates}
-                      pickupLabel={pickupLabel}
-                      deliveryLabel={deliveryLabel}
-                      liveRiderCoordinates={mission.riderCoordinates}
-                      riderLocationAt={mission.riderLocationAt}
-                      riderLocationSharing={mission.riderLocationSharing}
-                      riderName={session?.displayName}
-                      routeStage={mission.currentStage}
-                      deadlineIso={
-                        mission.currentStage === "cargo_loaded" || mission.currentStage === "en_route_dropoff" || mission.currentStage === "at_dropoff"
-                          ? mission.safeDeadline
-                          : mission.pickupWindowEnd || mission.safeDeadline
-                      }
-                    />
-                    <details className="min-w-0">
-                      <summary className="cursor-pointer py-2 text-sm font-bold text-emerald-800">{tx("Location sharing")}{gpsSharing ? " · "+tx("Live rider GPS active"):""}</summary>
+                <RescueMapDisclosure
+                  key={mapLayout ?? layout}
+                  featured={!!(active && stageAction)}
+                  pickupLabel={pickupLabel}
+                  deliveryLabel={deliveryLabel}
+                >
+                  <RescueLocationMap
+                    focused
+                    panel={{
+                      open: inMap,
+                      onOpenChange: open => setMapLayout(open ? layout : null),
+                      content: details => (
+                        <MissionMapSheet
+                          title={mission.foodTitle}
+                          stage={model.action}
+                          status={tx(codeAction ? (delivering ? "Verify food delivery" : "Verify food pickup")
+                            : stageAction && active ? (delivering ? "Delivery stop" : "Pickup stop") : "Rescue mission")}
+                        >
+                          {retryNotice}
+                          {actions}
+                          {details}
+                          {checkpoints}
+                          {missionDetails}
+                        </MissionMapSheet>
+                      ),
+                    }}
+                    pickup={mission.pickupCoordinates}
+                    delivery={mission.dropoffCoordinates}
+                    pickupLabel={pickupLabel}
+                    deliveryLabel={deliveryLabel}
+                    liveRiderCoordinates={mission.riderCoordinates}
+                    riderLocationAt={mission.riderLocationAt}
+                    riderLocationSharing={mission.riderLocationSharing}
+                    riderName={session?.displayName}
+                    routeStage={mission.currentStage}
+                    deadlineIso={
+                      mission.currentStage === "cargo_loaded" ||
+                      mission.currentStage === "en_route_dropoff" ||
+                      mission.currentStage === "at_dropoff"
+                        ? mission.safeDeadline
+                        : mission.pickupWindowEnd || mission.safeDeadline
+                    }
+                  >
                     {active && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-2.5 text-xs">
-                        <div className="flex items-center gap-2 font-semibold text-ink-900">
-                          <Radio className={`size-4 ${gpsSharing ? "text-emerald-600" : "text-slate-500"}`} />
-                          <span>
-                            {gpsSharing
-                              ? tx(isLiveRiderFix(mission.riderLocationSharing, mission.riderLocationAt, now) ? "Sharing live GPS with donor & NGO" : "Waiting for GPS signal...")
-                              : tx("Share your live GPS while heading to pickup or delivery")}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={gpsSharing ? "primary" : "outline"}
-                            disabled={gpsBusy}
-                            onClick={() => {
-                              setGpsError(undefined);
-                              if (!gpsSharing && (typeof navigator === "undefined" || !("geolocation" in navigator))) {
-                                setGpsError("Location access is unavailable on this browser.");
-                                return;
-                              }
-                              setGpsClaim(gpsSharing ? undefined : liveClaimId);
-                            }}
-                            data-testid="toggle-live-gps"
+                      <details className="min-w-0">
+                        <summary className="min-h-11 cursor-pointer py-3 text-[13px] font-bold text-emerald-800 lg:text-sm">
+                          {tx("Location sharing")}
+                          {gpsSharing && (
+                            <span> · {tx(gpsLive ? "Live rider GPS active" : "Waiting for GPS signal...")}</span>
+                          )}
+                        </summary>
+                        {gpsUnavailable ? (
+                          <div
+                            role="status"
+                            data-testid="gps-unavailable"
+                            className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950"
                           >
-                            {gpsSharing ? tx("Stop live GPS") : tx("Start live GPS")}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={gpsBusy || gpsSharing}
-                            leftIcon={<LocateFixed className="size-3.5" />}
-                            onClick={() => void sendCurrentPinOnce()}
-                            data-testid="send-gps-pin"
+                            <p>{tx(gpsUnavailable)}</p>
+                            {routeHref && (
+                              <a
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-emerald-900"
+                                href={routeHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <Navigation size={16} aria-hidden="true" />
+                                {tx("Directions")}
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-2.5 text-xs">
+                            <div className="flex items-center gap-2 font-semibold text-ink-900">
+                              <Radio className={`size-4 ${gpsSharing ? "text-emerald-600" : "text-slate-500"}`} />
+                              <span>
+                                {gpsSharing
+                                  ? tx(
+                                      gpsLive ? "Sharing live GPS with donor & NGO" : "Waiting for GPS signal...",
+                                    )
+                                  : tx("Share your live GPS while heading to pickup or delivery")}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={gpsSharing ? "primary" : "outline"}
+                                disabled={gpsBusy}
+                                onClick={() => {
+                                  setGpsError(undefined);
+                                  setGpsClaim(gpsSharing ? undefined : liveClaimId);
+                                }}
+                                data-testid="toggle-live-gps"
+                              >
+                                {gpsSharing ? tx("Stop live GPS") : tx("Start live GPS")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={gpsBusy || gpsSharing}
+                                leftIcon={<LocateFixed className="size-3.5" />}
+                                onClick={() => void sendCurrentPinOnce()}
+                                data-testid="send-gps-pin"
+                              >
+                                {gpsBusy ? tx("Reading GPS...") : tx("Update GPS pin")}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {gpsError && (
+                          <p
+                            role="alert"
+                            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800"
                           >
-                            {gpsBusy ? tx("Reading GPS...") : tx("Update GPS pin")}
-                          </Button>
-                        </div>
-                      </div>
+                            {tx(gpsError)}
+                          </p>
+                        )}
+                      </details>
                     )}
-                    {gpsError && (
-                      <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800">
-                        {tx(gpsError)}
-                      </p>
-                    )}
-                    </details>
-                  </div>
+                  </RescueLocationMap>
                 </RescueMapDisclosure>
               }
             />
-            <div className={styles.grid}>
-              <div className={styles.column}>
-                <div className={styles.contacts}>
-                  <RescueContactCard
-                    title="Pickup from donor"
-                    name={mission.donorName}
-                    address={pickupLabel}
-                    contact={mission.donorContact}
-                    phone={mission.donorPhone}
-                  />
-                  <RescueContactCard
-                    title="Deliver to NGO"
-                    name={mission.ngoName}
-                    address={deliveryLabel}
-                    contact={mission.ngoContact}
-                    phone={mission.ngoPhone}
-                  />
-                </div>
-              </div>
-              <section className={styles.panel}>
-                <div className={styles.panelHeader}>
-                  <h2>{tx("Rescue essentials")}</h2>
-                </div>
-                <div className={styles.panelBody}>
-                  <dl className={styles.facts}>
-                    <div>
-                      <dt>{tx("Estimated meals")}</dt>
-                      <dd>{mission.servings.toLocaleString(locale)}</dd>
-                    </div>
-                    <div>
-                      <dt>{tx("Storage condition")}</dt>
-                      <dd>
-                        {tx(
-                          mission.storageCondition
-                            .toLowerCase()
-                            .replaceAll("_", " "),
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{tx("Donor-declared safe deadline:")}</dt>
-                      <dd>
-                        {new Date(mission.safeDeadline).toLocaleString(locale, { timeZone: "Asia/Dhaka" })}
-                      </dd>
-                    </div>
-                  </dl>
-                  <ButtonLink
-                    href={ROUTES.volunteer.reportIssue(mission.id)}
-                    variant="outline"
-                  >
-                    {tx("Report an issue / history")}
-                  </ButtonLink>
-                </div>
-              </section>
-            </div>
-            {mission.claimId && (
-              <details className={styles.disclosure}>
-                <summary>
-                  {tx("Issues & rescue history")}
-                  <ChevronDown size={17} />
-                </summary>
-                <div>
-                  <IncidentPanel claimId={mission.claimId} />
-                </div>
-              </details>
-            )}
+            {!inMap && missionDetails}
           </>
         )}
       </div>
