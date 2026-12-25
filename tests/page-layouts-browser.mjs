@@ -127,6 +127,24 @@ export async function pageLayoutChecks(h) {
             path: out + "/" + key + "-" + width + (language === "bn" ? "-bn" : "") + ".png",
             animations: "disabled",
           });
+        if (["04-tracking", "09-jobs", "10-trip"].includes(key)) {
+          const expand = page.getByTestId("expand-map").first();
+          if (width === 1440) {
+            assert.equal(await expand.isVisible(), false, "Desktop keeps its existing map layout");
+          } else {
+            const inline = await page.getByTestId("location-map").first().boundingBox();
+            assert.ok(inline && inline.height >= 200, key + " mobile map is large enough to read");
+            await expand.click();
+            const dialog = page.getByTestId("expanded-map").filter({ visible: true });
+            await dialog.locator(".leaflet-container").waitFor();
+            const full = await dialog.getByTestId("location-map").boundingBox();
+            assert.ok(full.width >= width - 4 && full.height >= height * 0.8, "Map fills the viewport");
+            if (width === 320) await page.keyboard.press("Escape");
+            else await dialog.locator("button").first().click();
+            await dialog.waitFor({ state: "hidden" });
+            assert.equal(await expand.isVisible(), true);
+          }
+        }
         screens.push({ key, width, language, scroll });
       }
       await page.setViewportSize({ width: 1440, height: 960 });

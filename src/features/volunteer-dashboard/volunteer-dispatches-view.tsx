@@ -203,8 +203,8 @@ function DispatchPreview({ job }: { job: AvailableDispatch }) {
   return (
     <div className="grid min-w-0 gap-2">
       {from && to && (
-        <LocationMap
-          className="h-32 lg:h-[clamp(310px,50vh,530px)]"
+        <LocationMap expandable
+          className="h-[clamp(200px,28svh,330px)] lg:h-[clamp(310px,50vh,530px)]"
           points={[
             {
               id: "pickup",

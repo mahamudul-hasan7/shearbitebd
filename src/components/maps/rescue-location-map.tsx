@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, Navigation, Play, Radio, Route, Square } from "lucide-react";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -31,6 +31,8 @@ export function RescueLocationMap({
   routeStage,
   overview = false,
   focused = false,
+  children,
+  panel,
   deadlineIso,
 }: {
   pickup?: Coordinates;
@@ -44,6 +46,12 @@ export function RescueLocationMap({
   routeStage?: string;
   overview?: boolean;
   focused?: boolean;
+  children?: ReactNode;
+  panel?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    content: (details: ReactNode) => ReactNode;
+  };
   deadlineIso?: string;
 }) {
   const tx = useUiText();
@@ -173,28 +181,8 @@ export function RescueLocationMap({
   const updatedTimeText = ageMs === undefined ? undefined : new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
     .format(ageValue === 0 ? 0 : -ageValue, ageValue === 0 ? "second" : ageUnit);
 
-  if (overview) return (
-    <LocationMap
-      points={points}
-      routePath={route?.path}
-      riderCoordinates={live ? liveRiderCoordinates : undefined}
-      riderLabel={tx("Volunteer rider")}
-      className="h-[clamp(115px,18svh,195px)] lg:h-[clamp(510px,68svh,760px)]"
-      label={tx("Pickup and delivery map")}
-    />
-  );
-  return (
-    <section className="grid gap-3" aria-label={tx("Rescue locations")}>
-      {(points.length > 0 || riderCoordinates) && (
-        <LocationMap
-          points={points}
-        className={focused ? "h-[clamp(124px,16svh,192px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
-          routePath={route?.path}
-          riderCoordinates={riderCoordinates}
-          riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
-          label={tx("Pickup and delivery map")}
-        />
-      )}
+  const details = (
+    <>
       {hasRiderPin && liveRiderCoordinates && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-950"
@@ -231,123 +219,154 @@ export function RescueLocationMap({
         </div>
       )}
 
-      <details open={!focused} className="grid gap-3">
-        <summary className="cursor-pointer py-2 text-sm font-semibold text-emerald-800">{tx("Route and addresses")}</summary>
-        <div className="grid gap-3">
-      {route && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2 font-semibold text-emerald-950">
-            <Route className="size-4 text-emerald-700" />
-            <span>
-              {route.source === "osrm"
-                ? tx("Road route (OSRM)")
-                : route.source === "estimate"
-                  ? tx("Estimated road route")
-                  : tx("Straight-line distance")}
-              {" · "}
-              <strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
-              {route.durationMin !== undefined && (
-                <>
-                  {" · "}
-                  <strong>{tx("About {0} min by road", route.durationMin)}</strong>
-                </>
+      <div className={children ? "grid min-w-0 items-start gap-2 grid-cols-2 has-[details[open]]:grid-cols-1 lg:grid-cols-1 lg:gap-3" : undefined}>
+        <details open={!focused} className="min-w-0 open:grid open:gap-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-[13px] font-semibold text-emerald-800 lg:text-sm">{tx(children ? "Route details" : "Route and addresses")}</summary>
+          <div className="grid gap-3">
+            {route && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-emerald-950">
+                  <Route className="size-4 text-emerald-700" />
+                  <span>
+                    {route.source === "osrm"
+                      ? tx("Road route (OSRM)")
+                      : route.source === "estimate"
+                        ? tx("Estimated road route")
+                        : tx("Straight-line distance")}
+                    {" · "}
+                    <strong>{tx("{0} km", route.distanceKm.toFixed(1))}</strong>
+                    {route.durationMin !== undefined && (
+                      <>
+                        {" · "}
+                        <strong>{tx("About {0} min by road", route.durationMin)}</strong>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {etaCheck && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      etaCheck.status === "late"
+                        ? "bg-rose-100 text-rose-800"
+                        : etaCheck.status === "tight"
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-emerald-100 text-emerald-800"
+                    }`}
+                    data-testid="eta-deadline-badge"
+                  >
+                    {etaCheck.status === "late" ? (
+                      <AlertTriangle className="size-3.5" />
+                    ) : etaCheck.status === "tight" ? (
+                      <Clock3 className="size-3.5" />
+                    ) : (
+                      <CheckCircle2 className="size-3.5" />
+                    )}
+                    {etaCheck.status === "late"
+                      ? tx("ETA exceeds deadline ({0} min late)", Math.abs(etaCheck.minutesMargin))
+                      : etaCheck.status === "tight"
+                        ? tx("Tight window ({0} min margin)", etaCheck.minutesMargin)
+                        : tx("On time ({0} min margin)", etaCheck.minutesMargin)}
+                  </span>
+                )}
+                {!hasRiderPin && sampledPath.length > 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={activeSimulating ? "primary" : "outline"}
+                    leftIcon={
+                      activeSimulating ? <Square className="size-3.5" /> : <Play className="size-3.5" />
+                    }
+                    onClick={() => {
+                      setSimStep(0);
+                      setSimulating((prev) => !prev);
+                    }}
+                  >
+                    {activeSimulating ? tx("Stop route preview") : tx("Preview route animation")}
+                  </Button>
+                )}
+              </div>
+            )}
+            {activeSimulating && (
+              <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-4">
+                <h3 className="text-sm font-bold text-emerald-950">{tx("P · Pickup")}</h3>
+                <p className="mt-1 text-sm text-emerald-900">{pickupLabel}</p>
+                {!pickup && (
+                  <p className="mt-2 text-xs text-amber-800">
+                    {tx("Pickup pin not saved. Coordinate the location by phone.")}
+                  </p>
+                )}
+              </div>
+              <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-4">
+                <h3 className="text-sm font-bold text-amber-950">{tx("D · Delivery")}</h3>
+                <p className="mt-1 text-sm text-amber-900">
+                  {deliveryLabel || tx("Delivery destination pending")}
+                </p>
+                {!delivery && (
+                  <p className="mt-2 text-xs text-amber-800">{tx("Delivery pin not saved.")}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 text-sm font-bold text-emerald-800">
+              {pickup && (
+                <a
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-brand-800 hover:bg-emerald-50"
+                  href={navigationUrl(pickup)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Navigation className="size-4" />
+                  {tx("Navigate to pickup ↗")}
+                </a>
               )}
-            </span>
+              {delivery && (
+                <a
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-brand-800 hover:bg-emerald-50"
+                  href={navigationUrl(delivery, pickup)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Navigation className="size-4" />
+                  {tx("Pickup to delivery directions ↗")}
+                </a>
+              )}
+            </div>
           </div>
-          {etaCheck && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                etaCheck.status === "late"
-                  ? "bg-rose-100 text-rose-800"
-                  : etaCheck.status === "tight"
-                    ? "bg-amber-100 text-amber-900"
-                    : "bg-emerald-100 text-emerald-800"
-              }`}
-              data-testid="eta-deadline-badge"
-            >
-              {etaCheck.status === "late" ? (
-                <AlertTriangle className="size-3.5" />
-              ) : etaCheck.status === "tight" ? (
-                <Clock3 className="size-3.5" />
-              ) : (
-                <CheckCircle2 className="size-3.5" />
-              )}
-              {etaCheck.status === "late"
-                ? tx("ETA exceeds deadline ({0} min late)", Math.abs(etaCheck.minutesMargin))
-                : etaCheck.status === "tight"
-                  ? tx("Tight window ({0} min margin)", etaCheck.minutesMargin)
-                  : tx("On time ({0} min margin)", etaCheck.minutesMargin)}
-            </span>
-          )}
-          {!hasRiderPin && sampledPath.length > 1 && (
-            <Button
-              type="button"
-              size="sm"
-              variant={activeSimulating ? "primary" : "outline"}
-              leftIcon={
-                activeSimulating ? <Square className="size-3.5" /> : <Play className="size-3.5" />
-              }
-              onClick={() => {
-                setSimStep(0);
-                setSimulating((prev) => !prev);
-              }}
-            >
-              {activeSimulating ? tx("Stop route preview") : tx("Preview route animation")}
-            </Button>
-          )}
-        </div>
-      )}
-      {activeSimulating && (
-        <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-4">
-          <h3 className="text-sm font-bold text-emerald-950">{tx("P · Pickup")}</h3>
-          <p className="mt-1 text-sm text-emerald-900">{pickupLabel}</p>
-          {!pickup && (
-            <p className="mt-2 text-xs text-amber-800">
-              {tx("Pickup pin not saved. Coordinate the location by phone.")}
-            </p>
-          )}
-        </div>
-        <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-4">
-          <h3 className="text-sm font-bold text-amber-950">{tx("D · Delivery")}</h3>
-          <p className="mt-1 text-sm text-amber-900">
-            {deliveryLabel || tx("Delivery destination pending")}
-          </p>
-          {!delivery && (
-            <p className="mt-2 text-xs text-amber-800">{tx("Delivery pin not saved.")}</p>
-          )}
-        </div>
+        </details>
+        {children}
       </div>
+    </>
+  );
 
-      <div className="flex flex-wrap gap-3 text-sm font-bold text-emerald-800">
-        {pickup && (
-          <a
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-brand-800 hover:bg-emerald-50"
-            href={navigationUrl(pickup)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Navigation className="size-4" />
-            {tx("Navigate to pickup ↗")}
-          </a>
-        )}
-        {delivery && (
-          <a
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-brand-800 hover:bg-emerald-50"
-            href={navigationUrl(delivery, pickup)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Navigation className="size-4" />
-            {tx("Pickup to delivery directions ↗")}
-          </a>
-        )}
-      </div>
-        </div>
-      </details>
+  if (overview) return (
+    <LocationMap expandable
+      points={points}
+      routePath={route?.path}
+      riderCoordinates={live ? liveRiderCoordinates : undefined}
+      riderLabel={tx("Volunteer rider")}
+      className="h-[clamp(156px,26svh,300px)] lg:h-[clamp(510px,68svh,760px)]"
+      label={tx("Pickup and delivery map")}
+    />
+  );
+  return (
+    <section className="grid min-w-0 gap-1 lg:gap-3" aria-label={tx("Rescue locations")}>
+      {(points.length > 0 || riderCoordinates) && (
+        <LocationMap expandable
+          points={points}
+          expandedPanel={panel?.open ? panel.content(details) : undefined}
+          onExpandedChange={panel?.onOpenChange}
+          className={focused ? "h-[clamp(212px,28svh,350px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
+          routePath={route?.path}
+          riderCoordinates={riderCoordinates}
+          riderLabel={riderName ? `${tx("Volunteer rider")}: ${riderName}` : tx("Volunteer rider")}
+          label={tx("Pickup and delivery map")}
+        />
+      )}
+      {!panel?.open && details}
     </section>
   );
 }

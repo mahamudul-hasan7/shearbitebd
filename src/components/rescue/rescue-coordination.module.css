@@ -553,6 +553,9 @@
   }
 }
 @media (max-width: 1023px) {
+  .journey[data-view="trip"] .mapDetails > div {
+    padding-bottom: 2px;
+  }
   .scanner {
     background: none;
     padding: 0;
@@ -569,7 +572,7 @@
     margin: 0;
   }
 }
-@media (max-height: 720px) and (max-width: 1023px) {
+@media (max-height: 810px) and (max-width: 1023px) {
   .journey[data-view="trip"] {
     grid-template-areas: "action" "map" "progress";
   }

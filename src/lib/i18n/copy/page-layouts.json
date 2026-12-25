@@ -166,5 +166,49 @@
   [
     "Sample",
     "নমুনা"
+  ],
+  [
+    "Expand map",
+    "ম্যাপ বড় করুন"
+  ],
+  [
+    "Close map",
+    "ম্যাপ বন্ধ করুন"
+  ],
+  [
+    "Route details",
+    "রুট ও ঠিকানা"
+  ],
+  [
+    "GPS requires HTTPS or localhost. You can still view the route and use Directions.",
+    "জিপিএস শেয়ার করতে HTTPS বা localhost লিংক লাগবে। এই লিংকে ম্যাপ দেখা যাবে। পথ দেখতে নিচের দিকনির্দেশনা খুলুন।"
+  ],
+  [
+    "Location access was blocked. Check both device location services and the site permission, then try again.",
+    "লোকেশন পাওয়া যাচ্ছে না। ডিভাইসের লোকেশন ও এই সাইটের লোকেশন অনুমতি চালু আছে কি না দেখে আবার চেষ্টা করুন।"
+  ],
+  [
+    "GPS timed out. Try again.",
+    "সময়মতো জিপিএস লোকেশন পাওয়া যায়নি। আবার চেষ্টা করুন।"
+  ],
+  [
+    "GPS timed out. Waiting for a new location…",
+    "সময়মতো জিপিএস লোকেশন পাওয়া যায়নি। নতুন লোকেশনের অপেক্ষায়…"
+  ],
+  [
+    "Show mission actions",
+    "মিশনের কাজগুলো দেখুন"
+  ],
+  [
+    "Hide mission actions",
+    "মিশনের কাজগুলো লুকান"
+  ],
+  [
+    "Swipe up for mission actions",
+    "মিশনের কাজ দেখতে ওপরে টানুন"
+  ],
+  [
+    "Swipe down for the map",
+    "ম্যাপ দেখতে নিচে টানুন"
   ]
 ]

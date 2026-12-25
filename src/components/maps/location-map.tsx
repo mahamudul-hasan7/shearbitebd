@@ -1,7 +1,8 @@
 "use client";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Maximize2, X } from "lucide-react";
 import type * as Leaflet from "leaflet";
 import type { Coordinates } from "@/types/domain";
 import { isCoordinates } from "@/lib/locations";
@@ -19,6 +20,8 @@ export interface MapLocation {
 }
 
 interface Props {
+  expandedPanel?: ReactNode;
+  onExpandedChange?: (expanded: boolean) => void;
   points: MapLocation[];
   selectedId?: string;
   onSelect?: (id: string) => void;
@@ -43,7 +46,80 @@ function acknowledgePin(element: HTMLElement) {
   );
 }
 
-export function LocationMap({
+export function LocationMap({ expandable = false, ...props }: Props & { expandable?: boolean }) {
+  if (!expandable) return <MapSurface {...props} />;
+  return <ExpandableMap {...props} />;
+}
+
+function ExpandableMap(props: Props) {
+  const tx = useUiText();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const label = tx(props.label ?? "Location map");
+
+  useEffect(() => {
+    if (!expanded) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (desktop.matches) dialog.current?.close(); };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, [expanded]);
+  return (
+    <div className="relative min-w-0">
+      <MapSurface {...props} />
+      <button
+        type="button"
+        aria-label={tx("Expand map")}
+        aria-haspopup="dialog"
+        data-testid="expand-map"
+        className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md lg:hidden"
+        onClick={() => {
+          dialog.current?.showModal();
+          setExpanded(true);
+          props.onExpandedChange?.(true);
+        }}
+      >
+        <Maximize2 size={21} aria-hidden="true" />
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label={label}
+        data-testid="expanded-map"
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden overscroll-contain border-0 bg-white p-0 backdrop:bg-slate-950/50"
+        onClose={event => {
+          // React also delivers the close events of dialogs inside the mission panel.
+          if (event.target !== event.currentTarget) return;
+          setExpanded(false);
+          props.onExpandedChange?.(false);
+        }}
+      >
+        <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-emerald-50 px-3 py-1.5 text-emerald-950">
+            <h2 className="text-base font-bold">{label}</h2>
+            <button
+              type="button"
+              aria-label={tx("Close map")}
+              onClick={() => dialog.current?.close()}
+              className="grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-900/15 bg-white"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </div>
+          {expanded && (
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-clip">
+              <MapSurface {...props} expanded className="min-h-0 flex-1" />
+              {props.expandedPanel}
+            </div>
+          )}
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+function MapSurface({
+  expanded = false,
+  expandedPanel,
   points,
   selectedId,
   onSelect,
@@ -53,7 +129,7 @@ export function LocationMap({
   riderLabel,
   className = "h-80",
   label = "Location map",
-}: Props) {
+}: Props & { expanded?: boolean }) {
   const tx = useUiText();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Leaflet.Map | null>(null);
@@ -65,6 +141,7 @@ export function LocationMap({
   const [error, setError] = useState("");
   const [sizeKey, setSizeKey] = useState("");
   const [tileError, setTileError] = useState(false);
+  const hasSheet = expanded && !!expandedPanel;
 
   useEffect(() => {
     callbacks.current = { onSelect, onChoose };
@@ -81,6 +158,8 @@ export function LocationMap({
           scrollWheelZoom: false,
         }).setView([23.8103, 90.4125], 11);
         map.current = instance;
+        // Keep attribution clear of the draggable mission sheet.
+        if (hasSheet) instance.attributionControl.setPosition("topright");
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution:
@@ -118,7 +197,7 @@ export function LocationMap({
       map.current?.remove();
       map.current = null;
     };
-  }, []);
+  }, [hasSheet]);
 
   useEffect(() => {
     const L = leaflet.current,
@@ -127,11 +206,13 @@ export function LocationMap({
     const group = L.layerGroup().addTo(instance);
     const valid = points.filter((point) => isCoordinates(point.coordinates));
 
+    const roadBounds = L.latLngBounds([]);
     if (routePath && routePath.length >= 2) {
       const latLngs: Leaflet.LatLngTuple[] = routePath.map((c) => [
         c.latitude,
         c.longitude,
       ]);
+      if (expanded) latLngs.forEach(point => roadBounds.extend(point));
       L.polyline(latLngs, {
         color: "#059669",
         weight: 5,
@@ -235,18 +316,20 @@ export function LocationMap({
       riderMarker.bindPopup(riderPopup);
     }
 
-    const nextKey = sizeKey + JSON.stringify(
+    // The road may turn outside the rectangle between the two stops.
+    // Refit on a new route or orientation, never on each live GPS fix.
+    const routeKey = roadBounds.isValid() ? roadBounds.toBBoxString() : "";
+    const nextKey = sizeKey + routeKey + JSON.stringify(
       valid.map((point) => [point.id, point.coordinates, point.searchRadiusKm]),
     );
     if (nextKey !== viewKey.current && valid.length) {
       viewKey.current = nextKey;
+      const bounds = coverage.isValid() ? coverage : L.latLngBounds(
+        valid.map((point) => [point.coordinates.latitude, point.coordinates.longitude]),
+      );
+      if (roadBounds.isValid()) bounds.extend(roadBounds);
       instance.fitBounds(
-        coverage.isValid() ? coverage : L.latLngBounds(
-          valid.map((point) => [
-            point.coordinates.latitude,
-            point.coordinates.longitude,
-          ]),
-        ),
+        bounds,
         {
           padding: coverage.isValid() ? [8,8] : [40, 40],
           maxZoom: valid.some((point) => point.approximate) ? 13 : 16,
@@ -267,10 +350,10 @@ export function LocationMap({
     return () => {
       group.remove();
     };
-  }, [ready, sizeKey, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
+  }, [ready, expanded, sizeKey, points, selectedId, onChoose, routePath, riderCoordinates, riderLabel, tx]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+    <div className={expanded ? "relative flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100" : "relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"}>
       <div
         ref={container}
         role="region"

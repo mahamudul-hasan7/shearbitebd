@@ -623,3 +623,10 @@
   font-weight: 600;
   color: #065f46;
 }
+
+@media (max-width: 639px) {
+  .stop { padding: 14px; gap: 10px; }
+  .destination h2 { margin-top: 4px; }
+  .deadline { margin-top: 5px; }
+  .stopActions { gap: 7px; }
+}
