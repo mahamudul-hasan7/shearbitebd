@@ -20,7 +20,7 @@ import {
   RouteCompassIcon,
 } from "@/components/motion/live-icon";
 import layout from "./home-layout.module.css";
-import homeSloganStyles from "@/components/home/home-slogan.module.css";
+import { HeroTitle } from "./hero-invitation";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -85,7 +85,7 @@ export function DesktopHero({
   return (
     <section
       id="hero"
-      className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-14 lg:pb-9"
+      className="relative flex flex-col justify-between overflow-hidden border-b border-emerald-100/80 bg-[#f1faf6] pt-10 pb-6 sm:pt-12 sm:pb-8 lg:min-h-[min(780px,calc(100dvh-72px))] lg:pt-6 lg:pb-7"
     >
       {/* Bespoke Clear Right-Aligned Food Rescue Photography + Subtle Left Safety Blend */}
       <HeroStoryMedia
@@ -122,24 +122,12 @@ export function DesktopHero({
               <span>{tx("Smart Food Rescue Network · Bangladesh")}</span>
             </div>
 
-            <h1 className={cn(homeSloganStyles.slogan, "mt-5")}>
-              <span>
-                {tx("Share Extra Food, Stop Waste.")}
-              </span>
-              <span className="bg-gradient-to-r from-[#047857] via-[#059669] to-[#0d9488] bg-clip-text text-transparent">
-                {tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="mt-4 max-w-[54ch] lg:max-xl:max-w-[44vw] text-[15px] leading-[1.75] text-slate-600 sm:text-base">
-              {tx(
-                "Post extra meals from your home, restaurant or event. A verified NGO can claim them and arrange pickup with a volunteer rider.",
-              )}
-            </p>
+            <div className="mt-5">
+              <HeroTitle />
+            </div>
 
             {/* Primary & Secondary Pill CTAs */}
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div className="mt-5 flex flex-wrap items-center gap-3.5">
               <Link
                 href={isLoggedIn ? dashboardHref : ROUTES.auth.roleSelection}
                 className="group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[#065f46] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-8px_rgba(6,95,70,0.52)] transition-all hover:-translate-y-0.5 hover:bg-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
@@ -167,17 +155,17 @@ export function DesktopHero({
             </div>
 
             {/* 3 Minimal Icon Highlights */}
-            <div className="mt-8 grid max-w-xl grid-cols-1 lg:max-xl:rounded-2xl lg:max-xl:bg-[#f2faf6]/95 lg:max-xl:p-3 gap-4 sm:grid-cols-3 sm:gap-3">
+            <div className="mt-6 grid max-w-[min(48vw,620px)] grid-cols-1 lg:max-xl:rounded-2xl lg:max-xl:bg-[#f2faf6]/95 lg:max-xl:p-3 gap-4 sm:grid-cols-3 sm:gap-3">
               {HERO_HIGHLIGHTS.map(({ icon: Icon, title, subtitle }) => (
                 <div key={title} className="flex items-center gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full border border-emerald-200/80 bg-emerald-50/90 text-emerald-700 shadow-2xs">
                     <Icon className="size-[18px]" strokeWidth={2} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="xl:truncate text-[13px] font-bold leading-tight text-[#022c22]">
+                    <p className="text-[13px] font-bold leading-tight text-[#022c22]">
                       {tx(title)}
                     </p>
-                    <p className="mt-0.5 xl:truncate text-[12px] leading-snug text-slate-600">
+                    <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
                       {tx(subtitle)}
                     </p>
                   </div>
@@ -189,9 +177,9 @@ export function DesktopHero({
         </div>
 
         {/* Bottom White Frosted Floating 4-Step Dock */}
-        <div data-testid="hero-workflow" className="relative z-20 mt-8 rounded-[22px] border border-white/95 bg-white/95 p-5 shadow-[0_22px_55px_-16px_rgba(2,44,34,0.14)] backdrop-blur-md sm:mt-10 sm:px-6 sm:py-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-6">
-            <div className="shrink-0 lg:w-52 lg:border-r lg:border-emerald-100 lg:pr-5">
+        <div data-testid="hero-workflow" className="relative z-20 mt-8 rounded-[22px] border border-white/95 bg-white/95 p-5 shadow-[0_22px_55px_-16px_rgba(2,44,34,0.14)] backdrop-blur-md sm:mt-5 sm:px-6 sm:py-5">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-4">
+            <div className="shrink-0 lg:w-40 xl:w-48 lg:border-r lg:border-emerald-100 lg:pr-5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                 {tx("How it works?")}
               </p>
@@ -204,7 +192,7 @@ export function DesktopHero({
               {WORKFLOW_DOCK_STEPS.map((step, index) => (
                 <div
                   key={step.number}
-                  className="group relative flex items-center gap-3 rounded-2xl px-1.5 py-1.5 transition-colors hover:bg-emerald-50/60"
+                  className="relative flex items-center gap-2 rounded-2xl px-1.5 py-1.5 xl:gap-3"
                 >
                   <span className="grid size-10 shrink-0 place-items-center rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-700 transition-transform group-hover:scale-105">
                     <LiveIcon
@@ -217,10 +205,10 @@ export function DesktopHero({
                     <span className="block text-[10.5px] font-bold tracking-wide text-emerald-700/80">
                       {step.number}
                     </span>
-                    <h3 className="text-[13.5px] font-bold leading-snug text-[#022c22]">
+                    <h3 className="text-sm font-bold leading-snug text-[#022c22]">
                       {tx(step.title)}
                     </h3>
-                    <p className="mt-0.5 text-[11.5px] leading-[1.4] text-slate-500">
+                    <p className="mt-0.5 text-xs leading-[1.4] text-slate-500">
                       {tx(step.description)}
                     </p>
                   </div>

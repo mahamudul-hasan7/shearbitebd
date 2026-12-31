@@ -3,51 +3,31 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Bike, Building2, ChevronDown, KeyRound, Leaf, Menu, Play, Utensils, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Leaf, Menu, Play, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { HeroTitle } from "./hero-invitation";
 import { LanguageSwitch } from "@/components/ui/language-switch";
-import { ReviewTrainMarquee } from "./review-train-marquee";
-import { HeroStoryMedia, RescuePhotoStrip } from "./hero-story";
+import { HeroStoryMedia } from "./hero-story";
 import { getRoleLandingRoute, useMockAuth } from "@/features/auth/mock-auth";
-import { LiveIcon, LiveIconGroup } from "@/components/motion/live-icon";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 import styles from "./mobile-home-view.module.css";
 
-const roles = [
-  { title: "Give extra food", label: "As a donor", action: "Join as a food donor", icon: Utensils, href: ROUTES.auth.registerDonor },
-  { title: "Collect food", label: "As an NGO", action: "Join as an NGO", icon: Building2, href: ROUTES.auth.registerNgo },
-  { title: "Deliver food", label: "As a rider", action: "Join as a rider", icon: Bike, href: ROUTES.auth.registerVolunteer },
-];
-const steps = [
-  { title: "A donor shares a post", description: "Add the food quantity and pickup time." },
-  { title: "An NGO arranges collection", description: "A rider takes the food from the donor to the NGO." },
-  { title: "Meals reach people", description: "The NGO distributes the food and updates the record." },
-];
-const questions = [
-  { question: "How can I get started?", answer: "Choose donor, NGO or rider and create an account. All three roles need approval before publishing food, claiming it or going on duty." },
-  { question: "Who picks up the food?", answer: "After an NGO claims a post, a rider accepts the delivery and coordinates pickup with the donor." },
-  {
-    question: "Does the app check food quality?",
-    answer:
-      "The app records the donor's information and handovers. It does not independently test food quality or temperature.",
-  },
-  { question: "Where can I see food posts?", answer: "Sign in with an NGO account to see the food listings available to your account. Food details are shared according to account permissions." },
-];
 const menuLinks = [
   { href: "#mobile-roles", label: "Choose how to help" },
   { href: "#mobile-process", label: "Rescue steps" },
   { href: "#mobile-food", label: "Find food for your NGO" },
+  { href: "#mobile-standards", label: "Food Safety" },
+  { href: "#mobile-impact", label: "Community Impact" },
   { href: "#mobile-reviews", label: "Demo reviews" },
   { href: "#mobile-faq", label: "Common questions" },
 ];
 
-export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLButtonElement) => void }) {
+export function MobileHomeView({ onOpenVideo, children }: { children: React.ReactNode; onOpenVideo: (trigger: HTMLButtonElement) => void }) {
   const tx = useUiText();
   const router = useRouter();
   const { language } = useLanguage();
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
   const { session } = useMockAuth();
   const [menuState, setMenuState] = useState<"closed" | "open" | "closing">("closed");
   const menuOpen = menuState !== "closed";
@@ -60,7 +40,6 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
   const accountHref = session ? getRoleLandingRoute(session.role) : ROUTES.auth.login;
   const primaryHref = session ? accountHref : ROUTES.auth.roleSelection;
   const primaryLabel = session ? "Continue to dashboard" : "Join ShareBite";
-  const foodHref = session?.role === "NGO" ? ROUTES.ngo.discover : session ? ROUTES.auth.registerNgo : `${ROUTES.auth.login}?next=${encodeURIComponent(ROUTES.ngo.discover)}`;
 
   async function closeMenu() {
     const current = dialog.current;
@@ -153,11 +132,10 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
       >
         <HeroStoryMedia className={styles.heroMedia} imageClassName={styles.heroImage} />
         <div className={styles.heroTop}>
-          <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{tx("Smart Food Rescue Network · Bangladesh")}</p>
+          <p className={styles.eyebrow}><Leaf size={15} aria-hidden="true" />{language === "bn" ? "শেয়ারবাইট · বাংলাদেশ" : "ShareBite · Bangladesh"}</p>
         </div>
         <div className={styles.heroContent}>
-          <h1 id="mobile-home-title"><span>{tx("Share Extra Food, Stop Waste.")}</span><span>{tx("Nourish Every Community").replace(/[.।]+\s*$/u, "")}</span></h1>
-          <p className={styles.intro}>{tx("Extra food can go further. Donors, NGOs and riders make it happen together.")}</p>
+          <HeroTitle mobile />
           <div className={styles.heroActions}>
             <Link className={styles.heroAction} href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={20} aria-hidden="true" /></Link>
             {!session && <Link href={accountHref} className={styles.signIn}>{tx("Log in")}</Link>}
@@ -174,48 +152,8 @@ export function MobileHomeView({ onOpenVideo }: { onOpenVideo: (trigger: HTMLBut
         </div>
       </section>
 
-      <section id="mobile-roles" className={`${styles.section} ${styles.rolesSection}`} aria-labelledby="mobile-roles-title">
-        <h2 id="mobile-roles-title">{tx("Find your way to help")}</h2>
-        <LiveIconGroup className={styles.roles}>{roles.map(({ title, label, action, icon: Icon, href }) => <Link href={href} className={styles.role} key={title} aria-label={tx(action)}>
-          <LiveIcon icon={Icon} motion="ambient" size={26} strokeWidth={1.6} />
-          <strong>{tx(title)}</strong><span>{tx(label)}</span><ArrowUpRight size={15} aria-hidden="true" />
-        </Link>)}</LiveIconGroup>
-        <div id="mobile-food" className={styles.foodAccess}>
-          <p><Building2 size={16} aria-hidden="true" />{tx("Looking for food as an NGO?")}</p>
-          <Link href={foodHref}>{tx(session?.role === "NGO" ? "Browse food posts" : session ? "Join as an NGO" : "NGO sign-in")}<ArrowRight size={15} aria-hidden="true" /></Link>
-        </div>
-      </section>
-
-      <section id="mobile-process" className={`${styles.section} ${styles.process}`} aria-labelledby="mobile-process-title">
-        <p className={styles.kicker}>{tx("How sharing works")}</p>
-        <h2 id="mobile-process-title">{tx("One meal. A shared effort.")}</h2>
-        <ol className={styles.steps}>{steps.map((step, index) => <li key={step.title}>
-          <span className={styles.stepNumber} aria-hidden="true">{(index + 1).toLocaleString(locale, { minimumIntegerDigits: 2 })}</span>
-          <div><h3>{tx(step.title)}</h3><p>{tx(step.description)}</p></div>
-        </li>)}</ol>
-        <div id="mobile-features" className={styles.handover}><KeyRound size={20} aria-hidden="true" /><p><strong>{tx("A code for every handover")}</strong><span>{tx("Riders confirm pickup and delivery with a QR scan or a six-digit code.")}</span></p></div>
-        <RescuePhotoStrip />
-      </section>
-
-      <section id="mobile-reviews" className={`${styles.section} ${styles.reviews}`} aria-labelledby="mobile-reviews-title">
-        <p className={styles.kicker}>{tx("Demo reviews")}</p><h2 id="mobile-reviews-title">{tx("Stories of sharing")}</h2>
-        <ReviewTrainMarquee lang={language} compact />
-      </section>
-
-      <section id="mobile-faq" className={`${styles.section} ${styles.faqSection}`} aria-labelledby="mobile-faq-title">
-        <h2 id="mobile-faq-title">{tx("Before you get started")}</h2>
-        <div className={styles.faq}>{questions.map(({ question, answer }) => <details key={question}>
-          <summary>{tx(question)}<ChevronDown size={17} aria-hidden="true" /></summary><p>{tx(answer)}</p>
-        </details>)}</div>
-      </section>
     </main>
-
-    <footer className={styles.footer}>
-      <div className={styles.footerJoin}><h2>{tx("A small step starts here.")}</h2><Link href={primaryHref}>{tx(primaryLabel)}<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
-      <div className={styles.footerBrand}><BrandLogo variant="classic" className={styles.brand} /><p>{tx("Less food waste. More shared meals.")}</p></div>
-      <nav aria-label={tx("Footer navigation")}><a href="#mobile-process">{tx("Rescue steps")}</a><a href="#mobile-faq">{tx("Common questions")}</a><Link href={accountHref}>{tx(session ? "My account" : "Sign in")}</Link></nav>
-      <small>© 2026 ShareBite BD</small>
-    </footer>
+    {children}
 
     {menuOpen && <dialog id="mobile-home-menu" ref={dialog} className={styles.dialog} data-state={menuState} aria-label={tx("Navigation menu")} onCancel={(event) => { event.preventDefault(); void closeMenu(); }}>
       <button ref={menuBackdrop} type="button" className={styles.backdrop} tabIndex={-1} aria-label={tx("Close menu")} onClick={() => { void closeMenu(); }} />

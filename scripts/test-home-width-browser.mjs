@@ -22,7 +22,8 @@ async function inspect(page, width, language) {
     const mobileHeader = document.querySelector('[data-testid="mobile-landing"] header');
     const mobileHeaderItems = mobileHeader ? [...mobileHeader.children].filter(element => element.getBoundingClientRect().width > 0).map(element => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right }; }) : [];
     const mobileHeroItems = [...document.querySelectorAll('#mobile-home h1, #mobile-home a, #mobile-home button')].filter(element => element.checkVisibility()).map(element => element.getBoundingClientRect().toJSON());
-    return { viewport: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth > innerWidth, containers, workflow: workflow?.toJSON(), backdrop: backdrop?.toJSON(), headerItems, mobileHeaderItems, mobileHeroItems };
+    // The stable scrollbar gutter is outside the page content box on Windows.
+    return { viewport: document.body.getBoundingClientRect().width, overflow: document.documentElement.scrollWidth > innerWidth, containers, workflow: workflow?.toJSON(), backdrop: backdrop?.toJSON(), headerItems, mobileHeaderItems, mobileHeroItems };
   });
   const primary = page.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }).filter({visible:true}).first();
   assert.equal(await primary.getAttribute("href"), "/role-selection");
@@ -30,7 +31,7 @@ async function inspect(page, width, language) {
   assert.ok(await page.locator('a[href="/register?role=volunteer"]:visible').count(), "Rider registration is discoverable");
   assert.equal(geometry.overflow, false, `${width}/${language}: horizontal overflow`);
   if (width >= 1024) {
-    assert.equal(geometry.containers.length, 9, "Header, hero, four content sections, FAQ, CTA and footer share the page grid");
+    assert.equal(geometry.containers.length, 11, "Header, hero, six content sections, FAQ, CTA and footer share the page grid");
     const header = geometry.containers.find(item => item.name === "header");
     for (const item of geometry.containers) {
       for (const key of ["x", "width", "left", "right"]) assert.ok(Math.abs(item[key] - header[key]) < 1, `${width}/${language}: ${item.name} does not align with header ${key}`);
@@ -44,8 +45,8 @@ async function inspect(page, width, language) {
     assert.ok(Math.abs(geometry.backdrop.x - header.x) < 1 && Math.abs(geometry.backdrop.width - header.width) < 1, "Hero background and page container use the same maximum width");
     assert.ok(geometry.headerItems.every(item => item.left >= header.left - 1 && item.right <= header.right + 1), "All navigation groups remain inside the shared content edges");
     for (let i = 1; i < geometry.headerItems.length; i++) assert.ok(geometry.headerItems[i - 1].right <= geometry.headerItems[i].left + 1, "Navigation groups must not overlap");
-    for (const name of ["faq", "cta"]) {
-      const reading = await page.locator(`[data-home-container="${name}"] > div`).first().boundingBox();
+    for (const selector of [".faq:visible .split > div", ".call:visible p"]) {
+      const reading = await page.locator(selector).first().boundingBox();
       assert.ok(reading.width <= 833, "Centred text blocks retain a readable line length");
     }
   } else {
@@ -73,7 +74,7 @@ try {
           const bounds = nav.getBoundingClientRect();
           return [...nav.querySelectorAll(":scope > a")].every(link => { const box = link.getBoundingClientRect(); return box.left >= bounds.left - 1 && box.right <= bounds.right + 1; });
         }), true, "Every desktop navigation label must fit without being clipped");
-        const faq = page.locator("#faq button").first();
+        const faq = page.locator("#faq .question button").first();
         const wasOpen = await faq.getAttribute("aria-expanded");
         await faq.click(); assert.notEqual(await faq.getAttribute("aria-expanded"), wasOpen);
         await inspect(page, width, language);

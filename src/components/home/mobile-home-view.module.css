@@ -144,12 +144,32 @@
 @media(max-width:560px) {
   .heroActions:has(.signIn) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .heroActions:has(.signIn) .heroAction { min-width:0; width:100%; justify-content:center; }
-  .signIn + .heroProcessLink { grid-column:1/-1; justify-content:center; background:transparent; border:0; min-height:44px; padding-block:5px; }
+  .signIn + .heroProcessLink { grid-column:1/-1; justify-content:center; background:transparent; border:0; min-height:56px; padding-block:5px; }
 }
 @keyframes arrive { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .root * { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 
 @media (max-width: 767px) {
-  .heroAction, .heroProcessLink, .signIn, .foodAccess a { min-height: 55px; }
+  .heroAction, .heroProcessLink, .signIn, .foodAccess a { min-height: 56px; }
   .role > span, .kicker { font-size: 14px; }
+}
+
+@media (max-width:1023px) {
+  .hero h1 { font-size: clamp(30px, 8.6vw, 49px); line-height: 1.13; letter-spacing: -.04em; }
+  .hero .heroContent { padding-top: 10px; }
+  .heroActions { margin-top: 16px; }
+  .eyebrow { min-height: 39px; }
+}
+@media (max-width:400px) {
+  .eyebrow { font-size: 11px; padding-inline: 8px; }
+}
+
+@media (max-width:639px) {
+  .hero { gap: clamp(175px, 49vw, 235px); }
+  .heroTop { min-height: 42px; }
+  .heroMedia { height: clamp(295px, 72vw, 355px); }
+  .hero::after { background: linear-gradient(180deg, transparent 145px, #effaf5e8 282px, #effaf5 338px); }
+  .heroContent .heroActions { margin-top: 12px; }
+  .heroActions .heroAction { padding-inline: 10px; gap: 6px; }
+  .heroActions .heroProcessLink { box-shadow: none; }
 }

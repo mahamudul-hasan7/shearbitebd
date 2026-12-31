@@ -35,7 +35,8 @@ try {
     const hero = page.locator(width < 1024 ? "#mobile-home" : "#hero");
     const media = hero.getByTestId("hero-story-media");
     const image = media.locator("img[data-active]");
-    assert.equal(await hero.getByRole("button", { name: /slideshow|ছবি বদলানো/i }).count(), 0);
+    assert.equal(await hero.locator('button[aria-pressed]').count(), 0);
+    assert.equal(await hero.getByRole("button", {name: /Next photo|Previous photo|Pause photos|পরের ছবি|আগের ছবি|ছবি থামান/i}).count(), 0);
     assert.equal(await hero.getByRole("link", { name: uiLabel("AI image credits", language), exact: true }).count(), 0);
     assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language));
     await image.evaluate(img => img.decode());
@@ -52,20 +53,17 @@ try {
     }
     if (width >= 1024) {
       assert.ok(imageBounds.width <= 1601);
-      assert.ok(Math.abs(imageBounds.x - (width - imageBounds.width) / 2) < 2, "Keep the desktop photo centred");
-      const headings = language === "bn"
-        ? ["কিউআর দিয়ে হস্তান্তর নিশ্চিত করুন", "সংগ্রহের সময়সীমা ও অগ্রগতি দেখুন"]
-        : ["Confirm handovers with QR", "See pickup deadlines and progress"];
-      for (const name of headings) {
-        await page.locator("#how-it-works").getByRole("heading", { name, exact: true }).waitFor();
-      }
+      assert.ok(Math.abs(imageBounds.x - heroBounds.x - (heroBounds.width - imageBounds.width) / 2) < 2, "Keep the desktop photo centred");
     }
     const processHref = width < 1024 ? "#mobile-process" : "#how-it-works";
     const videoButton = hero.getByRole("button", { name: uiLabel("Watch demo video", language), exact: true });
     assert.equal(await page.locator("iframe").count(), 0, "The player loads only when requested");
     assert.equal(await page.locator(processHref).count(), 1);
+    const menu = page.locator("footer:visible details").first();
+    if (width < 1024) await menu.evaluate(el => el.open = true);
     const steps = page.getByRole("link", { name: uiLabel("Rescue steps", language), exact: true }).first();
     assert.equal(await steps.getAttribute("href"), processHref);
+    if (width < 1024) await menu.evaluate(el => el.open = false);
     if (width === 320) {
       const actions = [
         hero.getByRole("link", { name: uiLabel("Join ShareBite", language), exact: true }),
@@ -98,6 +96,11 @@ try {
     assert.equal(await page.locator("iframe").count(), 0, "Closing the video unloads the player");
     assert.equal(await videoButton.evaluate(button => document.activeElement === button), true);
 
+    // Closing the video restores focus to its trigger. On short phones this can
+    // scroll the photo out of view, where the carousel intentionally pauses.
+    await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+    await media.scrollIntoViewIfNeeded();
+    if (testRotation || reducedMotion) await page.clock.runFor(150);
     if (testRotation) {
       const nextPhotos = width === 1440 ? [...galleryPhotos, leadPhoto] : galleryPhotos.slice(0, 1);
       for (const photo of nextPhotos) {
@@ -112,14 +115,24 @@ try {
       assert.equal(await image.getAttribute("alt"), uiLabel(leadPhoto.alt, language), "Reduced motion stops autoplay");
     }
 
-    const gallery = page.getByTestId("rescue-photo-strip").filter({ visible: true });
-    assert.equal(await gallery.locator("figure").count(), galleryPhotos.length);
-    for (const photo of galleryPhotos) {
+    const gallery = page.locator(processHref);
+    await gallery.getByRole("heading").first().waitFor();
+    assert.equal(await gallery.locator("button.step").count(), galleryPhotos.length);
+    for (const [i, photo] of galleryPhotos.entries()) {
+      const step = gallery.locator("button.step").nth(i);
+      await step.click();
+      assert.equal(await step.getAttribute("aria-pressed"), "true");
       const photograph = gallery.getByRole("img", { name: uiLabel(photo.alt, language), exact: true });
       await photograph.scrollIntoViewIfNeeded();
       await photograph.evaluate(img => img.decode());
       assert.equal(await photograph.getAttribute("loading"), "lazy");
-      await gallery.getByText(uiLabel(photo.label, language), { exact: true }).waitFor();
+      assert.ok(await gallery.locator(".caption b").innerText());
+    }
+    const tools = page.locator(".show:visible .tools button");
+    assert.equal(await tools.count(), 5);
+    for (const tool of await tools.all()) {
+      await tool.click();
+      assert.equal(await tool.getAttribute("aria-pressed"), "true");
     }
     if (width === 390 || width === 1440) {
       await gallery.screenshot({ path: `.local-postgres/hero-story/gallery-${width}.png` });

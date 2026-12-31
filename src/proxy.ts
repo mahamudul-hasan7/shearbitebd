@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
     }
     if (crossOrigin) return NextResponse.json({ error: "Cross-site request rejected." }, { status: 403 });
   }
+  if (path === "/api/community-impact" && request.method === "GET") return NextResponse.next();
   const publicAuth = [
     "/api/auth/login",
     "/api/auth/register",
