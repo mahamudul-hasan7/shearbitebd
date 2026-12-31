@@ -557,14 +557,14 @@ async function secondLogin(role) {
   return response.headers.get("set-cookie").split(";")[0];
 }
 
-async function newDonation(cookie, changes = {}) {
+async function newDonation(cookie, changes = {}, pickupMinutes = 30) {
   const profile = await (await request("/api/profile", { cookie })).json();
   const now = Date.now();
   const payload = {
     donorProfileId: "untrusted-client-identity", title: "Test rice and vegetables", description: "Fresh prepared test meal",
     category: "COOKED_MEAL", dietaryTypes: ["HALAL"], quantity: { value: 20, unit: "MEALS", estimatedMeals: 20 },
     preparationTime: new Date(now - 60_000).toISOString(), safePickupDeadline: new Date(now + 3_600_000).toISOString(), storageCondition: "HOT_HOLDING", foodCondition: "FRESHLY_PREPARED", priority: "HIGH", status: "AVAILABLE", allergens: [],
-    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now - 30_000).toISOString(), windowEnd: new Date(now + 1_800_000).toISOString() },
+    pickup: { addressId: profile.addresses[0].id, approximateArea: "Badda", contact: { name: "Donor contact", phone: "01712345670" }, windowStart: new Date(now - 30_000).toISOString(), windowEnd: new Date(now + pickupMinutes * 60_000).toISOString() },
     safetyDeclaration: { freshlyPrepared: true, properlyCovered: true, noVisibleSpoilage: true, storedAccordingToDeclaration: true, allergensDisclosed: true, pickupDeadlineConfirmed: true, donorAccuracyConfirmed: true }, ...changes,
   };
   const response = await request("/api/donations", { cookie, method: "POST", body: payload });
@@ -971,7 +971,7 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
   const errors = [];
   try {
     const r = await assignedRescue();
-    const recentPost = await newDonation(r.donor, { title: "Covered rice and chicken for community meals", sampleImageId: "packed-meals" });
+    const recentPost = await newDonation(r.donor, { title: "Covered rice and chicken for community meals", sampleImageId: "packed-meals" }, 20);
     await prisma.user.update({ where: { id: "second-DONOR" }, data: { displayName: "UIU Central Cafeteria" } });
     const emptyCookie = await secondLogin("DONOR");
     for (const [width, language] of [[320,"bn"], [390,"en"], [768,"bn"], [1280,"en"]]) {
@@ -1021,10 +1021,10 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       if (width >= 1024) {
         assert.ok(posts.y + posts.height <= achievements.y + 1, "Desktop places the full donation gallery above achievements");
         const active = await page.getByTestId("donor-active-donation").boundingBox();
-        if(width >= 1280) assert.ok(active.x + active.width <= contribution.x, "Desktop impact ring sits beside the active rescue");
+        assert.ok(active.y + active.height <= contribution.y + 1, "Desktop metrics follow the active rescue");
         await page.setViewportSize({ width: 1024, height: 844 });
         const metrics = page.getByTestId("donor-impact").locator("[data-stat]");
-        assert.equal(await metrics.count(), 3);
+        assert.equal(await metrics.count(), 4);
         assert.ok(await metrics.evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)), "Contribution labels fit at the narrowest desktop size");
         await page.setViewportSize({ width, height: 844 });
       }
@@ -1035,6 +1035,15 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       if (width < 1024) assert.equal(await page.getByRole("region", { name: t("Share extra food"), exact: true }).isVisible(), false, "Active rescue takes priority over the banner");
       const activePost = page.getByTestId("donor-active-donation");
       assert.equal(await activePost.getAttribute("data-donation-id"), recentPost.body.donation.id);
+      await page.screenshot({path: `${artifacts}/urgent-${width}-${language}.png`});
+      const tiles = page.getByTestId("donor-impact").locator("[data-stat]");
+      assert.equal(await tiles.count(), 4);
+      assert.equal(await tiles.evaluateAll(items => new Set(items.map(x => x.getBoundingClientRect().top)).size),width>=1024 ? 1 : 2);
+      if (width <= 390) {
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).zoom), "0.8");
+        const list = page.locator('section[aria-labelledby="donor-posts-heading"] ul');
+        assert.ok(await list.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      }
       await page.getByRole("button", { name: t("Next active post"), exact: true }).click();
       assert.equal(await activePost.getAttribute("data-donation-id"), r.donation.id, "Earlier pickup stays accessible");
       if (width === 320) {
@@ -1052,7 +1061,12 @@ test("browser donor mobile arrangement keeps posting tracking and optional infor
       await dashboard.getByRole("button", { name: new RegExp(t("Distributed")), exact: false }).click();
       await dashboard.getByText(t("Your completed distributions will appear here."), { exact: true }).waitFor();
       await dashboard.getByRole("button", { name: new RegExp(t("Recent posts")), exact: false }).click();
-      await dashboard.getByRole("link").filter({ hasText: "Covered rice and chicken" }).waitFor();
+      await dashboard.locator('section[aria-labelledby="donor-posts-heading"]').getByRole("link").filter({ hasText: "Covered rice and chicken" }).waitFor();
+      const alert = dashboard.locator('a').filter({hasText:language==="bn" ? "মিনিট বাকি" : "min or less"});
+      assert.equal(await alert.getAttribute("href"), "/donor/donations/"+recentPost.body.donation.id);
+      await dashboard.getByRole("button",{ name: new RegExp(t("Expired")) }).click();
+      await dashboard.getByText(language==="bn"?"মেয়াদ শেষ হয়েছে এমন কোনো পোস্ট নেই।":"No expired posts.").waitFor();
+      await dashboard.getByRole("button", {name: new RegExp(t("Recent posts"))}).click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: `${artifacts}/dashboard-${width}-${language}.png`, fullPage: true });
@@ -1133,7 +1147,7 @@ test("browser donor mobile cancellation remains tied to the original post after 
     const secondPost = await newDonation(donor, {
       title: "Second donor cancellation test post",
       safePickupDeadline: new Date(Date.now() + 3_900_000).toISOString(),
-    });
+    }, 20);
     assert.equal(secondPost.response.status, 201);
     const second = secondPost.body.donation;
     const { claim } = await jsonResult("/api/claims", { cookie: ngo, method: "POST", body: { donationId: second.id } }, 201);

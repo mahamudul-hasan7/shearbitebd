@@ -16,7 +16,7 @@ export function SupportedNgosCard({ ngos }: { ngos: SupportedNGOSummary[] }) {
   const isBn = language === "bn";
   const locale = getUiLocale();
   return (
-    <Card className="h-full border-white/80">
+    <Card className="border-white/80">
       <CardHeader
         title={tx("সহায়তাপ্রাপ্ত পার্টনার এনজিও")}
         description={tx("যেসব সার্টিফাইড এনজিও আপনার খাদ্য সরাসরি অভাবী মানুষের মাঝে পৌঁছে দিয়েছে।")}

@@ -143,6 +143,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                   />
                 )}
               </div>
+              {data.distribution && <DistributionEvidence record={data.distribution} />}
               <div className={css.progress}>
                 <RescueProgress
                   footer={waiting && deadline && <RiderSearch data={data} deadline={deadline} stale={!!state.error} />}
@@ -204,10 +205,8 @@ export function DonationTracking({ donationId }: { donationId: string }) {
             </div>
             <div className={css.side}>
               {pending && deadline && <TrackingDeadline deadline={deadline} assigned={liveMap} />}
-              {!waiting && <div className={css.action}>
-                {data.distribution ? (
-                  <DistributionEvidence record={data.distribution} />
-                ) : claim && model.action === "PICKUP_CODE" ? (
+              {!waiting && !data.distribution && <div className={css.action}>
+                {claim && model.action === "PICKUP_CODE" ? (
                   <><PickupEstimate claim={claim}/>
                   <HandoverCodePanel selfPickup={claim.selfPickup}
                     key={claim.id}

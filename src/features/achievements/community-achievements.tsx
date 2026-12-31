@@ -11,12 +11,12 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import { apiRequest } from "@/services/http";
 import { MILESTONES, type Achievements } from "./achievements";
 
-export function CommunityAchievements() {
+export function CommunityAchievements({ compact = false }: { compact?: boolean } = {}) {
   const { session } = useMockAuth();
-  return session ? <AchievementsPanel key={session.id} /> : null;
+  return session ? <AchievementsPanel key={session.id} compact={compact} /> : null;
 }
 
-function AchievementsPanel() {
+function AchievementsPanel({compact}: {compact: boolean}) {
   const tx = useUiText();
   const { language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
@@ -95,6 +95,7 @@ function AchievementsPanel() {
                 </div>
               </div>
             ) : <p className="text-sm font-semibold text-[var(--role-ink)]">{tx("All rescue milestones reached.")}</p>}
+            <BadgeList compact={compact} title={tx("Rescue badges")}>
             <ul className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-2" aria-label={tx("Rescue badges")}>
               {MILESTONES.map(({ target, label }) => {
                 const earned = data.completedRescues >= target;
@@ -112,7 +113,7 @@ function AchievementsPanel() {
                   </li>
                 );
               })}
-            </ul>
+            </ul></BadgeList>
           </>
         )}
       </Card>
@@ -149,4 +150,9 @@ function AchievementsPanel() {
       </DashboardDisclosure>
     </section>
   );
+}
+
+function BadgeList({compact,title,children}:{compact:boolean;title:string;children:React.ReactNode}) {
+  if(!compact) return children;
+  return <details><summary className="cursor-pointer py-2 font-semibold text-[var(--role-ink)]">{title}</summary>{children}</details>
 }

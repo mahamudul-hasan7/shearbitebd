@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Award, Leaf, Scale, ShieldCheck } from "lucide-react";
+import { ArrowRight, Leaf, Scale, ShieldCheck } from "lucide-react";
 import { HorizontalComparisonChart } from "@/components/charts/analytics-charts";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FOOD_CATEGORY_LABELS } from "@/lib/constants/domain";
@@ -26,8 +26,14 @@ export function DonorImpactSummaryCard({
   const locale = getUiLocale();
   const isBn = language === "bn";
 
-  const totalWeightKg = records.reduce((sum, r) => sum + (r.foodWeightKg || 0), 0);
-  const totalCo2Kg = records.reduce((sum, r) => sum + (r.estimatedCo2PreventedKg || 0), 0);
+  const totalWeightKg = records.reduce(
+    (sum, r) => sum + (r.foodWeightKg || 0),
+    0,
+  );
+  const totalCo2Kg = records.reduce(
+    (sum, r) => sum + (r.estimatedCo2PreventedKg || 0),
+    0,
+  );
   const formatDecimal = (value: number) =>
     value.toLocaleString(locale, { maximumFractionDigits: 1 });
 
@@ -35,7 +41,9 @@ export function DonorImpactSummaryCard({
     <Card className="h-full border-white/80">
       <CardHeader
         title={tx("Impact & CSR summary")}
-        description={tx("CSR audit certificates ready")}
+        description={
+          isBn ? "সম্পন্ন বিতরণের ভিত্তিতে" : "Based on completed distributions"
+        }
         action={
           <Link
             href={ROUTES.donor.ngos}
@@ -77,32 +85,9 @@ export function DonorImpactSummaryCard({
           </div>
         </div>
 
-        <div className="liquid-glass-tile rounded-2xl p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 pr-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                {tx("Donor score")}
-              </p>
-              <p className="mt-1 text-xl font-black tabular-nums text-emerald-800">
-                {stats.donorScore.toLocaleString(locale)} / {(100).toLocaleString(locale)}
-              </p>
-            </div>
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400/25 to-emerald-500/20 text-emerald-900 ring-1 ring-emerald-300/50">
-              <Award className="size-5" />
-            </span>
-          </div>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200/80">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-[width] duration-300"
-              style={{ width: `${Math.max(0, Math.min(100, stats.donorScore))}%` }}
-            />
-          </div>
-          {stats.donorScoreDescription && (
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
-              {tx(stats.donorScoreDescription)}
-            </p>
-          )}
-        </div>
+        <p className="text-sm text-muted-600">
+          {tx("Donor score")} · {tx(stats.donorScoreDescription)}
+        </p>
 
         {categoryBreakdown.length > 0 && (
           <div className="liquid-glass-tile rounded-2xl p-4">
@@ -111,7 +96,11 @@ export function DonorImpactSummaryCard({
             </p>
             <HorizontalComparisonChart
               items={categoryBreakdown.slice(0, 4).map((entry) => ({
-                label: tx(FOOD_CATEGORY_LABELS[entry.category as keyof typeof FOOD_CATEGORY_LABELS] || entry.category),
+                label: tx(
+                  FOOD_CATEGORY_LABELS[
+                    entry.category as keyof typeof FOOD_CATEGORY_LABELS
+                  ] || entry.category,
+                ),
                 value: entry.meals,
               }))}
               unitLabel={tx("meals")}

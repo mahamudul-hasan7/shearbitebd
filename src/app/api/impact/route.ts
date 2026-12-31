@@ -32,12 +32,13 @@ export async function GET(request: Request) {
             // Discarded drafts were never published. Older imports may lack publishedAt.
             NOT: { status: "CANCELLED", publishedAt: null },
           },
-          select: { id: true, status: true, category: true, estimatedMeals: true },
+          select: { id: true, status: true, category: true },
         }),
         prisma.impactRecord.findMany({
           where: { donorProfileId: user.donorProfileId },
           orderBy: { recordedAt: "desc" },
           include: {
+            claim: { select: { donationId: true } },
             ngo: { select: { id: true, organizationName: true, serviceAreas: true, user: { select: { displayName: true } } } },
           },
         }),
@@ -75,7 +76,16 @@ export async function GET(request: Request) {
           lastSupportedAt: string;
         }
       >();
-      const records = recordsWithNgo.map(({ ngo, ...record }) => {
+      const categoryMap = new Map<string, { category: string; meals: number; batches: number }>();
+      const categories = new Map(donations.map(d => [d.id, d.category]));
+      const records = recordsWithNgo.map(({ ngo, claim, ...record }) => {
+        const category = claim && categories.get(claim.donationId);
+        if (category) {
+          const entry = categoryMap.get(category) ?? { category, meals: 0, batches: 0 };
+          entry.meals += record.mealsRescued;
+          entry.batches++;
+          categoryMap.set(category, entry);
+        }
         if (!ngo) return record;
         const key = ngo.id;
         const meals = record.mealsRescued;
@@ -102,15 +112,6 @@ export async function GET(request: Request) {
         entry.meals += record.mealsRescued;
         entry.beneficiaries += record.beneficiariesServed;
         trendMap.set(label, entry);
-      }
-
-      const categoryMap = new Map<string, { category: string; meals: number; batches: number }>();
-      for (const donation of donations) {
-        if (donation.status === "DRAFT" || donation.status === "CANCELLED") continue;
-        const entry = categoryMap.get(donation.category) || { category: donation.category, meals: 0, batches: 0 };
-        entry.meals += donation.estimatedMeals;
-        entry.batches += 1;
-        categoryMap.set(donation.category, entry);
       }
 
       return NextResponse.json({

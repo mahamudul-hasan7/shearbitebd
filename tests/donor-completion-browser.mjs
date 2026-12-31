@@ -86,6 +86,13 @@ export async function runDonorCompletionChecks(h) {
         await donor.goto("/donor/dashboard", { waitUntil: "domcontentloaded" });
         const reportLink = donor.getByTestId("donor-latest-distribution").getByRole("link", { name: t("View distribution report"), exact: true });
         assert.equal(await reportLink.getAttribute("href"), path + "/tracking");
+        const impact = await (await request("/api/impact", {cookie: rescue.donor})).json();
+        assert.equal(impact.categoryBreakdown.reduce((sum, entry) => sum + entry.meals, 0), impact.mealsRescued, "Category totals use delivered meal counts, not estimates");
+        const completedCard = donor.getByTestId("donor-latest-distribution");
+        assert.ok((await completedCard.locator("h2").innerText()).includes(stored.beneficiariesServed.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")));
+        assert.equal(await completedCard.locator('a[href*="?repeat="]').getAttribute("href"), "/donor/donations/new?repeat=" + rescue.donation.id);
+        assert.equal(await donor.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        await donor.screenshot({ path: `${artifacts}/${width}-${language}-dashboard.png` });
         await reportLink.click();
         await donor.waitForURL(base + path + "/tracking");
         await checkEvidence(donor, photos, t);

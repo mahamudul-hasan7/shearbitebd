@@ -31,3 +31,11 @@ test("the active queue excludes drafts, paused, cancelled, expired and distribut
   const open = food(DonationStatus.PUBLISHED, 0);
   assert.deepEqual(selectActiveDonations([...closed, open]), [open]);
 });
+
+test("prioritise upcoming collections, ignoring completed pickups and elapsed windows", () => {
+  const early = {...food(DonationStatus.AVAILABLE,1),safePickupDeadline:at(180),pickup:{windowEnd:at(30)}};
+  const later = {...food(DonationStatus.ASSIGNED,2),safePickupDeadline:at(60)};
+  const picked = {...food(DonationStatus.PICKED_UP,3),safePickupDeadline:at(15)};
+  const expired = {...food(DonationStatus.AVAILABLE,4),safePickupDeadline:at(5)};
+  assert.deepEqual(selectActiveDonations([expired,picked,later,early],Date.parse(at(10))),[early,later,expired,picked]);
+});
