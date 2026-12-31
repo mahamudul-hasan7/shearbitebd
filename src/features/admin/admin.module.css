@@ -50,12 +50,11 @@
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(196 248 226 / 42%) transparent;
   -ms-overflow-style: none;
 }
-.sidebar::-webkit-scrollbar {
-  display: none;
-}
+
 .brand {
   display: flex;
   align-items: center;

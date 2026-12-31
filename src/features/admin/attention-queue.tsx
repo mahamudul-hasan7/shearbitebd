@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight, CircleAlert } from "lucide-react";
+import { formatQueueAge } from "./queue-age";
 import { useClock } from "@/lib/hooks/use-clock";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -23,11 +24,7 @@ export function AttentionQueue({
   const bn = useLanguage().language === "bn";
   const [detail, setDetail] = useState("");
   const now = useClock() ?? 0;
-  const ago = (when: string) =>
-    new Intl.RelativeTimeFormat(bn ? "bn" : "en", { style: "short" }).format(
-      -Math.max(0, Math.floor((now - Date.parse(when)) / 60000)),
-      "minute",
-    );
+  const ago = (when: string) => formatQueueAge(when, now, bn ? "bn" : "en");
   const items: {
     id: string;
     level: number;

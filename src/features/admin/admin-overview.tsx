@@ -2,7 +2,6 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 import { AttentionQueue } from "./attention-queue";
 import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -171,7 +170,7 @@ export function AdminOverviewView() {
     <>
       <Feedback query={query} />
       {query.loadedAt && <p className="mb-2 text-right text-xs text-emerald-900">
-        {language === "bn" ? "শেষ আপডেট" : "Last updated"} · {new Date(query.loadedAt).toLocaleTimeString(language === "bn" ? "bn-BD" : "en-BD", {timeZone: "Asia/Dhaka"})} (UTC+6)
+        {language === "bn" ? "শেষ আপডেট" : "Last updated"} · {new Date(query.loadedAt).toLocaleTimeString(language === "bn" ? "bn-BD" : "en-BD", {timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit"})}
       </p>}
       {saved && (
         <p role="status" className={s.success}>
@@ -180,7 +179,7 @@ export function AdminOverviewView() {
       )}
       {data && (
         <>
-          {data.demoRecords > 0 && <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-amber-900"><DemoBadge show />{tx("These totals include demonstration records, not only real activity.")}</p>}
+          {data.demoRecords > 0 && <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-amber-900">{language === "bn" ? "মোট হিসাবে নমুনা রেকর্ডও আছে।" : "Totals include sample records."}</p>}
           <AttentionQueue data={data} account={setAccount} report={setReport} rescue={setRescue}/>
           <div className={s.liveGrid}>
           {data.dailyTrend && (
@@ -451,7 +450,7 @@ export function AdminOverviewView() {
                         onClick={() => setRescue(r)}
                       >
                         <span className={s.rowText}>
-                          <strong>{r.title}<DemoBadge show={r.isDemo} /></strong>
+                          <strong>{r.title}</strong>
                           <small>
                             {r.donor} → {r.ngo} · {tx("{0} meals", r.meals)} ·{" "}
                             {contextNote}

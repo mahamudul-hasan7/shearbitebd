@@ -6,7 +6,6 @@ import { useUiText } from "@/lib/i18n/use-ui-text";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useDesktop } from "@/lib/hooks/use-desktop";
 import type { AdminRescue, adminRescues } from "@/lib/db/admin";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { Status } from "./admin-shared";
 import s from "./admin.module.css";
 
@@ -57,7 +56,6 @@ export function RescueBoard({
           {!wide && <p className="font-bold">{tx(groups[card.group])}</p>}
           <h3>
             {row?.title ?? data?.title}
-            {row && <DemoBadge show={row.isDemo} />}
           </h3>
           <p>
             {tx("{0} estimated meals", row?.meals ?? data?.meals ?? 0)} · {row?.pickupArea ?? data?.area}

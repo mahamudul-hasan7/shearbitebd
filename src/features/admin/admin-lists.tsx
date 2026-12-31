@@ -1,7 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { RescueBoard, type WaitingPosts } from "./rescue-board";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, Download, Search } from "lucide-react";
@@ -290,7 +289,7 @@ export function AdminListView({
                           </>
                         ) : "donor" in row ? (
                           <>
-                            <strong>{row.title}<DemoBadge show={row.isDemo} /></strong>
+                            <strong>{row.title}</strong>
                             <small>
                               {row.donor} ·{" "}
                               {tx("{0} estimated meals", row.meals)}

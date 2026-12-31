@@ -15,7 +15,7 @@ import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import { useMockAuth } from "@/features/auth/mock-auth";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import s from "./admin.module.css";
 
 export function AdminShell({
@@ -29,6 +29,18 @@ export function AdminShell({
   const { language } = useLanguage();
   const { session, signOut } = useMockAuth();
   const pathname = usePathname();
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const menu = sidebar.current;
+    if (!menu) return;
+    const observer = new ResizeObserver(() => {
+      const selected = menu.querySelector<HTMLElement>('[aria-current="page"]');
+      if (selected && menu.clientHeight && menu.scrollHeight > menu.clientHeight)
+        selected.scrollIntoView({ block: "nearest" });
+    });
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, [pathname]);
   const current =
     adminNavigation.find((item) => pathname === item.href) ||
     adminNavigation[0];
@@ -55,7 +67,7 @@ export function AdminShell({
       <a href="#admin-content" className={s.skip}>
         {tx("Skip to content")}
       </a>
-      <aside className={s.sidebar}>
+      <aside ref={sidebar} className={s.sidebar}>
         <Link href="/admin/dashboard" className={s.brand}>
           <span className={s.brandIcon}>
             <Leaf size={25} />
@@ -100,9 +112,8 @@ export function AdminShell({
             <Leaf size={22} />
             ShareBite <small>{tx("Admin")}</small>
           </Link>
-          <div id="portal-mobile-identity" className={s.headerActions}>
-            <div id="desktop-switch" className="hidden lg:block empty:hidden" />
-          <LanguageSwitch touchFriendly />
+          <div className={s.headerActions}>
+            <LanguageSwitch touchFriendly />
             <span className={s.headerIdentity}>
               {session?.displayName || tx("Administrator")}
             </span>
@@ -125,19 +136,6 @@ export function AdminShell({
                 ).format(new Date(date))}
               </p>
               <h1>{tx(current.label)}</h1>
-              <p>
-                {tx(
-                  pathname.includes("verifications")
-                    ? "Review new accounts and their verification documents."
-                    : pathname.includes("users")
-                      ? "Find users. Manage access with clear, recorded decisions."
-                    : pathname.includes("rescues")
-                      ? "Follow each rescue from pickup to distribution."
-                      : pathname.includes("reports")
-                        ? "Resolve concerns. Keep food safety first."
-                        : "A clear view of what needs your attention.",
-                )}
-              </p>
             </div>
             <button
               className={s.refresh}
