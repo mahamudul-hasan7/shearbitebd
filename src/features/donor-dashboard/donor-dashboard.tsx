@@ -175,7 +175,7 @@ export function DonorDashboard() {
       activeHref={ROUTES.donor.dashboard}
       compactHeader
       titleClassName={ui.pageTitle}
-      title={tx("Welcome, {0}", donorName)}
+      title={donorName}
       description={
         !hasDonations
           ? tx("Your food donations, all in one place.")
@@ -276,8 +276,6 @@ export function DonorDashboard() {
                         id="donor-active-heading"
                         title="Your active rescue"
                         count={totalActive}
-                        linkLabel="View status"
-                        href={ROUTES.donor.donationTracking(selectedActive.id)}
                         controls={
                           totalActive > 1 ? (
                             <div

@@ -1,6 +1,5 @@
 "use client";
 import { DonationPhoto } from "@/components/donation/donation-photo";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import type { ReactNode } from "react";
 import { Building2, PackageOpen, Truck } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -34,7 +33,6 @@ export function DeliveryClaimSummary({
           description={tx("Claim {0}", details.claim.id)}
           action={
             <>
-              <DemoBadge show={details.donation.isDemo} />
               <StatusBadge status={details.claim.status} />
             </>
           }
@@ -58,7 +56,6 @@ export function DeliveryClaimSummary({
           <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere] lg:p-5">
             <h2 className="font-bold lg:text-xl">
               {details.donation.title}
-              <DemoBadge show={details.donation.isDemo} />
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {details.donation.pickup.approximateArea}

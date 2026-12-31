@@ -1,6 +1,5 @@
 "use client";
 import { PickupUrgency } from "@/components/donation/pickup-urgency";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import {
   ArrowUpRight,
   Bookmark,
@@ -111,7 +110,7 @@ export function DonationDiscoveryCard({
             </button>
           </div>
           <h3>
-            <Link href={href}>{donation.title}<DemoBadge show={donation.isDemo} /></Link>
+            <Link href={href}>{donation.title}</Link>
           </h3>
           <p className={styles.donor}>{item.donorOrganization}</p>
           <div className={styles.facts}>

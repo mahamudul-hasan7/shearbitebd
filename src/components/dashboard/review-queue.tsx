@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, Clock3 } from "lucide-react";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -19,7 +18,6 @@ export function ReviewQueue({ items }: { items: ReviewItem[] }) {
         <li key={item.id}>
           <Link href={item.href} className="flex min-h-11 min-w-0 items-center gap-2 py-1 text-sm font-semibold hover:underline">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.title}</span>
-            <DemoBadge show={item.isDemo} />
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>
         </li>

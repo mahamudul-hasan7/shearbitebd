@@ -1,5 +1,4 @@
 "use client";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { Button } from "@/components/ui/button";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -54,7 +53,7 @@ export function ClaimConfirmation({
       }
     >
       <div className={styles.claimBody}>
-        <h3>{donation.title}<DemoBadge show={donation.isDemo} /></h3>
+        <h3>{donation.title}</h3>
         <p>
           {tx(
             "This reserves the whole donation for your NGO. Arrange collection from the claim page after confirmation.",

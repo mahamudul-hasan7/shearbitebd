@@ -55,7 +55,7 @@ export function NGODashboard() {
   const data = state.data;
   const ngo = data?.profile.ngoProfile;
   const name =
-    session?.displayName || ngo?.organizationName || tx("NGO account");
+    ngo?.organizationName || session?.displayName || tx("NGO account");
   const verified = ngo?.verificationStatus === "VERIFIED";
   async function claimRecommended() {
     const donation = data?.recommendedDonation;
@@ -134,7 +134,7 @@ export function NGODashboard() {
     <PortalShell
       role="ngo"
       activeHref={ROUTES.ngo.dashboard}
-      title={data ? tx("Welcome, {0}", name) : tx("NGO Dashboard")}
+      title={session?.displayName || name}
       headerClassName="sm:mb-5"
       compactHeader
       titleClassName={ui.pageTitle}

@@ -4,7 +4,6 @@ import { MissionMapSheet } from "./mission-map-sheet";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
 import { canScanHandoverQr, handoverQrCameraTypes, handoverQrImageTypes, readHandoverQrImage } from "@/components/donation/handover-qr-image";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { isLiveRiderFix } from "@/lib/rider-location";
 import { useClock } from "@/lib/hooks/use-clock";
 import { ReleaseMissionButton } from "./release-mission-button";
@@ -484,7 +483,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
         >
           <div className={`${styles.panelHeader} ${mobile.codeHeader}`}>
             <div>
-              <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></p>
+              <p className="line-clamp-1 text-xs font-semibold" title={mission.foodTitle}>{mission.foodTitle}</p>
               <h2>
                 {tx(
                   model.action === "PICKUP_CODE"
@@ -635,7 +634,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
           <span className={styles.reference}>
             {tx("Claim reference")} · {mission.claimId}
           </span>
-          <h2>{mission.foodTitle}<DemoBadge show={mission.isDemo} /></h2>
+          <h2>{mission.foodTitle}</h2>
           <p>
             {mission.donorName} → {mission.ngoName}
           </p>
@@ -742,9 +741,6 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
       role="volunteer"
       activeHref={ROUTES.volunteer.mission(mission?.id || missionId)}
       title={tx("Rescue mission")}
-      description={tx(
-        "One clear next step, with server-verified pickup and delivery handovers.",
-      )}
       profileName={session?.displayName || "Volunteer"}
       notificationHref={ROUTES.volunteer.notifications}
       backHref={ROUTES.volunteer.dispatches}

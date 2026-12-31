@@ -403,7 +403,7 @@ export function VerificationDocumentPanel() {
           )}
           {!verified && <p className={styles.demoNote}>
             {tx(
-              "For a project demo, use a PDF or image marked DEMO / SAMPLE. The app does not certify document authenticity.",
+              "For practice, use a PDF or image marked SAMPLE. The app does not certify document authenticity.",
             )}
           </p>}
           {data.reviews.length > 0 && (

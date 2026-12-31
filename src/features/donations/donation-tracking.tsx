@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { pickupDeadline } from "@/lib/pickup-deadline";
@@ -70,9 +69,6 @@ export function DonationTracking({ donationId }: { donationId: string }) {
       profileName={session?.displayName || "Donor"}
       activeHref={ROUTES.donor.donations}
       title={tx("Rescue tracking")}
-      description={tx(
-        "Saved checkpoints show the same food journey across donor, NGO and volunteer accounts.",
-      )}
       backHref={ROUTES.donor.donation(donationId)}
       backClassName={styles.rescueBack}
       backLabel={tx("Donation details")}
@@ -123,7 +119,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     <StatusBadge status={donation.status} />
                     <TrackingReference key={donation.id} id={donation.id} />
                   </div>
-                  <h2>{donation.title}<DemoBadge show={donation.isDemo} /></h2>
+                  <h2>{donation.title}</h2>
                   <p>
                     {tx(
                       "{0} estimated meals",

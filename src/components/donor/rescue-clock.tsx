@@ -5,10 +5,24 @@ import { CheckCircle2, Clock3 } from "lucide-react";
 import { useClock } from "@/lib/hooks/use-clock";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { getRescueTimeRemaining } from "@/lib/selectors/donation-selectors";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { cn } from "@/lib/utils";
 
-function twoDigits(value: number) {
-  return value.toString().padStart(2, "0");
+function formatDuration(seconds: number, bn: boolean) {
+  const label = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+  return bn ? label.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : label;
+}
+
+/** Inline dashboard timer. Callers stop displaying it at handover. */
+export function RescueTimer({ deadline }: { deadline: string }) {
+  const now = useClock();
+  const tx = useUiText();
+  const bn = useLanguage().language === "bn";
+  const seconds = now === null ? undefined : Math.max(0, Math.ceil((Date.parse(deadline) - now) / 1000));
+  return <span role="timer" aria-live="off" className="tabular-nums font-semibold">
+    {seconds === undefined ? "--:--:--" : seconds ? formatDuration(seconds, bn) : tx("সময় শেষ")}
+  </span>;
 }
 
 const PICKUP_PENDING = new Set<DonationStatus>([
@@ -41,9 +55,7 @@ function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: strin
   const now = useClock() ?? undefined;
   const remaining = now === undefined ? undefined : getRescueTimeRemaining(deadline, now);
   const totalSeconds = Math.ceil((remaining?.milliseconds ?? 0) / 1_000);
-  const hours = Math.floor(totalSeconds / 3_600);
-  const minutes = Math.floor((totalSeconds % 3_600) / 60);
-  const seconds = totalSeconds % 60;
+  const bn = useLanguage().language === "bn";
 
   if (compact) return <div data-testid="rescue-clock" data-state={remaining?.isExpired ? "EXPIRED" : "counting"} className="grid min-w-0 gap-1.5">
     <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
@@ -51,7 +63,7 @@ function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: strin
       <span>{tx("Pickup time left")}</span>
       <span role="timer" aria-live="off" aria-label={remaining?.label ?? tx("Loading rescue time")}
         className={cn("ml-auto font-semibold tabular-nums", remaining?.isExpired ? "text-slate-500" : totalSeconds <= 2700 && now !== undefined ? "text-amber-700" : "text-emerald-800")}>
-        {now === undefined ? "--:--:--" : remaining?.isExpired ? tx("সময় শেষ") : `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`}
+        {now === undefined ? "--:--:--" : remaining?.isExpired ? tx("সময় শেষ") : formatDuration(totalSeconds, bn)}
       </span>
     </div>
     {(!awaitingClaim || remaining?.isExpired) && <p className="text-xs leading-5 text-slate-500">{remaining?.isExpired ? tx("নির্ধারিত পিকআপের সময়সীমা উত্তীর্ণ হয়েছে।") : tx("এই সময়ের মধ্যে ভলান্টিয়ার খাবার সংগ্রহ করবেন।")}</p>}
@@ -62,7 +74,7 @@ function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: strin
       <div className={cn("flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em]", remaining?.isExpired ? "text-muted-600" : "text-danger-strong")}>
         <Clock3 className="size-4" aria-hidden="true" /> {tx("নিরাপদ পিকআপ সময়সীমা")}</div>
       <p role="timer" aria-live="off" aria-label={remaining?.label ?? "Loading rescue time"} className={cn("mt-2 font-black tabular-nums tracking-tight font-mono", compact ? "text-2xl" : "text-3xl sm:text-4xl", remaining?.isExpired ? "text-muted-600" : "text-danger")}>
-        {now === undefined ? "--:--:--" : remaining?.isExpired ? tx("সময় শেষ") : `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`}
+        {now === undefined ? "--:--:--" : remaining?.isExpired ? tx("সময় শেষ") : formatDuration(totalSeconds, bn)}
       </p>
       <p className="mt-1 text-xs text-muted-600">{remaining?.isExpired ? tx("নির্ধারিত পিকআপের সময়সীমা উত্তীর্ণ হয়েছে।") : tx("এই সময়ের মধ্যে ভলান্টিয়ার খাবার সংগ্রহ করবেন।")}</p>
     </div>

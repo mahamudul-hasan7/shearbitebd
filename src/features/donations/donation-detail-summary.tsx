@@ -5,7 +5,6 @@ import { collectionTime } from "@/lib/pickup-deadline";
 import { pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { NgoSearchPanel } from "./ngo-search-panel";
 import { addressText } from "@/lib/locations";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -297,7 +296,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                       </span>
                     </div>
                     <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
-                      {donation.title}<DemoBadge show={donation.isDemo} />
+                      {donation.title}
                     </h1>
                   </div>
                 </>}
@@ -308,7 +307,6 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {tx(CATEGORY_LABELS_BN[donation.category] || donation.category)}
                   {isUrgent && <span className="font-semibold text-rose-700">{priority === "URGENT" ? tx("Critical") : tx("Very urgent")}</span>}
-                  <DemoBadge show={donation.isDemo} />
                 </div>
               </div>}
                 </Card>

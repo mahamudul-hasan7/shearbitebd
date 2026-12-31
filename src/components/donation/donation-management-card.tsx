@@ -1,6 +1,5 @@
 "use client";
 import { PickupUrgency } from "@/components/donation/pickup-urgency";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -166,7 +165,6 @@ export function DonationManagementCard({ donation }: { donation: DonationView })
         <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
           <h3 className="font-heading font-bold text-ink-900 sm:text-lg">
             {donation.title}
-            <DemoBadge show={donation.isDemo} />
           </h3>
           <p className="text-xs text-muted-600 sm:text-sm">
             {formatDonationQuantity(donation)} · {donation.pickup.approximateArea}

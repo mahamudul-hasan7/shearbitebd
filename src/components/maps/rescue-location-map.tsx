@@ -51,7 +51,7 @@ export function RescueLocationMap({
     open: boolean;
     desktopExpand?: boolean;
     stop?: "pickup" | "delivery";
-    showStop?: (stop: "pickup" | "delivery") => void;
+    hasContactCards?: boolean;
     onOpenChange: (open: boolean) => void;
     content: (details: ReactNode) => ReactNode;
   };
@@ -344,17 +344,11 @@ export function RescueLocationMap({
               <p className="text-xs font-medium text-muted-600">{tx("Illustrated route preview")}</p>
             )}
 
+            {(!panel?.hasContactCards || panel.open || !pickup || !delivery) && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-4">
                 <h3 className="text-sm font-bold text-emerald-950">{tx("P · Pickup")}</h3>
                 <p className="mt-1 text-sm text-emerald-900">{pickupLabel}</p>
-                {pickup && panel?.showStop && !panel.open && (
-                  <button type="button" aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 text-sm font-bold text-emerald-800 max-md:min-h-[55px]"
-                    aria-label={tx("View map") + " · " + tx("Pickup")}
-                    onClick={() => panel.showStop?.("pickup")}>
-                    <Navigation size={16} aria-hidden="true" />{tx("View map")}
-                  </button>
-                )}
                 {!pickup && (
                   <p className="mt-2 text-xs text-amber-800">
                     {tx("Pickup pin not saved. Coordinate the location by phone.")}
@@ -366,18 +360,12 @@ export function RescueLocationMap({
                 <p className="mt-1 text-sm text-amber-900">
                   {deliveryLabel || tx("Delivery destination pending")}
                 </p>
-                {delivery && panel?.showStop && !panel.open && (
-                  <button type="button" aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 text-sm font-bold text-emerald-800 max-md:min-h-[55px]"
-                    aria-label={tx("View map") + " · " + tx("Delivery")}
-                    onClick={() => panel.showStop?.("delivery")}>
-                    <Navigation size={16} aria-hidden="true" />{tx("View map")}
-                  </button>
-                )}
                 {!delivery && (
                   <p className="mt-2 text-xs text-amber-800">{tx("Delivery pin not saved.")}</p>
                 )}
               </div>
             </div>
+            )}
 
             <div className="flex flex-wrap gap-3 text-sm font-bold text-emerald-800">
               {pickup && (

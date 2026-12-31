@@ -18,7 +18,6 @@
     .panel h2,
     .flag,
     .clock,
-    .point span,
     .symbol,
     .count
   ) {
@@ -231,65 +230,7 @@
   width: 1px;
   background: #c3dbd2;
 }
-#ngo-workspace .stage {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  margin: 0 -10px 15px;
-}
-#ngo-workspace .point {
-  display: grid;
-  justify-items: center;
-  position: relative;
-  gap: 5px;
-  color: #607780;
-}
-#ngo-workspace .point span {
-  background: #fff;
-  border: 1px solid #c7ded9;
-  width: 29px;
-  height: 29px;
-  border-radius: 50%;
-  justify-content: center;
-  z-index: 1;
-}
-#ngo-workspace .point svg {
-  width: 15px;
-  height: 15px;
-}
-#ngo-workspace .point small {
-  font-size: 11.5px;
-  font-weight: 560;
-}
-#ngo-workspace .point:not(:last-child):after {
-  content: "";
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  width: 100%;
-  height: 2px;
-  background: #d0e5df;
-}
-#ngo-workspace .done:not(:last-child):after {
-  background: #03966f;
-}
-#ngo-workspace .done,
-#ngo-workspace .now {
-  color: #007557;
-}
-#ngo-workspace .now small {
-  font-weight: 780;
-}
-#ngo-workspace .now span,
-#ngo-workspace .done span {
-  background: #007959;
-  border-color: #007959;
-  color: white;
-}
-#ngo-workspace .now span {
-  box-shadow:
-    0 0 0 2px white,
-    0 0 0 4px #aedfcf;
-}
+#ngo-workspace [data-testid="rescue-stage-summary"] { margin-bottom: 16px; }
 #ngo-workspace .cta {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
@@ -541,19 +482,6 @@
     gap: 8px;
     font-size: 14px;
   }
-  #ngo-workspace .point small {
-    font-size: 13px;
-  }
-  #ngo-workspace .point span {
-    width: 31px;
-    height: 31px;
-  }
-  #ngo-workspace .point:not(:last-child):after {
-    top: 15px;
-  }
-  #ngo-workspace .stage {
-    margin: 0 -9px 16px;
-  }
   #ngo-workspace .control {
     font-size: 15px;
     min-height: 55px;
@@ -671,9 +599,6 @@
   #ngo-workspace .flag {
     font-size: 14px;
   }
-  #ngo-workspace .stage {
-    margin-bottom: 21px;
-  }
   #ngo-workspace .focus,
   #ngo-workspace .cap {
     padding-block: 20px;
@@ -681,9 +606,6 @@
   #ngo-workspace .topgrid,
   #ngo-workspace {
     gap: 18px;
-  }
-  #ngo-workspace .point small {
-    font-size: 14px;
   }
   #ngo-workspace .nearby .sort {
     margin-top: 18px;
@@ -965,9 +887,6 @@
   #ngo-workspace .more {
     font-size: 15px;
   }
-  #ngo-workspace .stage {
-    margin-inline: -10px;
-  }
   #ngo-workspace .leaflet-control-zoom a {
     height: 55px;
     width: 55px;
@@ -999,9 +918,6 @@
   }
   #ngo-workspace .totals svg {
     display: none;
-  }
-  #ngo-workspace .point small {
-    font-size: 12px;
   }
   #ngo-workspace .job strong {
     font-size: 13px;
@@ -1125,20 +1041,6 @@
     overflow-y: auto;
     padding-block: 10px 20px;
     margin-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-  main[data-portal-page="/ngo/dashboard"] > div:first-child {
-    margin-bottom: 12px;
-    align-items: center;
-  }
-  main[data-portal-page="/ngo/dashboard"] h1 {
-    font-size: 20px;
-    margin: 0;
-  }
-  main[data-portal-page="/ngo/dashboard"]
-    > div:first-child
-    > div:first-child
-    > div:first-child {
-    display: none;
   }
   #ngo-workspace {
     gap: 12px;

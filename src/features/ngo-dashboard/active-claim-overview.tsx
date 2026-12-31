@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Bike,
-  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -16,14 +15,14 @@ import {
   Utensils,
 } from "lucide-react";
 import { DonationPhoto } from "@/components/donation/donation-photo";
-import { stepIcons } from "@/components/progress/journey-rail";
-import { DemoBadge } from "@/components/ui/demo-badge";
+import { RescueStageSummary } from "@/components/progress/rescue-stage-summary";
+import { RescueTimer } from "@/components/donor/rescue-clock";
 import { SelfPickupPanel } from "@/features/claims/self-pickup-panel";
 import { deliveryTask } from "@/features/claims/types";
 import { useClock } from "@/lib/hooks/use-clock";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { collectionTime } from "@/lib/pickup-deadline";
+import { collectionTime, pickupDeadline } from "@/lib/pickup-deadline";
 import { buildRescueProgress } from "@/lib/rescue-progress";
 import { ROUTES } from "@/lib/routes";
 import { claimNextStep } from "./dashboard-presentation";
@@ -141,16 +140,6 @@ function Rescue({
                     : "Arrange pickup"
                   : tx(claimNextStep(claim.status).label),
               ];
-  const labels = bn
-    ? ["পোস্ট", "ক্লেইম", self ? "নিজে" : "রাইডার", "সংগ্রহ", "গ্রহণ", "বিতরণ"]
-    : [
-        "Posted",
-        "Claimed",
-        self ? "Self" : "Rider",
-        "Pickup",
-        "Receipt",
-        "Shared",
-      ];
   const km = donation.pickup.distanceKm;
   const Icon = before && !self ? Bike : PackageCheck;
   return (
@@ -168,41 +157,34 @@ function Rescue({
         </div>
         <div className="detail">
           <div className="bar">
-            <span
-              className={
-                "flag " +
-                (claim.distributionBlocked || expired
-                  ? "red"
-                  : before
-                    ? "amber"
-                    : "green")
-              }
-            >
-              <Icon size={16} />
-              {label}
-            </span>
+            {label !== tx(model.title) && (
+              <span
+                className={
+                  "flag " +
+                  (claim.distributionBlocked || expired
+                    ? "red"
+                    : before
+                      ? "amber"
+                      : "green")
+                }
+              >
+                <Icon size={16} />
+                {label}
+              </span>
+            )}
             {left !== null && left > 0 && (
               <span className="clock" data-urgent={left <= 30}>
                 <Clock3 size={16} />
-                {left >= 60 && (
-                  <>
-                    {Math.floor(left / 60).toLocaleString(locale)}{" "}
-                    {bn ? "ঘণ্টা" : "hr"}{" "}
-                  </>
-                )}
-                {left % 60 !== 0 && (
-                  <>
-                    {(left % 60).toLocaleString(locale)}{" "}
-                    {bn ? "মিনিট" : "min"}{" "}
-                  </>
-                )}
-                {bn ? "বাকি" : "left"}
+                <RescueTimer
+                  deadline={pickupDeadline(
+                    donation.safePickupDeadline,
+                    donation.pickup.windowEnd,
+                  )}
+                />
               </span>
             )}
           </div>
-          <h3>
-            {donation.title} <DemoBadge show={donation.isDemo} />
-          </h3>
+          <h3>{donation.title}</h3>
           {claim.donorOrganization && (
             <div className="giver">{claim.donorOrganization}</div>
           )}
@@ -223,31 +205,10 @@ function Rescue({
           </div>
         </div>
       </div>
-      <ol
-        className="stage"
-        aria-label={tx(model.title)}
-        data-testid="rescue-stage-summary"
-        data-stale={stale}
-      >
-        {model.steps.map((step, k) => {
-          const Marker = k < model.index ? Check : stepIcons[step.icon];
-          return (
-            <li
-              key={step.id}
-              aria-current={k === model.index ? "step" : undefined}
-              className={
-                "point " +
-                (k < model.index ? "done" : k === model.index ? "now" : "")
-              }
-            >
-              <span>
-                <Marker size={15} />
-              </span>
-              <small>{labels[k]}</small>
-            </li>
-          );
-        })}
-      </ol>
+      <RescueStageSummary
+        stale={stale || expired}
+        input={{ ...claim, publishedAt: donation.publishedAt }}
+      />
       {before &&
         !expired &&
         claim.estimatedPickupAt &&

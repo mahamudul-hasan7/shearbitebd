@@ -30,7 +30,10 @@ export function formatClaimDateTimeBn(value?: string) {
 
 export function formatAddress(address?: Address) {
   if (!address) return "ঠিকানা উন্মুক্ত নয়";
-  return addressText(address.addressLine, address.area, address.city, address.postalCode);
+  // The bundled showcase uses a prefix in its sample location names.
+  const line = address.id.startsWith("showcase-")
+    ? address.addressLine.replace(/^demo\s+/i, "") : address.addressLine;
+  return addressText(line, address.area, address.city, address.postalCode);
 }
 
 export function claimLifecycleIndex(status: ClaimStatus) {

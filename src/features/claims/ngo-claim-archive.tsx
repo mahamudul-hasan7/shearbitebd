@@ -1,6 +1,5 @@
 "use client";
 
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useState } from "react";
 import {
   Ban,
@@ -161,7 +160,7 @@ export function NgoClaimArchiveList({ items }: { items: ClaimCoordinationDetails
               number={index + 1}
               tone={tone}
               title={displayTitle}
-              statusBadge={<>{claimOutcomeBadge(claim.status, tx)}<DemoBadge show={donation.isDemo} /></>}
+              statusBadge={<>{claimOutcomeBadge(claim.status, tx)}</>}
               referenceCode={tx("Claim #{0}", shortId.slice(-6).toUpperCase())}
               metaItems={
                 <>
@@ -207,7 +206,7 @@ export function NgoClaimArchiveList({ items }: { items: ClaimCoordinationDetails
             #{selected?.number.toLocaleString(locale)}
           </span>
         }
-        badge={activeItem ? <>{claimOutcomeBadge(activeItem.claim.status, tx, true)}<DemoBadge show={activeItem.donation.isDemo} /></> : null}
+        badge={activeItem ? <>{claimOutcomeBadge(activeItem.claim.status, tx, true)}</> : null}
         eyebrow={
           activeItem ? (
             <span className="font-mono">

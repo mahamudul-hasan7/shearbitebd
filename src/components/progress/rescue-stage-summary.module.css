@@ -26,3 +26,7 @@
   .root { padding-block: 5px 7px; }
   .title { margin-bottom: 6px; }
 }
+
+@media (max-width: 767px) {
+  .root .title, .root .title span { font-size: 14px; }
+}

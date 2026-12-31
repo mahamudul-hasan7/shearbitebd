@@ -1,6 +1,5 @@
 "use client";
 import { deliveryTask } from "./types";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { DonationPhoto } from "@/components/donation/donation-photo";
@@ -124,7 +123,7 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
 
             {/* Title & Donor Line */}
             <div className="mt-3">
-              <h3 className="text-lg font-black text-slate-900 sm:text-xl">{displayTitle}<DemoBadge show={donation.isDemo} /></h3>
+              <h3 className="text-lg font-black text-slate-900 sm:text-xl">{displayTitle}</h3>
               {isBn && titleBn !== donation.title && (
                 <p className="text-xs text-slate-500">{donation.title}</p>
               )}

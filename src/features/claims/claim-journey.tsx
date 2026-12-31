@@ -100,7 +100,7 @@ export function ClaimJourney({
             panel={{
               desktopExpand: true,
               stop: target,
-              showStop: onStop,
+              hasContactCards: true,
               open: mapOpen,
               onOpenChange: (value) => {
                 setExpanded(value);

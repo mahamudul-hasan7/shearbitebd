@@ -159,8 +159,7 @@ export function VolunteerDashboard() {
       role="volunteer"
       titleClassName={ui.pageTitle}
       activeHref={ROUTES.volunteer.dashboard}
-      title={tx("Welcome, {0}",volunteerName)}
-      description={tx("Follow your saved missions, accept a dispatch and verify each handover.")}
+      title={volunteerName}
       profileName={volunteerName}
       profileDescription={`${profile.squadRank} · ${profile.universityAffiliation}`}
       avatarInitials={volunteerInitials}

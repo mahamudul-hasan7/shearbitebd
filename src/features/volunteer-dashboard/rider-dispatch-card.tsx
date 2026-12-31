@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { formatDurationMinutes, localizeQuantityText } from "@/features/donations/donation-presentation";
 import { useClock } from "@/lib/hooks/use-clock";
 import { getUiLocale } from "@/lib/i18n/locale";
@@ -63,7 +62,7 @@ export function RiderDispatchCard({
           </span>
         )}
         <h3 className="text-base font-bold text-ink-900">
-          {dispatch.foodType} <DemoBadge show={dispatch.isDemo} />
+          {dispatch.foodType}
         </h3>
         <p className="mt-1 text-sm text-muted-600">
           {localizeQuantityText(dispatch.quantity)}

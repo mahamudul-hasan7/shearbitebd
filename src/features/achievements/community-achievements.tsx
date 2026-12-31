@@ -81,7 +81,7 @@ function AchievementsPanel({compact}: {compact: boolean}) {
         )}
         {data && (
           <>
-            {data.demo && <p className="text-xs font-medium text-muted-600">{tx("Demo activity is excluded from achievements and rankings.")}</p>}
+
             {next ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">

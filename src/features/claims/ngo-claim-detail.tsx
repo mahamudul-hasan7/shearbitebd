@@ -2,7 +2,6 @@
 import { pickupDeadline } from "@/lib/pickup-deadline";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
 import { useState } from "react";
 import { isCoordinates } from "@/lib/locations";
@@ -63,9 +62,6 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
       role="ngo"
       activeHref={ROUTES.ngo.claims}
       title={tx("Claim coordination")}
-      description={tx(
-        "Follow the saved rescue progress and arrange the next handover.",
-      )}
       profileName={session?.displayName || "NGO"}
       notificationHref={ROUTES.ngo.notifications}
       backHref={ROUTES.ngo.claims}
@@ -116,10 +112,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                 />
               </div>
               <div className={styles.summaryInfo}>
-                <span className={styles.reference}>
-                  {tx("Claim reference")} · {claim.id}
-                </span>
-                <h2>{details.donation.title}<DemoBadge show={details.donation.isDemo} /></h2>
+                <h2>{details.donation.title}</h2>
                 <p>{details.donorOrganization} · {tx("{0} meals",details.donation.quantity.estimatedMeals)} · {details.donation.pickup.approximateArea}</p>
                 {!expired && ["RESERVED","ASSIGNED"].includes(claim.status) && <p className="font-bold text-amber-800">{tx("Pickup by {0}",new Date(pickupDeadline(details.donation.safePickupDeadline, details.donation.pickup.windowEnd)).toLocaleTimeString(getUiLocale(), {hour:"numeric",minute:"2-digit"}))}</p>}
               </div>
@@ -255,7 +248,8 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                       details.receiverNgo?.name || session?.displayName || "NGO"
                     }
                     phone={details.receiverNgo?.contactPhone}
-                    contact={details.receiverNgo?.contactName}
+                    contact={details.receiverNgo?.contactName && details.receiverNgo.contactName !== details.receiverNgo.name
+                      ? (language === "bn" ? "যোগাযোগ · " : "Contact · ") + details.receiverNgo.contactName : undefined}
                     address={
                       details.deliveryAddress
                         ? formatAddress(details.deliveryAddress)
@@ -271,6 +265,10 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                   </div>
                   <div className={styles.panelBody}>
                     <dl className={styles.facts}>
+                      <div>
+                        <dt>{tx("Claim reference")}</dt>
+                        <dd className="select-all break-all">{claim.id}</dd>
+                      </div>
                       <div>
                         <dt>{tx("Estimated meals")}</dt>
                         <dd>

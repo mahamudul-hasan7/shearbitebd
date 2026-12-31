@@ -1,5 +1,4 @@
 "use client";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { navigationUrl } from "@/lib/locations";
 import { missionDeadline } from "@/lib/pickup-deadline";
@@ -7,6 +6,7 @@ import { RescueLocationMap } from "@/components/maps/rescue-location-map";
 import { Bike, MapPin, Phone, Flag, Clock3, Navigation } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { RescueTimer } from "@/components/donor/rescue-clock";
 import { RescueStageSummary } from "@/components/progress/rescue-stage-summary";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -92,7 +92,6 @@ export function RiderMissionFocus({
           <div className={styles.missionTag}>
             <Bike size={17} />
             {bn ? "চলমান মিশন" : "Current mission"}
-            <DemoBadge show={mission.isDemo} />
           </div>
           <h2>
             {bn
@@ -112,6 +111,8 @@ export function RiderMissionFocus({
                 ? "সংগ্রহের সময়"
                 : "Pickup by"}{" "}
             {by}
+            <span aria-hidden="true">·</span>
+            <RescueTimer deadline={missionDeadline(mission)} />
           </div>
           <div className={styles.stops}>
             <div>
@@ -183,7 +184,6 @@ export function RiderMissionFocus({
     >
       <h2 title={mission.foodTitle}>
         {mission.foodTitle}
-        <DemoBadge show={mission.isDemo} />
       </h2>
       <p className={styles.route}>
         {mission.donorName} → {mission.ngoName}

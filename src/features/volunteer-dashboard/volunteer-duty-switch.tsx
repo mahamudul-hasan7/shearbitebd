@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Lock } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useVolunteerStore } from "./volunteer-store";
@@ -45,6 +45,7 @@ export function VolunteerDutySwitch({
           ? "Turn duty ON before accepting a new mission."
           : "Duty OFF";
 
+  const [explainLock, setExplainLock] = useState(false);
   const switchButton = (
     <button
       type="button"
@@ -54,8 +55,9 @@ export function VolunteerDutySwitch({
       aria-describedby={locked ? hintId : undefined}
       aria-busy={dutySaving || !dutyReady}
       title={locked ? tx(lockedText) : undefined}
-      disabled={!dutyReady || dutySaving || !canGoOnDuty || locked}
-      onClick={() => void setDutyStatus(on ? "offline" : "online")}
+      aria-disabled={locked || undefined}
+      disabled={!dutyReady || dutySaving || !canGoOnDuty || (locked && !isHeader)}
+      onClick={() => locked ? setExplainLock(value => !value) : void setDutyStatus(on ? "offline" : "online")}
       className="grid h-11 w-14 shrink-0 place-items-center rounded-xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span aria-hidden="true" className={cn("relative block h-7 w-12 rounded-full motion-safe:transition-colors", on ? "bg-emerald-600" : "bg-slate-400")}>
@@ -86,7 +88,7 @@ export function VolunteerDutySwitch({
           {switchButton}
         </div>
         {locked && (
-          <p id={hintId} className="mt-1 max-w-[136px] text-right text-xs leading-snug text-amber-900 sm:mt-0 sm:max-w-48 lg:sr-only">
+          <p id={hintId} className={explainLock ? "mt-1 max-w-48 text-right text-sm leading-snug text-amber-900" : "sr-only"}>
             {tx(lockedText)}
           </p>
         )}

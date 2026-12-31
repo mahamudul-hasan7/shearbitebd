@@ -631,3 +631,8 @@
   .stopActions > button, .dashboard a[data-ui="button"] { min-height: 55px; }
   .overview .metrics > div > p:nth-of-type(2) { font-size: 13px; }
 }
+
+@media (max-width: 767px) {
+  .missionSheet .stops b { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+  .missionSheet .stops small { font-size: 12px; }
+}
