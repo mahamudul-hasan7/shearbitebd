@@ -41,6 +41,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, count: rows.length, claims: rows.map(row => ({
       ...claimDto(row),
       ...(user.role === UserRole.NGO && {
+        donorOrganization: row.donation.donor.organizationName || row.donation.donor.user.displayName,
         receiptRecorded: Boolean(row.deliveryReceipt),
         distributionBlocked: Boolean(row.deliveryReceipt?.distributionBlocked),
         distributionRecorded: Boolean(row.distributionRecord),

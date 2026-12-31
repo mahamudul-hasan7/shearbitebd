@@ -31,6 +31,7 @@ export interface DonorImpactOverview {
 }
 
 export interface NGOImpactOverview {
+  mealsClaimedToday?: number;
   mealsDistributed: number;
   beneficiariesServed: number;
   foodWeightKg: number;

@@ -201,6 +201,7 @@ export type DonationView = Omit<Donation, "pickup"> & {
 };
 
 export interface Claim {
+  donorOrganization?: string;
   receiptRecorded?: boolean;
   distributionBlocked?: boolean;
   distributionRecorded?: boolean;

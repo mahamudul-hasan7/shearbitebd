@@ -137,26 +137,46 @@ export async function GET(request: Request) {
     if (!["ALL", "WEEK", "MONTH", "YEAR"].includes(period)) throw new ApiError(422, "Choose a valid impact period.");
     const days = period === "WEEK" ? 7 : period === "YEAR" ? 365 : 30;
     const periodStart = period === "ALL" ? null : new Date(Date.now() - days * 86_400_000);
-    const recordsWithClaim = await prisma.impactRecord.findMany({
-      where: {
-        ngoProfileId: user.ngoProfileId,
-        ...(periodStart ? { recordedAt: { gte: periodStart } } : {}),
-      },
-      include: {
-        claim: {
-          select: {
-            deliveryAddressSnapshot: true,
-            donation: { select: { approximateArea: true } },
-            distributionRecord: {
-              select: {
-                addressSnapshot: true,
+    // The daily planning figure covers whole batches reserved today, even
+    // after distribution. Do not rely on the 200 most recent claims.
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Dhaka" }).format(new Date());
+    const start = new Date(today + "T00:00:00+06:00");
+    const [reserved, recordsWithClaim] = await Promise.all([
+      period === "ALL"
+        ? prisma.donation.aggregate({
+            where: {
+              claims: {
+                some: {
+                  ngoProfileId: user.ngoProfileId,
+                  status: { notIn: ["CANCELLED", "EXPIRED"] },
+                  reservedAt: { gte: start, lt: new Date(start.getTime() + 86_400_000) },
+                },
+              },
+            },
+            _sum: { estimatedMeals: true },
+          })
+        : null,
+      prisma.impactRecord.findMany({
+        where: {
+          ngoProfileId: user.ngoProfileId,
+          ...(periodStart ? { recordedAt: { gte: periodStart } } : {}),
+        },
+        include: {
+          claim: {
+            select: {
+              deliveryAddressSnapshot: true,
+              donation: { select: { approximateArea: true } },
+              distributionRecord: {
+                select: {
+                  addressSnapshot: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: { recordedAt: "desc" },
-    });
+        orderBy: { recordedAt: "desc" },
+      }),
+    ]);
 
     const trend = new Map<string, { label: string; meals: number; beneficiaries: number }>();
     const areaMap = new Map<string, { area: string; distributions: number; beneficiaries: number }>();
@@ -190,6 +210,7 @@ export async function GET(request: Request) {
       .slice(0, 6);
 
     return NextResponse.json({
+      ...(reserved && { mealsClaimedToday: reserved._sum.estimatedMeals ?? 0 }),
       mealsDistributed: recentRecords.reduce((n, r) => n + r.mealsRescued, 0),
       beneficiariesServed: recentRecords.reduce((n, r) => n + r.beneficiariesServed, 0),
       foodWeightKg: recentRecords.reduce((n, r) => n + r.foodWeightKg, 0),

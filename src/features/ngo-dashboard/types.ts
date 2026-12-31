@@ -22,6 +22,7 @@ export interface NGOActivity {
 export interface NGODashboardData {
   profile: ProfileBundle;
   stats: {
+    mealsClaimedToday?: number;
     availableNearby: number | null;
     hasLocation: boolean;
     unmappedDonations: number;
