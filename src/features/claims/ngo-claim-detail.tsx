@@ -4,8 +4,8 @@ import { getUiLocale } from "@/lib/i18n/locale";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useClock } from "@/lib/hooks/use-clock";
-import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
-import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
+import { useState } from "react";
+import { isCoordinates } from "@/lib/locations";
 import { RescueProgress } from "@/components/progress/rescue-progress";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -23,7 +23,7 @@ import { isMissionChatClosed } from "@/lib/constants/statuses";
 import { ROUTES } from "@/lib/routes";
 import { SelfPickupPanel, PickupEstimate } from "./self-pickup-panel";
 import { useNgoClaim } from "./use-ngo-claims";
-import { ClaimRoutePreview } from "./claim-route-preview";
+import { ClaimJourney, type ClaimMapStop } from "./claim-journey";
 import { ClaimVerificationPanel } from "./claim-verification-panel";
 import { ClaimActionPanel } from "./claim-action-panel";
 import { formatAddress } from "./claim-presentation";
@@ -37,6 +37,8 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
     useNgoClaim(claimId);
   const details = state.data,
     claim = details?.claim;
+  const [mapStop, setMapStop] = useState<{ claimId: string; stop: ClaimMapStop }>();
+  const showStop = (stop?: ClaimMapStop) => setMapStop(stop ? { claimId, stop } : undefined);
   const now = useClock();
   const expired = now !== null && details
     ? Date.parse(details.donation.safePickupDeadline) <= now
@@ -131,7 +133,14 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                 />
               )}
             </div>
-            <RescueJourneyLayout
+            <ClaimJourney
+              key={claim.id}
+              details={details}
+              pickupLabel={pickupLabel}
+              deliveryLabel={deliveryLabel}
+              status={tx(claim.selfPickup && ["ASSIGNED", "PICKED_UP"].includes(claim.status) ? "NGO self-pickup" : model.title)}
+              stop={mapStop?.claimId === claimId ? mapStop.stop : undefined}
+              onStop={showStop}
               action={
                 <>
                   <PickupEstimate claim={claim}/>
@@ -222,17 +231,13 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                   label="Claim progress"
                 />
               }
-              map={
-                <RescueMapDisclosure pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
-                  <ClaimRoutePreview details={details} />
-                </RescueMapDisclosure>
-              }
             />
             <div className={styles.grid}>
               <div className={styles.column}>
                 <div className={styles.contacts}>
                   <RescueContactCard
                     title="Pickup from donor"
+                    onMap={isCoordinates(details.donation.pickup.exactAddress?.coordinates) ? () => showStop("pickup") : undefined}
                     name={details.donorOrganization}
                     address={
                       details.donation.pickup.sensitiveDetailsVisible
@@ -245,6 +250,7 @@ export function NGOClaimDetail({ claimId }: { claimId: string }) {
                   />
                   <RescueContactCard
                     title="Delivery destination"
+                    onMap={isCoordinates(details.deliveryAddress?.coordinates) ? () => showStop("delivery") : undefined}
                     name={
                       details.receiverNgo?.name || session?.displayName || "NGO"
                     }

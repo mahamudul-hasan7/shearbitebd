@@ -11,6 +11,7 @@ export function RescueContactCard({
   note,
   avatar,
   verified,
+  onMap,
 }: {
   title: string;
   name: string;
@@ -20,10 +21,11 @@ export function RescueContactCard({
   note?: string;
   avatar?: React.ReactNode;
   verified?: React.ReactNode;
+  onMap?: () => void;
 }) {
   const tx = useUiText();
   return (
-    <section className={styles.panel}>
+    <section className={styles.panel} data-map-contact={onMap ? true : undefined}>
       <div className={styles.panelBody}>
         {avatar ? (
           <div className="flex items-center gap-3">
@@ -45,6 +47,12 @@ export function RescueContactCard({
         </address>}
         {contact && <p>{contact}</p>}
         {note && <p className={styles.status}>{note}</p>}
+        {onMap && (
+          <button type="button" className={styles.openStop} onClick={onMap}
+            aria-haspopup="dialog" aria-label={tx("View map") + " · " + tx(title)}>
+            <MapPin size={16} aria-hidden="true" />{tx("View map")}
+          </button>
+        )}
         {phone ? (
           <div className={styles.contactActions}>
             <a href={`tel:${phone}`}>

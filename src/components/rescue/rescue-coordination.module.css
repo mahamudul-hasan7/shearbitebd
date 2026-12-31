@@ -590,3 +590,34 @@
     align-self: start;
   }
 }
+
+/* The card opens its pin, while phone and SMS links keep their own hit areas. */
+.panel[data-map-contact] { position: relative; }
+.openStop, .stopLink {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-align: start;
+  min-height: 44px;
+}
+.openStop, .stopLink span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--role-ink, var(--brand-800));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.openStop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+}
+.openStop:hover::after, .openStop:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--role-accent, var(--brand-700));
+}
+.panel[data-map-contact] .contactActions a { position: relative; z-index: 1; }
+@media (max-width: 767px) {
+  .openStop, .stopLink { min-height: 55px; }
+}

@@ -33,6 +33,8 @@ export interface MapLocation {
 
 interface Props {
   desktopExpand?: boolean;
+  /** Open the full map centered on a stop selected outside the map. */
+  expandedStop?: "pickup" | "delivery";
   expandedPanel?: ReactNode;
   onExpandedChange?: (expanded: boolean) => void;
   points: MapLocation[];
@@ -72,7 +74,11 @@ export function LocationMap({ expandable = false, ...props }: Props & { expandab
 function ExpandableMap(props: Props) {
   const tx = useUiText();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [manual, setManual] = useState(false);
+  const expanded = manual || !!props.expandedStop;
+  useEffect(() => {
+    if (props.expandedStop && !dialog.current?.open) dialog.current?.showModal();
+  }, [props.expandedStop]);
   const label = tx(props.label ?? "Location map");
 
   useEffect(() => {
@@ -93,7 +99,7 @@ function ExpandableMap(props: Props) {
         className={"absolute right-2 top-2 z-10 grid size-11 max-md:size-[55px] place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md" + (props.desktopExpand ? "" : " lg:hidden")}
         onClick={() => {
           dialog.current?.showModal();
-          setExpanded(true);
+          setManual(true);
           props.onExpandedChange?.(true);
         }}
       >
@@ -108,7 +114,7 @@ function ExpandableMap(props: Props) {
         onClose={event => {
           // React also delivers the close events of dialogs inside the mission panel.
           if (event.target !== event.currentTarget) return;
-          setExpanded(false);
+          setManual(false);
           props.onExpandedChange?.(false);
         }}
       >
@@ -138,6 +144,8 @@ function ExpandableMap(props: Props) {
 
 function MapSurface({
   expanded = false,
+  expandedStop,
+  desktopExpand,
   expandedPanel,
   points,
   selectedId,
@@ -393,10 +401,19 @@ function MapSurface({
         valid.map((point) => [point.coordinates.latitude, point.coordinates.longitude]),
       );
       if (roadBounds.isValid()) bounds.extend(roadBounds);
+      // Mirror the route bounds about the requested stop so centering the
+      // destination never pushes the other end of the journey off screen.
+      const stop = expanded && expandedStop && valid.find(point => point.id === expandedStop);
+      if (stop) {
+        const center = instance.project([stop.coordinates.latitude, stop.coordinates.longitude]);
+        for (const corner of [bounds.getNorthEast(), bounds.getSouthWest()]) {
+          bounds.extend(instance.unproject(center.multiplyBy(2).subtract(instance.project(corner))));
+        }
+      }
       instance.fitBounds(
         bounds,
         {
-          padding: coverage.isValid() ? [8,8] : [48, 48],
+          padding: coverage.isValid() ? [8,8] : desktopExpand && activeStop ? [56, 72] : [48, 48],
           maxZoom: valid.some((point) => point.approximate) ? 13 : 16,
           animate: false,
         },
@@ -415,7 +432,7 @@ function MapSurface({
     return () => {
       group.remove();
     };
-  }, [ready, expanded, sizeKey, points, selectedId, onChoose, routePath, riderRoutePath, pickupDone, activeStop, tx]);
+  }, [ready, expanded, expandedStop, desktopExpand, sizeKey, points, selectedId, onChoose, routePath, riderRoutePath, pickupDone, activeStop, tx]);
 
   // Keep the rider marker mounted across GPS updates so it glides smoothly instead of jumping.
   useEffect(() => {
