@@ -1,12 +1,15 @@
 "use client";
-import { deliveryTask } from "@/features/claims/types";
+import "./workspace.css";
+import { Capacity, Overview } from "./dashboard-overview";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   Compass,
-  MapPin,
+  Award,
+  HandHeart,
+  Link2,
   PackageSearch,
   Plus,
   ShieldCheck,
@@ -16,9 +19,6 @@ import { ButtonLink } from "@/components/ui/button";
 import {
   DashboardDisclosure,
   DashboardFeedback,
-  DashboardMetric,
-  DashboardMetrics,
-  DashboardSectionHeading,
 } from "@/components/dashboard/dashboard-ui";
 import ui from "@/components/dashboard/dashboard.module.css";
 import { Badge } from "@/components/ui/badge";
@@ -26,26 +26,16 @@ import { useMockAuth } from "@/features/auth/mock-auth";
 import { CommunityAchievements } from "@/features/achievements/community-achievements";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
+import { collectionTime } from "@/lib/pickup-deadline";
 import { ROUTES } from "@/lib/routes";
 import { claimService, toServiceError } from "@/services";
-import { ActiveClaimOverview } from "./active-claim-overview";
-import {
-  NGODashboardError,
-  NGODashboardLoading,
-  NoRecommendedDonation,
-} from "./ngo-dashboard-states";
+import { PendingTasks, ActiveClaimOverview } from "./active-claim-overview";
+import { NGODashboardError, NGODashboardLoading } from "./ngo-dashboard-states";
 import { NGOQuickActions } from "./ngo-quick-actions";
 import { NGORecentActivity } from "./ngo-recent-activity";
 import { RecommendedDonationCard } from "./recommended-donation-card";
 import { NearbyFood } from "./nearby-food";
 import { useNgoDashboard } from "./use-ngo-dashboard";
-import { NEARBY_RADIUS_KM } from "./dashboard-presentation";
-import {
-  FoodBoxIcon,
-  PeopleGreetingIcon,
-  ServingMealIcon,
-  WorkChecklistIcon,
-} from "@/components/motion/live-icon";
 import styles from "./ngo-dashboard.module.css";
 
 export function NGODashboard() {
@@ -65,12 +55,13 @@ export function NGODashboard() {
   const data = state.data;
   const ngo = data?.profile.ngoProfile;
   const name =
-    ngo?.organizationName || session?.displayName || tx("NGO account");
+    session?.displayName || ngo?.organizationName || tx("NGO account");
   const verified = ngo?.verificationStatus === "VERIFIED";
   async function claimRecommended() {
     const donation = data?.recommendedDonation;
     if (
       !donation ||
+      collectionTime(donation) <= Date.now() ||
       !ngo ||
       !verified ||
       state.status === "error" ||
@@ -97,28 +88,54 @@ export function NGODashboard() {
       setClaimingId(undefined);
     }
   }
-  const nearbyHelper = data
-    ? !data.stats.hasLocation
-      ? tx("Add a map pin to your saved NGO address.")
-      : data.stats.unmappedDonations > 0
-        ? tx(
-            "{0} available posts have no location pin.",
-            number(data.stats.unmappedDonations),
-          )
-        : tx(
-            "Approximate straight-line distance within {0} km.",
-            number(NEARBY_RADIUS_KM),
-          )
-    : "";
-
+  const bn = language === "bn";
+  const stale = state.status === "error";
+  const recommended = data?.recommendedDonation;
+  const active = !!data?.activeClaims.length;
+  const capacity = ngo && data && (
+    <Capacity
+      limit={ngo.capacityMealsPerDay}
+      used={data.stats.mealsClaimedToday}
+    />
+  );
+  const quickClaim = recommended && (
+    <div
+      className="quickClaim"
+      data-testid="ngo-recommended-food"
+      data-donation-id={recommended.id}
+    >
+      {verified ? (
+        <button
+          className="row more"
+          type="button"
+          onClick={() => void claimRecommended()}
+          disabled={stale || !!claimingId || claimedId === recommended.id}
+        >
+          <HandHeart size={16} />
+          {tx(
+            claimingId
+              ? "Claiming…"
+              : claimedId === recommended.id
+                ? "Claimed"
+                : "Claim donation",
+          )}
+        </button>
+      ) : (
+        <Link href={ROUTES.ngo.verification} className="row more">
+          {tx("View verification")}
+        </Link>
+      )}
+      {claimError?.id === recommended.id && (
+        <p role="alert">{tx(claimError.message)}</p>
+      )}
+    </div>
+  );
   return (
     <PortalShell
       role="ngo"
       activeHref={ROUTES.ngo.dashboard}
       title={data ? tx("Welcome, {0}", name) : tx("NGO Dashboard")}
-      description={tx(
-        "Manage food collection, receipt and distribution from here.",
-      )}
+      headerClassName="sm:mb-5"
       compactHeader
       titleClassName={ui.pageTitle}
       profileName={name}
@@ -159,7 +176,9 @@ export function NGODashboard() {
       )}
       {data && ngo && (
         <div
-          className={`${ui.stack} ${styles.root}`}
+          id="ngo-workspace"
+          key={ngo.id}
+          className={styles.root}
           data-testid="ngo-dashboard"
         >
           {state.status === "error" && (
@@ -169,107 +188,43 @@ export function NGODashboard() {
               data-testid="ngo-dashboard-error"
             />
           )}
-          <ReviewQueue items={data.heldClaims.map(({ claim, donation }) => ({
-            id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
-          }))} />
-          {data.activeClaims.length > 0 && (
-            <nav className="flex flex-wrap gap-2" aria-label={language === "bn" ? "এখনকার কাজ" : "Pending tasks"}>
-              {[
-                ["RECEIPT", "Confirm receipt", "প্রাপ্তি নিশ্চিত করুন"],
-                ["DISTRIBUTION", "Record distribution", "বিতরণ লিখুন"],
-                ["RESERVED", "Awaiting pickup assignment", "সংগ্রহের অপেক্ষায়"],
-              ].map(([status, en, bn]) => {
-                const count = data.activeClaims.filter(({claim}) => claim.status === status || deliveryTask(claim.status, claim) === status).length;
-                return count > 0 && <Link key={status} href={ROUTES.ngo.claims + "?task=" + status}
-                  className="liquid-glass-pill inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">
-                  {language === "bn" ? bn : en} <b>{count.toLocaleString(locale)} →</b>
-                </Link>;
-              })}
-            </nav>
+          <ReviewQueue
+            items={data.heldClaims.map(({ claim, donation }) => ({
+              id: claim.id,
+              title: donation.title,
+              isDemo: donation.isDemo,
+              href: ROUTES.ngo.claim(claim.id),
+            }))}
+          />
+
+          <PendingTasks items={data.activeClaims} />
+          {active && (
+            <div className="topgrid">
+              <ActiveClaimOverview
+                items={data.activeClaims}
+                stale={stale}
+                retry={retry}
+              />
+              {capacity}
+            </div>
           )}
-          <NearbyFood foods={data.nearbyFood}/>
-          {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} stale={state.status === "error"} />}
-          <section
-            aria-labelledby="ngo-stats-title"
-            data-testid="ngo-stats-section"
-          >
-            <DashboardSectionHeading
-              id="ngo-stats-title"
-              title="Your collection and distribution overview"
-            />
-            <DashboardMetrics data-testid="ngo-stats">
-              <DashboardMetric
-                data-stat="nearby"
-                label={tx("Nearby available food")}
-                value={
-                  data.stats.availableNearby === null
-                    ? "—"
-                    : number(data.stats.availableNearby)
-                }
-                icon={FoodBoxIcon}
-                helper={nearbyHelper}
-              />
-              <DashboardMetric
-                data-stat="active"
-                label={tx("Active NGO work")}
-                value={number(data.stats.activeClaims)}
-                icon={WorkChecklistIcon}
-                tone="info"
-                badge={tx("Current")}
-                helper={tx("Collections awaiting a next step.")}
-              />
-              <DashboardMetric
-                data-stat="meals"
-                label={tx("Meals distributed")}
-                value={number(data.stats.mealsDistributed)}
-                icon={ServingMealIcon}
-                tone="brand"
-                badge={tx("All time")}
-                helper={tx("From saved distribution records.")}
-              />
-              <DashboardMetric
-                data-stat="people"
-                label={tx("People served")}
-                value={number(data.stats.beneficiariesServed)}
-                icon={PeopleGreetingIcon}
-                tone="success"
-                badge={tx("All time")}
-                helper={tx(
-                  "Total recorded recipients, including repeat visits.",
-                )}
-              />
-            </DashboardMetrics>
-            {!data.stats.hasLocation && (
-              <div
-                className={styles.locationNotice}
-                data-testid="ngo-location-needed"
-              >
-                <MapPin size={20} aria-hidden="true" />
-                <p>{tx("Set your saved NGO location to check nearby food.")}</p>
-                <Link href={ROUTES.ngo.addresses}>{tx("Set location")}</Link>
-              </div>
-            )}
-          </section>
-
-          {data.activeClaims.length === 0 && !data.heldClaims.length && <ActiveClaimOverview items={data.activeClaims} />}
-
-          <div className={styles.lowerGrid}>
-            <section aria-labelledby="recommended-heading">
-              <DashboardSectionHeading
-                id="recommended-heading"
-                title="Food you can collect"
-                description="Matching food categories, ordered by the earliest pickup deadline."
-              />
-              {data.recommendedDonation ? (
+          <NearbyFood data={data} quickClaim={quickClaim} />
+          {!active && capacity}
+          {recommended &&
+            !data.nearbyFood.some((food) => food.id === recommended.id) && (
+              <section>
+                <h2 className="mb-3 text-lg font-bold">
+                  {bn ? "অন্য এলাকার খাবার" : "Other available food"}
+                </h2>
                 <RecommendedDonationCard
-                  donation={data.recommendedDonation}
+                  donation={recommended}
                   matchScore={0}
-                  claiming={claimingId === data.recommendedDonation.id}
-                  claimed={claimedId === data.recommendedDonation.id}
+                  claiming={claimingId === recommended.id}
+                  claimed={claimedId === recommended.id}
                   canClaim={verified}
                   disabled={state.status === "error"}
                   error={
-                    claimError?.id === data.recommendedDonation.id
+                    claimError?.id === recommended.id
                       ? tx(claimError.message)
                       : undefined
                   }
@@ -277,48 +232,50 @@ export function NGODashboard() {
                     void claimRecommended();
                   }}
                 />
-              ) : (
-                <NoRecommendedDonation />
-              )}
-            </section>
-            <NGOQuickActions />
+              </section>
+            )}
+          <Overview data={data} />
+          <div className="last">
+            <DashboardDisclosure title="Rescue achievements" icon={Award}>
+              <CommunityAchievements />
+            </DashboardDisclosure>
+            <NGORecentActivity activities={data.activities} />
+            <DashboardDisclosure
+              title="NGO account details"
+              icon={ShieldCheck}
+              aside={
+                <Badge tone={verified ? "success" : "warning"}>
+                  {tx(verified ? "Verified" : "Approval pending")}
+                </Badge>
+              }
+            >
+              <div className={styles.accountBody}>
+                <h3>{ngo.organizationName}</h3>
+                <dl>
+                  <div>
+                    <dt>{tx("Registration number")}</dt>
+                    <dd>{ngo.registrationNumber || tx("Not provided")}</dd>
+                  </div>
+                  <div>
+                    <dt>{tx("Service areas")}</dt>
+                    <dd>{ngo.serviceAreas.join(", ") || tx("Not provided")}</dd>
+                  </div>
+                  <div>
+                    <dt>{tx("Declared daily capacity")}</dt>
+                    <dd data-testid="ngo-capacity">
+                      {tx("{0} meals per day", number(ngo.capacityMealsPerDay))}
+                    </dd>
+                  </div>
+                </dl>
+                <Link href={ROUTES.ngo.verification}>
+                  {tx("View NGO profile and verification")}
+                </Link>
+              </div>
+            </DashboardDisclosure>
           </div>
-
-          <CommunityAchievements />
-
-          <DashboardDisclosure
-            title="NGO account details"
-            icon={ShieldCheck}
-            aside={
-              <Badge tone={verified ? "success" : "warning"}>
-                {tx(verified ? "Verified" : "Approval pending")}
-              </Badge>
-            }
-          >
-            <div className={styles.accountBody}>
-              <h3>{ngo.organizationName}</h3>
-              <dl>
-                <div>
-                  <dt>{tx("Registration number")}</dt>
-                  <dd>{ngo.registrationNumber || tx("Not provided")}</dd>
-                </div>
-                <div>
-                  <dt>{tx("Service areas")}</dt>
-                  <dd>{ngo.serviceAreas.join(", ") || tx("Not provided")}</dd>
-                </div>
-                <div>
-                  <dt>{tx("Declared daily capacity")}</dt>
-                  <dd data-testid="ngo-capacity">
-                    {tx("{0} meals per day", number(ngo.capacityMealsPerDay))}
-                  </dd>
-                </div>
-              </dl>
-              <Link href={ROUTES.ngo.verification}>
-                {tx("View NGO profile and verification")}
-              </Link>
-            </div>
+          <DashboardDisclosure title="Useful NGO links" icon={Link2}>
+            <NGOQuickActions />
           </DashboardDisclosure>
-          <NGORecentActivity activities={data.activities} />
           <DashboardDisclosure title="Before collecting food" icon={Compass}>
             <p className={styles.safetyNote}>
               {tx(

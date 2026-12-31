@@ -1,0 +1,1147 @@
+#ngo-workspace {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: #102632;
+  --ink: #122a36;
+  --muted: #52687a;
+  --green: #006b54;
+  --line: #dcece6;
+  line-height: 1.5;
+  font-size: 14px;
+}
+#ngo-workspace
+  :is(
+    .control,
+    .row,
+    .bar,
+    .panel h2,
+    .flag,
+    .clock,
+    .point span,
+    .symbol,
+    .count
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#ngo-workspace svg {
+  flex: none;
+}
+#ngo-workspace .panel :is(h2, h3, h4) {
+  margin: 0;
+  color: inherit;
+  line-height: 1.38;
+}
+#ngo-workspace .panel h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+}
+#ngo-workspace .detail h3 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+#ngo-workspace .panel h4 {
+  font-size: 15px;
+  font-weight: 680;
+}
+#ngo-workspace:lang(bn) :is(h2, h3, h4) {
+  letter-spacing: 0;
+}
+#ngo-workspace .bar {
+  justify-content: space-between;
+}
+
+#ngo-workspace .control {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.32;
+  padding: 8px 16px;
+  justify-content: center;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  border: 1px solid #cbe8e0;
+  border-radius: 12px;
+  background: #ffffffb8;
+  color: #075545;
+  min-height: 44px;
+}
+#ngo-workspace .solid {
+  background: linear-gradient(110deg, #005e4f, #04775b);
+  color: white;
+  box-shadow: 0 4px 10px #00735719;
+  border-color: transparent;
+}
+#ngo-workspace .panel,
+#ngo-workspace .jobs {
+  border-radius: 22px;
+  border: 1px solid #ffffffed;
+  background: linear-gradient(135deg, #fffffff5, #f7fffcdf 60%, #e3faf2d9);
+  box-shadow:
+    0 7px 22px #15473310,
+    0 1px 1px #0b342309;
+  padding: 20px;
+}
+#ngo-workspace .jobs,
+#ngo-workspace .last {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#ngo-workspace .jobs {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  padding: 8px 0;
+  border-radius: 18px;
+}
+#ngo-workspace .job {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 22px;
+  font-size: 14px;
+  color: var(--ink);
+}
+#ngo-workspace .job + .job {
+  border-left: 1px solid #d6e8e1;
+}
+#ngo-workspace .job b {
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--accent);
+}
+#ngo-workspace .job > svg {
+  color: #6e8587;
+  width: 16px;
+}
+#ngo-workspace .job strong {
+  font-weight: 620;
+}
+#ngo-workspace .symbol {
+  width: 37px;
+  height: 37px;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--soft, #d8f8ed);
+  color: var(--accent, #057158);
+}
+#ngo-workspace .amber {
+  --soft: #fff2d9;
+  --accent: #a85805;
+}
+#ngo-workspace .blue {
+  --soft: #e5f2ff;
+  --accent: #2067b0;
+}
+#ngo-workspace .green {
+  --soft: #daf7ec;
+  --accent: #00694d;
+}
+#ngo-workspace .topgrid,
+#ngo-workspace .bottomgrid,
+#ngo-workspace .browse {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+#ngo-workspace .more {
+  font-size: 13px;
+  font-weight: 660;
+  gap: 6px;
+  color: #00644f;
+}
+#ngo-workspace .more svg {
+  width: 15px;
+}
+#ngo-workspace .count {
+  justify-content: center;
+  background: #e1f4ed;
+  color: var(--green);
+  font-size: 13px;
+  border-radius: 8px;
+  min-width: 26px;
+  height: 26px;
+}
+#ngo-workspace .item {
+  display: flex;
+  gap: 18px;
+  margin: 16px 0 18px;
+  align-items: center;
+}
+#ngo-workspace .item .photo {
+  width: 30%;
+  height: 138px;
+  border-radius: 15px;
+  object-fit: cover;
+}
+#ngo-workspace .detail {
+  flex: 1;
+  min-width: 0;
+}
+#ngo-workspace .flag {
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 670;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 30px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+#ngo-workspace .flag svg {
+  width: 16px;
+  height: 16px;
+}
+#ngo-workspace .clock {
+  color: #b64717;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#ngo-workspace .clock svg {
+  width: 16px;
+}
+#ngo-workspace .detail h3 {
+  margin-top: 9px;
+}
+#ngo-workspace .giver {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 3px 0 11px;
+}
+#ngo-workspace .foodfacts {
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #31534e;
+}
+#ngo-workspace .foodfacts span {
+  gap: 6px;
+}
+#ngo-workspace .foodfacts svg {
+  color: #008168;
+  width: 16px;
+}
+#ngo-workspace u {
+  height: 14px;
+  width: 1px;
+  background: #c3dbd2;
+}
+#ngo-workspace .stage {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0 -10px 15px;
+}
+#ngo-workspace .point {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  gap: 5px;
+  color: #607780;
+}
+#ngo-workspace .point span {
+  background: #fff;
+  border: 1px solid #c7ded9;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  justify-content: center;
+  z-index: 1;
+}
+#ngo-workspace .point svg {
+  width: 15px;
+  height: 15px;
+}
+#ngo-workspace .point small {
+  font-size: 11.5px;
+  font-weight: 560;
+}
+#ngo-workspace .point:not(:last-child):after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: #d0e5df;
+}
+#ngo-workspace .done:not(:last-child):after {
+  background: #03966f;
+}
+#ngo-workspace .done,
+#ngo-workspace .now {
+  color: #007557;
+}
+#ngo-workspace .now small {
+  font-weight: 780;
+}
+#ngo-workspace .now span,
+#ngo-workspace .done span {
+  background: #007959;
+  border-color: #007959;
+  color: white;
+}
+#ngo-workspace .now span {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px #aedfcf;
+}
+#ngo-workspace .cta {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+}
+#ngo-workspace .cap {
+  background: linear-gradient(145deg, #ffffffed, #e3faefee 68%, #d9f7e8);
+  display: flex;
+  flex-direction: column;
+}
+#ngo-workspace .cap .bar svg {
+  color: #006c55;
+}
+#ngo-workspace .meter {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 0 14px;
+}
+#ngo-workspace .ring {
+  background: conic-gradient(#039472 0%, #007357 57%, #cdede2 57%);
+  width: 128px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px #ffffffc7,
+    0 5px 14px #00644016;
+}
+#ngo-workspace .ring > div {
+  background: #fafffc;
+  width: 108px;
+  height: 108px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+#ngo-workspace .ring strong {
+  font-size: 28px;
+  color: #005f4b;
+  line-height: 1.3;
+}
+#ngo-workspace .ring small {
+  color: #526e69;
+  font-size: 12px;
+}
+#ngo-workspace .captext {
+  text-align: center;
+  font-size: 13px;
+  color: #45625f;
+}
+#ngo-workspace .captext strong {
+  display: block;
+  font-size: 24px;
+  color: #004f3d;
+  line-height: 1.4;
+}
+#ngo-workspace .totals {
+  border-top: 1px solid #cde8dc;
+  display: grid;
+  gap: 9px;
+  padding-top: 14px;
+  color: #39605a;
+  font-size: 13px;
+}
+#ngo-workspace .totals strong {
+  font-size: 15px;
+  color: #153b32;
+}
+#ngo-workspace .sort {
+  font-size: 13px;
+  color: #366257;
+  font-weight: 550;
+  gap: 16px;
+}
+#ngo-workspace .sort select {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 0 9px;
+}
+#ngo-workspace .browse {
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  margin-top: 14px;
+}
+#ngo-workspace .food {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#ngo-workspace .foodEntry:first-child .food {
+  padding-top: 0;
+}
+#ngo-workspace .food > svg {
+  margin-left: auto;
+  color: #00634f;
+}
+#ngo-workspace .food .thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 13px;
+  object-fit: cover;
+}
+#ngo-workspace .food p,
+#ngo-workspace .impact p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 4px 0;
+}
+#ngo-workspace .food small {
+  font-size: 12px;
+  gap: 5px;
+  color: #087456;
+  font-weight: 600;
+}
+#ngo-workspace .food .due {
+  color: #ae4906;
+}
+#ngo-workspace .food small svg {
+  width: 14px;
+  height: 14px;
+}
+#ngo-workspace .foods > a {
+  justify-content: center;
+  margin-top: 14px;
+}
+#ngo-workspace .geo {
+  min-width: 0;
+}
+
+#ngo-workspace .bottomgrid {
+  grid-template-columns: 1fr 1fr;
+}
+#ngo-workspace .reqname {
+  margin: 19px 0 10px;
+}
+#ngo-workspace .track {
+  height: 7px;
+  border-radius: 8px;
+  background: #d9eee8;
+}
+#ngo-workspace .track div {
+  height: 100%;
+  width: 60%;
+  background: #009578;
+  border-radius: 8px;
+}
+#ngo-workspace .requestnum {
+  font-size: 13px;
+  color: #516f69;
+  margin-top: 8px;
+}
+#ngo-workspace .requestnum b {
+  color: #00795e;
+}
+#ngo-workspace .last {
+  gap: 16px;
+}
+#ngo-workspace .last {
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  #ngo-workspace {
+    gap: 14px;
+    font-size: 16px;
+  }
+  #ngo-workspace h2 {
+    font-size: 19px;
+  }
+  #ngo-workspace .more {
+    font-size: 15px;
+  }
+  #ngo-workspace .panel {
+    padding: 17px;
+    border-radius: 21px;
+  }
+  #ngo-workspace .jobs {
+    padding: 8px 0;
+    grid-template-columns: repeat(auto-fit, minmax(28%, 1fr));
+  }
+  #ngo-workspace .job {
+    padding: 0 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    text-align: center;
+  }
+  #ngo-workspace .job strong {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #ngo-workspace .job b {
+    margin: 0;
+    font-size: 20px;
+  }
+  #ngo-workspace .job .symbol {
+    height: 30px;
+    width: 30px;
+    border-radius: 10px;
+  }
+  #ngo-workspace .topgrid,
+  #ngo-workspace .bottomgrid,
+  #ngo-workspace .browse,
+  #ngo-workspace .last {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  #ngo-workspace .item {
+    gap: 13px;
+    margin-top: 14px;
+    margin-bottom: 18px;
+  }
+  #ngo-workspace .item .photo {
+    width: 26%;
+    height: 119px;
+  }
+  #ngo-workspace .flag {
+    font-size: 13px;
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  #ngo-workspace .detail .bar {
+    gap: 2px;
+  }
+  #ngo-workspace .clock {
+    font-size: 13px;
+    gap: 3px;
+  }
+  #ngo-workspace .detail h3 {
+    font-size: 19px;
+    margin-top: 7px;
+  }
+  #ngo-workspace .giver {
+    font-size: 15px;
+    margin: 1px 0 6px;
+  }
+  #ngo-workspace .foodfacts {
+    gap: 8px;
+    font-size: 14px;
+  }
+  #ngo-workspace .point small {
+    font-size: 13px;
+  }
+  #ngo-workspace .point span {
+    width: 31px;
+    height: 31px;
+  }
+  #ngo-workspace .point:not(:last-child):after {
+    top: 15px;
+  }
+  #ngo-workspace .stage {
+    margin: 0 -9px 16px;
+  }
+  #ngo-workspace .control {
+    font-size: 15px;
+    min-height: 55px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  #ngo-workspace .cta {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 8px;
+  }
+  #ngo-workspace .cap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 0;
+  }
+  #ngo-workspace .cap > .bar {
+    grid-column: 1/3;
+  }
+  #ngo-workspace .meter {
+    padding: 0;
+    grid-column: 1/3;
+    gap: 22px;
+    display: grid;
+    grid-template-columns: 87px 1fr 136px;
+  }
+  #ngo-workspace .ring {
+    height: 84px;
+    width: 84px;
+    margin: 3px;
+  }
+  #ngo-workspace .ring > div {
+    height: 69px;
+    width: 69px;
+  }
+  #ngo-workspace .ring strong {
+    font-size: 21px;
+  }
+  #ngo-workspace .ring small {
+    font-size: 11px;
+  }
+  #ngo-workspace .captext {
+    font-size: 14px;
+    text-align: left;
+  }
+  #ngo-workspace .captext strong {
+    font-size: 24px;
+  }
+  #ngo-workspace .totals {
+    align-self: center;
+    grid-area: 2/2;
+    padding: 0 0 0 14px;
+    justify-self: end;
+    width: 148px;
+    border-top: none;
+    border-left: 1px solid #cbe4db;
+    gap: 10px;
+    font-size: 14px;
+  }
+  #ngo-workspace .totals .row {
+    gap: 4px;
+  }
+  #ngo-workspace .totals svg {
+    width: 15px;
+  }
+  #ngo-workspace .tabs {
+    gap: 3px;
+    border: 1px solid #d0eae2;
+    background: #edfaf4;
+    border-radius: 14px;
+    padding: 3px;
+  }
+  #ngo-workspace .tabs button {
+    padding: 0 13px;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 620;
+    gap: 6px;
+    border-radius: 11px;
+  }
+  #ngo-workspace .tabs button[aria-pressed="true"] {
+    background: #006850;
+    color: white;
+  }
+  #ngo-workspace .sort {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  #ngo-workspace .food .thumb {
+    height: 78px;
+    width: 78px;
+  }
+  #ngo-workspace h4 {
+    font-size: 17px;
+  }
+  #ngo-workspace .food p,
+  #ngo-workspace .food small,
+  #ngo-workspace .impact p,
+  #ngo-workspace .requestnum {
+    font-size: 14px;
+  }
+  #ngo-workspace .last {
+    gap: 10px;
+  }
+
+  #ngo-workspace .item {
+    margin: 18px 0 22px;
+  }
+  #ngo-workspace .item .photo {
+    height: 132px;
+  }
+  #ngo-workspace .item h3 {
+    font-size: 20px;
+  }
+  #ngo-workspace .clock,
+  #ngo-workspace .flag {
+    font-size: 14px;
+  }
+  #ngo-workspace .stage {
+    margin-bottom: 21px;
+  }
+  #ngo-workspace .focus,
+  #ngo-workspace .cap {
+    padding-block: 20px;
+  }
+  #ngo-workspace .topgrid,
+  #ngo-workspace {
+    gap: 18px;
+  }
+  #ngo-workspace .point small {
+    font-size: 14px;
+  }
+  #ngo-workspace .nearby .sort {
+    margin-top: 18px;
+  }
+  #ngo-workspace .totals {
+    row-gap: 15px;
+  }
+  #ngo-workspace .foodfacts {
+    font-size: 14px;
+  }
+  #ngo-workspace .foodfacts .row {
+    gap: 4px;
+  }
+  #ngo-workspace .giver {
+    margin: 4px 0 9px;
+  }
+  #ngo-workspace .captext {
+    font-size: 15px;
+  }
+  #ngo-workspace .captext strong {
+    font-size: 26px;
+  }
+  #ngo-workspace .leaflet-control-attribution {
+    color: #203d42;
+    background: #ffffffeb;
+  }
+}
+#ngo-workspace > *,
+#ngo-workspace .panel,
+#ngo-workspace .food > div,
+#ngo-workspace .last > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#ngo-workspace :is(.thumb, .photo) {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: block;
+}
+#ngo-workspace .red {
+  --soft: #ffede8;
+  --accent: #a5201a;
+}
+#ngo-workspace .clock:not([data-urgent="true"]) {
+  color: #396357;
+}
+#ngo-workspace .pager {
+  gap: 3px;
+}
+#ngo-workspace .pager button {
+  display: grid;
+  place-items: center;
+  background: #eaf8f3;
+  color: #005c4a;
+  border-radius: 13px;
+}
+#ngo-workspace :is(.pager button, .more, .sort select, .sort a) {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+#ngo-workspace :is(.bar, .foodfacts) {
+  flex-wrap: wrap;
+}
+#ngo-workspace .control:only-child {
+  grid-column: 1/-1;
+}
+#ngo-workspace .detail .bar {
+  gap: 4px;
+}
+#ngo-workspace .detail .flag {
+  white-space: normal;
+}
+#ngo-workspace .note {
+  color: #52677a;
+  font-size: 13px;
+  margin: 6px 0;
+}
+#ngo-workspace .food[data-selected="true"] {
+  background: #e0f8ed;
+  border-radius: 12px;
+}
+#ngo-workspace .foodEntry {
+  border-bottom: 1px solid var(--line);
+}
+#ngo-workspace .food {
+  border: 0;
+}
+#ngo-workspace .quickClaim {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#ngo-workspace .quickClaim button {
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #e0f6ee;
+  margin-bottom: 6px;
+}
+#ngo-workspace .quickClaim [role="alert"] {
+  color: #ae251b;
+}
+#ngo-workspace .browse[data-pins="false"] {
+  grid-template-columns: 1fr;
+}
+#ngo-workspace .impact [data-stat] {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+  padding: 10px;
+  min-height: 0;
+}
+#ngo-workspace .impact [data-stat] > div:first-child {
+  grid-row: 1/3;
+}
+#ngo-workspace .impact [data-stat] > p {
+  margin: 0;
+}
+#ngo-workspace .impact [data-testid="ngo-stats"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+#ngo-workspace .requestLink {
+  display: block;
+}
+#ngo-workspace .last details[open] {
+  grid-column: 1/-1;
+}
+#ngo-workspace .focus {
+  align-self: start;
+}
+#ngo-workspace .cap:only-child {
+  min-height: 0;
+}
+#ngo-workspace > .cap {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  align-items: center;
+  gap: 18px;
+}
+#ngo-workspace > .cap .meter {
+  flex-direction: row;
+  padding: 0;
+  gap: 16px;
+}
+#ngo-workspace > .cap .totals {
+  border-top: none;
+  padding: 0;
+}
+#ngo-workspace .tabs.row {
+  display: none;
+}
+#ngo-workspace .sort select {
+  border-radius: 10px;
+  max-width: 100%;
+  color: #134139;
+  background-color: white;
+  border: 1px solid var(--line);
+}
+#ngo-workspace .leaflet-control-attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+#ngo-workspace .leaflet-control-zoom a {
+  height: 44px;
+  width: 44px;
+  line-height: 44px;
+}
+#ngo-workspace .foodEntry .food {
+  padding-block: 10px;
+}
+#ngo-workspace .flag {
+  white-space: normal;
+}
+@media (max-width: 1199px) {
+  #ngo-workspace .topgrid {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  }
+  #ngo-workspace .last {
+    grid-template-columns: 1fr;
+  }
+  #ngo-workspace .detail .bar {
+    justify-content: flex-start;
+    column-gap: 9px;
+  }
+}
+@media (max-width: 899px) {
+  #ngo-workspace .tabs.row {
+    display: flex;
+    background: #e8f6ef;
+    border-radius: 12px;
+    padding: 3px;
+  }
+  #ngo-workspace .tabs button {
+    min-height: 44px;
+  }
+  #ngo-workspace .nearby > .bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  #ngo-workspace .sort {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  #ngo-workspace .nearby[data-map="false"] .geo {
+    display: none;
+  }
+  #ngo-workspace .browse,
+  #ngo-workspace .topgrid,
+  #ngo-workspace .bottomgrid {
+    grid-template-columns: 1fr;
+  }
+  #ngo-workspace .cap,
+  #ngo-workspace > .cap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  #ngo-workspace .cap > .bar {
+    grid-column: 1/-1;
+  }
+  #ngo-workspace .cap .totals {
+    grid-area: 2/2;
+  }
+  #ngo-workspace .cap .meter {
+    grid-area: 2/1;
+    flex-direction: row;
+  }
+}
+@media (max-width: 767px) {
+  #ngo-workspace .cap .meter {
+    grid-area: 2/1/3/3;
+  }
+  #ngo-workspace .sort {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #ngo-workspace
+    :is(
+      .pager button,
+      .more,
+      .sort select,
+      .sort a,
+      .tabs button,
+      .last summary,
+      summary
+    ) {
+    min-height: 55px;
+  }
+  #ngo-workspace .job {
+    white-space: normal;
+    gap: 5px 8px;
+    min-height: 60px;
+  }
+  #ngo-workspace .job strong {
+    white-space: normal;
+  }
+  #ngo-workspace .job > svg {
+    display: none;
+  }
+  #ngo-workspace .note {
+    font-size: 14px;
+  }
+  #ngo-workspace .detail .bar {
+    justify-content: space-between;
+  }
+  #ngo-workspace .nearby .sort {
+    margin-top: 0;
+  }
+  #ngo-workspace .more {
+    font-size: 15px;
+  }
+  #ngo-workspace .stage {
+    margin-inline: -10px;
+  }
+  #ngo-workspace .leaflet-control-zoom a {
+    height: 55px;
+    width: 55px;
+    line-height: 55px;
+  }
+}
+@media (max-width: 370px) {
+  #ngo-workspace .panel {
+    padding: 14px;
+  }
+  #ngo-workspace .cap .meter {
+    grid-template-columns: 74px 1fr 120px;
+    gap: 10px;
+  }
+  #ngo-workspace .ring {
+    height: 69px;
+    width: 69px;
+  }
+  #ngo-workspace .ring > div {
+    height: 56px;
+    width: 56px;
+  }
+  #ngo-workspace .ring strong {
+    font-size: 17px;
+  }
+  #ngo-workspace .totals {
+    width: 120px;
+    padding-left: 7px;
+  }
+  #ngo-workspace .totals svg {
+    display: none;
+  }
+  #ngo-workspace .point small {
+    font-size: 12px;
+  }
+  #ngo-workspace .job strong {
+    font-size: 13px;
+  }
+  #ngo-workspace .pager .more svg {
+    display: none;
+  }
+}
+
+#ngo-workspace .job:only-child {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  padding-inline: 18px;
+  text-align: start;
+}
+#ngo-workspace .job:only-child strong {
+  order: 0;
+  flex-basis: auto;
+}
+#ngo-workspace .job:only-child b {
+  margin-inline-start: auto;
+}
+#ngo-workspace .job:only-child > svg {
+  display: block;
+}
+#ngo-workspace .impact [data-stat] > p:first-of-type {
+  font-size: 22px !important;
+  color: var(--ink) !important;
+  font-weight: 720;
+  line-height: 1.3;
+}
+#ngo-workspace .impact [data-stat] > p:last-of-type {
+  font-size: 13px !important;
+  line-height: 1.4;
+  text-transform: none;
+}
+#ngo-workspace .job:hover,
+#ngo-workspace .food:hover,
+#ngo-workspace .quickClaim button:hover {
+  background: #dff7ee;
+}
+#ngo-workspace .more:hover,
+#ngo-workspace .sort a:hover {
+  text-decoration: underline;
+}
+#ngo-workspace .control:hover {
+  filter: brightness(0.96);
+}
+
+#ngo-workspace .foods .quickClaim button:disabled {
+  opacity: 0.65;
+}
+#ngo-workspace .note {
+  line-height: 1.45;
+}
+#ngo-workspace .tabs button {
+  border-radius: 11px;
+  padding-inline: 12px;
+  gap: 6px;
+}
+#ngo-workspace .tabs button[aria-pressed="true"] {
+  background: #006850;
+  color: white;
+}
+@media (max-width: 767px) {
+  #ngo-workspace .job:only-child {
+    min-height: 55px;
+  }
+  #ngo-workspace .pager button {
+    width: 55px;
+  }
+  #ngo-workspace .item .photo {
+    min-height: 126px;
+  }
+  #ngo-workspace .impact [data-stat] {
+    padding: 2px;
+    column-gap: 7px;
+  }
+  #ngo-workspace .impact [data-stat] > p:last-of-type {
+    font-size: 14px !important;
+  }
+  #ngo-workspace .pager a {
+    margin-inline-start: 4px;
+  }
+  #ngo-workspace .jobs {
+    padding: 6px 0;
+  }
+  #ngo-workspace .cta .control {
+    font-size: 15px;
+    gap: 5px;
+  }
+  #ngo-workspace .cta .control:first-child:not(:only-child) svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  #ngo-workspace .pager button {
+    width: 44px;
+  }
+  #ngo-workspace .cta .control {
+    padding-inline: 6px;
+  }
+  #ngo-workspace .tabs button {
+    padding-inline: 7px;
+  }
+  #ngo-workspace .cta .control:not(:only-child) svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1023px) {
+  /* Give the dock its own space when the screen is short. */
+  [data-portal-shell="ngo"]
+    div:has(> [data-testid="mobile-bottom-nav"]):has(
+      main[data-portal-page="/ngo/dashboard"]
+    ) {
+    height: var(--app-dvh);
+    min-height: 0;
+  }
+  [data-portal-shell="ngo"] div:has(> main[data-portal-page="/ngo/dashboard"]) {
+    min-height: 0;
+    overflow-y: auto;
+    padding-block: 10px 20px;
+    margin-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  main[data-portal-page="/ngo/dashboard"] > div:first-child {
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  main[data-portal-page="/ngo/dashboard"] h1 {
+    font-size: 20px;
+    margin: 0;
+  }
+  main[data-portal-page="/ngo/dashboard"]
+    > div:first-child
+    > div:first-child
+    > div:first-child {
+    display: none;
+  }
+  #ngo-workspace {
+    gap: 12px;
+    padding-bottom: 0;
+  }
+}

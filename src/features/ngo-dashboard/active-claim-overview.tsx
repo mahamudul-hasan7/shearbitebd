@@ -1,141 +1,359 @@
 "use client";
 
-import { deliveryTask } from "@/features/claims/types";
-import { DonationPhoto } from "@/components/donation/donation-photo";
-import { DemoBadge } from "@/components/ui/demo-badge";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock3, MapPin, PackageCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Bike,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  Clock3,
+  MapPin,
+  PackageCheck,
+  PackageOpen,
+  Utensils,
+} from "lucide-react";
+import { DonationPhoto } from "@/components/donation/donation-photo";
+import { stepIcons } from "@/components/progress/journey-rail";
+import { DemoBadge } from "@/components/ui/demo-badge";
+import { SelfPickupPanel } from "@/features/claims/self-pickup-panel";
+import { deliveryTask } from "@/features/claims/types";
+import { useClock } from "@/lib/hooks/use-clock";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { RescueStageSummary } from "@/components/progress/rescue-stage-summary";
-import {
-  DashboardSectionHeading,
-  DashboardWorkCard,
-} from "@/components/dashboard/dashboard-ui";
-import ui from "@/components/dashboard/dashboard.module.css";
+import { collectionTime } from "@/lib/pickup-deadline";
+import { buildRescueProgress } from "@/lib/rescue-progress";
 import { ROUTES } from "@/lib/routes";
-import type { NGOActiveClaim } from "./types";
 import { claimNextStep } from "./dashboard-presentation";
-import styles from "./ngo-dashboard.module.css";
+import type { NGOActiveClaim } from "./types";
+
+export function PendingTasks({ items }: { items: NGOActiveClaim[] }) {
+  const bn = useLanguage().language === "bn";
+  const tasks = [
+    {
+      value: "RESERVED",
+      label: bn ? "রাইডার দরকার" : "Rider needed",
+      Icon: Bike,
+      color: "amber",
+    },
+    {
+      value: "RECEIPT",
+      label: bn ? "গ্রহণ নিশ্চিত করুন" : "Confirm receipt",
+      Icon: ClipboardCheck,
+      color: "blue",
+    },
+    {
+      value: "DISTRIBUTION",
+      label: bn ? "বিতরণ লিখুন" : "Record distribution",
+      Icon: PackageCheck,
+      color: "green",
+    },
+  ];
+  const jobs = tasks
+    .map((t) => ({
+      ...t,
+      count: items.filter(
+        ({ claim }) =>
+          claim.status === t.value ||
+          deliveryTask(claim.status, claim) === t.value,
+      ).length,
+    }))
+    .filter((t) => t.count);
+  if (!jobs.length) return null;
+  return (
+    <nav
+      className="jobs"
+      data-testid="ngo-tasks"
+      aria-label={bn ? "এখনকার কাজ" : "Pending tasks"}
+    >
+      {jobs.map(({ value, label, Icon, color, count }) => (
+        <Link
+          key={value}
+          className={"job " + color}
+          href={ROUTES.ngo.claims + "?task=" + value}
+        >
+          <span className="symbol">
+            <Icon size={19} />
+          </span>
+          <strong>{label}</strong>
+          <b>{count.toLocaleString(bn ? "bn-BD" : "en-BD")}</b>
+          <ChevronRight size={16} />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Rescue({
+  item,
+  stale,
+  retry,
+}: {
+  item: NGOActiveClaim;
+  stale: boolean;
+  retry: () => void;
+}) {
+  const { claim, donation } = item;
+  const tx = useUiText();
+  const bn = useLanguage().language === "bn";
+  const locale = bn ? "bn-BD" : "en-BD";
+  const [options, setOptions] = useState(false);
+  const now = useClock();
+  const before = claim.status === "RESERVED" || claim.status === "ASSIGNED";
+  const left =
+    before && now !== null
+      ? Math.ceil((collectionTime(donation) - now) / 60000)
+      : null;
+  const expired = left !== null && left <= 0;
+  const task = deliveryTask(claim.status, claim);
+  const self = claim.selfPickup;
+  const model = buildRescueProgress({
+    ...claim,
+    publishedAt: donation.publishedAt,
+  });
+  const [label, action] = expired
+    ? [tx("Pickup time ended"), tx("View claim")]
+    : claim.distributionBlocked
+      ? [bn ? "বিতরণ স্থগিত" : "Distribution blocked", tx("View claim")]
+      : task === "RECEIPT"
+        ? [bn ? "রসিদ বাকি" : "Receipt pending", tx("Record delivery receipt")]
+        : task === "DISTRIBUTION"
+          ? [
+              bn ? "বিতরণের অপেক্ষায়" : "Awaiting distribution",
+              bn ? "বিতরণ লিখুন" : "Record distribution",
+            ]
+          : self
+            ? [
+                tx("NGO self-pickup"),
+                bn ? "সংগ্রহের তথ্য দেখুন" : "View pickup details",
+              ]
+            : [
+                claim.status === "RESERVED"
+                  ? bn
+                    ? "রাইডারের অপেক্ষায়"
+                    : "Waiting for rider"
+                  : tx(model.title),
+                claim.status === "RESERVED"
+                  ? bn
+                    ? "সংগ্রহের ব্যবস্থা করুন"
+                    : "Arrange pickup"
+                  : tx(claimNextStep(claim.status).label),
+              ];
+  const labels = bn
+    ? ["পোস্ট", "ক্লেইম", self ? "নিজে" : "রাইডার", "সংগ্রহ", "গ্রহণ", "বিতরণ"]
+    : [
+        "Posted",
+        "Claimed",
+        self ? "Self" : "Rider",
+        "Pickup",
+        "Receipt",
+        "Shared",
+      ];
+  const km = donation.pickup.distanceKm;
+  const Icon = before && !self ? Bike : PackageCheck;
+  return (
+    <article data-claim-id={claim.id} data-status={claim.status}>
+      <div className="item">
+        <div className="photo">
+          <DonationPhoto
+            donation={donation}
+            thumbnail
+            hideSampleBadge
+            fill
+            sizes="(max-width: 767px) 110px, 230px"
+            className="object-cover"
+          />
+        </div>
+        <div className="detail">
+          <div className="bar">
+            <span
+              className={
+                "flag " +
+                (claim.distributionBlocked || expired
+                  ? "red"
+                  : before
+                    ? "amber"
+                    : "green")
+              }
+            >
+              <Icon size={16} />
+              {label}
+            </span>
+            {left !== null && left > 0 && (
+              <span className="clock" data-urgent={left <= 30}>
+                <Clock3 size={16} />
+                {left >= 60 && (
+                  <>
+                    {Math.floor(left / 60).toLocaleString(locale)}{" "}
+                    {bn ? "ঘণ্টা" : "hr"}{" "}
+                  </>
+                )}
+                {left % 60 !== 0 && (
+                  <>
+                    {(left % 60).toLocaleString(locale)}{" "}
+                    {bn ? "মিনিট" : "min"}{" "}
+                  </>
+                )}
+                {bn ? "বাকি" : "left"}
+              </span>
+            )}
+          </div>
+          <h3>
+            {donation.title} <DemoBadge show={donation.isDemo} />
+          </h3>
+          {claim.donorOrganization && (
+            <div className="giver">{claim.donorOrganization}</div>
+          )}
+          <div className="row foodfacts">
+            <span className="row">
+              <Utensils size={16} />
+              {donation.quantity.estimatedMeals.toLocaleString(locale)}{" "}
+              {bn ? "বেলার খাবার" : "meals"}
+            </span>
+            <span className="row">
+              <MapPin size={16} />
+              {donation.pickup.approximateArea}
+              {km !== undefined &&
+                " · ~" +
+                  km.toLocaleString(locale, { maximumFractionDigits: 1 }) +
+                  (bn ? " কিমি" : " km")}
+            </span>
+          </div>
+        </div>
+      </div>
+      <ol
+        className="stage"
+        aria-label={tx(model.title)}
+        data-testid="rescue-stage-summary"
+        data-stale={stale}
+      >
+        {model.steps.map((step, k) => {
+          const Marker = k < model.index ? Check : stepIcons[step.icon];
+          return (
+            <li
+              key={step.id}
+              aria-current={k === model.index ? "step" : undefined}
+              className={
+                "point " +
+                (k < model.index ? "done" : k === model.index ? "now" : "")
+              }
+            >
+              <span>
+                <Marker size={15} />
+              </span>
+              <small>{labels[k]}</small>
+            </li>
+          );
+        })}
+      </ol>
+      {before &&
+        !expired &&
+        claim.estimatedPickupAt &&
+        Number.isFinite(Date.parse(claim.estimatedPickupAt)) && (
+          <p className="note">
+            {tx(
+              "Expected pickup: {0}",
+              new Date(claim.estimatedPickupAt).toLocaleTimeString(locale, {
+                timeZone: "Asia/Dhaka",
+                hour: "numeric",
+                minute: "2-digit",
+              }),
+            )}
+          </p>
+        )}
+      <div className="cta">
+        <Link className="control solid" href={ROUTES.ngo.claim(claim.id)}>
+          <Icon size={18} />
+          {action}
+          <ArrowRight size={16} />
+        </Link>
+        {claim.status === "RESERVED" && !expired && (
+          <button
+            type="button"
+            className="control"
+            aria-expanded={options}
+            disabled={stale}
+            onClick={() => setOptions(!options)}
+          >
+            <PackageOpen size={18} />
+            {bn ? "নিজে সংগ্রহ করুন" : "Self-pickup"}
+          </button>
+        )}
+      </div>
+      {options && claim.status === "RESERVED" && !expired && (
+        <div className="mt-3">
+          <SelfPickupPanel
+            claim={claim}
+            stale={stale}
+            refresh={retry}
+            initiallyOpen
+          />
+        </div>
+      )}
+    </article>
+  );
+}
 
 export function ActiveClaimOverview({
   items,
-  stale = false,
+  stale,
+  retry,
 }: {
   items: NGOActiveClaim[];
-  stale?: boolean;
+  stale: boolean;
+  retry: () => void;
 }) {
-  const tx = useUiText();
-  const { language } = useLanguage();
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const [selected, setSelected] = useState("");
+  const bn = useLanguage().language === "bn";
+  const index = Math.max(
+    0,
+    items.findIndex((item) => item.claim.id === selected),
+  );
+  const item = items[index];
+  const move = (delta: number) =>
+    setSelected(items[(index + items.length + delta) % items.length].claim.id);
+  if (!item) return null;
   return (
-    <section aria-labelledby="ngo-active-title" data-testid="ngo-active-work">
-      <DashboardSectionHeading
-        id="ngo-active-title"
-        title="Your active rescues"
-        count={items.length}
-        href={ROUTES.ngo.claims}
-      />
-      {items.length === 0 ? (
-        <div className={styles.noActive}>
-          <PackageCheck size={25} aria-hidden="true" />
-          <div>
-            <h3>{tx("No active claims")}</h3>
-            <p>{tx("Browse food posts to start your next collection.")}</p>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.activeGrid}>
-          {items.slice(0, 3).map(({ claim, donation }) => {
-            const task = deliveryTask(claim.status, claim);
-            const next = task === "RECEIPT"
-              ? { label: "Record delivery receipt", description: "Record delivery receipt" }
-              : claim.distributionBlocked
-              ? { label: "View claim", description: language === "bn" ? "বিতরণ স্থগিত" : "Distribution blocked" }
-              :
-              claim.selfPickup &&
-              ["ASSIGNED", "PICKED_UP"].includes(claim.status)
-                ? {
-                    label: "NGO self-pickup",
-                    description: "NGO self-pickup confirmed",
-                  }
-                : claimNextStep(claim.status);
-            const expected =
-              claim.estimatedPickupAt &&
-              ["RESERVED", "ASSIGNED"].includes(claim.status)
-                ? new Date(claim.estimatedPickupAt)
-                : undefined;
-            return (
-              <DashboardWorkCard
-                className={styles.activeCard}
-                data-claim-id={claim.id}
-                data-status={claim.status}
-                key={claim.id}
+    <section
+      className="panel focus"
+      data-testid="ngo-active-work"
+      aria-labelledby="ngo-active-title"
+    >
+      <div className="bar">
+        <h2 id="ngo-active-title">
+          {bn ? "চলমান কাজ" : "Active rescues"}
+          <b className="count">
+            {items.length.toLocaleString(bn ? "bn-BD" : "en-BD")}
+          </b>
+        </h2>
+        <div className="row pager">
+          {items.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => move(-1)}
+                aria-label={bn ? "আগের কাজ" : "Previous rescue"}
               >
-                <div className={styles.phase}>
-                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg">
-                    <DonationPhoto
-                      donation={donation}
-                      hideSampleBadge
-                      fill
-                      sizes="40px"
-                      className="object-cover"
-                    />
-                  </span>
-                  {task === "RECEIPT" ? (language === "bn" ? "রসিদ বাকি" : "Receipt pending")
-                    : claim.distributionBlocked ? (language === "bn" ? "বিতরণ স্থগিত" : "Distribution blocked")
-                    : claim.status === "DELIVERED"
-                    ? language === "bn"
-                      ? "বিতরণের অপেক্ষায়"
-                      : "Awaiting distribution"
-                    : claim.status === "PICKED_UP"
-                      ? language === "bn"
-                        ? "পথে"
-                        : "In transit"
-                      : language === "bn"
-                        ? "ক্লেইম হয়েছে"
-                        : "Claimed"}
-                </div>
-                <h3>
-                  {donation.title}
-                  <DemoBadge show={donation.isDemo} />
-                </h3>
-                <p className={styles.area}>
-                  <MapPin size={14} aria-hidden="true" />
-                  {donation.pickup.approximateArea}
-                </p>
-                <div className={styles.stage}>
-                  <RescueStageSummary
-                    stale={stale}
-                    input={{ ...claim, publishedAt: donation.publishedAt }}
-                  />
-                  <p className={styles.nextStep}>{tx(next.description)}</p>
-                </div>
-                {expected && Number.isFinite(expected.getTime()) && (
-                  <p className={styles.pickupTime}>
-                    <Clock3 size={14} aria-hidden="true" />
-                    {tx(
-                      "Expected pickup: {0}",
-                      new Intl.DateTimeFormat(locale, {
-                        timeZone: "Asia/Dhaka",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }).format(expected),
-                    )}
-                  </p>
-                )}
-                <Link
-                  href={ROUTES.ngo.claim(claim.id)}
-                  className={ui.workAction}
-                >
-                  {tx(next.label)}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </DashboardWorkCard>
-            );
-          })}
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => move(1)}
+                aria-label={bn ? "পরের কাজ" : "Next rescue"}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </>
+          )}
+          <Link href={ROUTES.ngo.claims} className="row more">
+            {bn ? "সব দেখুন" : "View all"}
+            <ArrowRight size={15} />
+          </Link>
         </div>
-      )}
+      </div>
+      <Rescue key={item.claim.id} item={item} stale={stale} retry={retry} />
     </section>
   );
 }

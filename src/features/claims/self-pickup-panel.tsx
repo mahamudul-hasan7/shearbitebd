@@ -13,10 +13,12 @@ export function SelfPickupPanel({
   claim,
   stale,
   refresh,
+  initiallyOpen = false,
 }: {
   claim: Claim;
   stale: boolean;
   refresh: () => void;
+  initiallyOpen?: boolean;
 }) {
   const bn = useLanguage().language === "bn";
   const [busy, setBusy] = useState(false);
@@ -61,7 +63,7 @@ export function SelfPickupPanel({
         {bn ? "নিজস্ব ব্যবস্থায় সংগ্রহ" : "NGO self-pickup"}
       </h3>
       {start ? (
-        <details>
+        <details open={initiallyOpen}>
 
           <summary className="cursor-pointer rounded-xl bg-emerald-700 px-4 py-3 text-center font-bold text-white">
             {bn ? "রাইডার পাচ্ছেন না?" : "No rider available?"}

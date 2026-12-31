@@ -1,184 +1,290 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock3, List, MapPin } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  Clock3,
+  List,
+  Map as MapIcon,
+  MapPin,
+} from "lucide-react";
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { LocationMap } from "@/components/maps/location-map";
+import { MissionMapSheet } from "@/features/volunteer-dashboard/mission-map-sheet";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useClock } from "@/lib/hooks/use-clock";
 import { collectionTime, earliestCollection } from "@/lib/pickup-deadline";
 import { ROUTES } from "@/lib/routes";
 import type { DonationView } from "@/types/domain";
-import styles from "./ngo-dashboard.module.css";
+import { foodPinGroups, NEARBY_RADIUS_KM } from "./dashboard-presentation";
+import type { NGODashboardData } from "./types";
 
-export function NearbyFood({ foods }: { foods: DonationView[] }) {
+export function NearbyFood({
+  data,
+  quickClaim,
+}: {
+  data: NGODashboardData;
+  quickClaim: ReactNode;
+}) {
   const bn = useLanguage().language === "bn";
-  const n = (value: number) => value.toLocaleString(bn ? "bn-BD" : "en-BD");
+  const tx = useUiText();
+  const locale = bn ? "bn-BD" : "en-BD";
+  const n = (v: number) => v.toLocaleString(locale);
   const [map, setMap] = useState(false);
-  const [wide, setWide] = useState(false);
   const [selected, setSelected] = useState("");
   const [nearest, setNearest] = useState(false);
   const now = useClock();
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 900px)");
-    const sync = () => setWide(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-  const minute = now === null ? 0 : Math.floor(now / 60000);
+  const { hasLocation, unmappedDonations } = data.stats;
+  const sortNear = nearest && hasLocation;
+  const title = hasLocation
+    ? bn
+      ? "কাছের খাবার"
+      : "Nearby food"
+    : bn
+      ? "পাওয়া যাচ্ছে"
+      : "Available food";
+  // Only rebuild map pins when a post expires, not on every clock tick.
+  const expiredThrough = data.nearbyFood.reduce((cutoff, food) => {
+    const deadline = collectionTime(food);
+    return now !== null && deadline <= now
+      ? Math.max(deadline, cutoff)
+      : cutoff;
+  }, 0);
   const sorted = useMemo(
     () =>
-      foods
-        .filter((f) => collectionTime(f) > minute * 60000)
+      data.nearbyFood
+        .filter((f) => collectionTime(f) > expiredThrough)
         .sort(
           (a, b) =>
-            (nearest
+            (sortNear
               ? (a.pickup.distanceKm ?? Infinity) -
                 (b.pickup.distanceKm ?? Infinity)
               : 0) || earliestCollection(a, b),
         ),
-    [foods, nearest, minute],
+    [data.nearbyFood, sortNear, expiredThrough],
   );
+  const groups = useMemo(() => foodPinGroups(sorted), [sorted]);
+  const group = groups.get(selected);
   const points = useMemo(
     () =>
-      sorted.flatMap((f) =>
-        f.pickup.approximateCoordinates
-          ? [
-              {
-                id: f.id,
-                coordinates: f.pickup.approximateCoordinates,
-                label: f.title,
-                pinLabel:
-                  f.quantity.estimatedMeals.toLocaleString(
-                    bn ? "bn-BD" : "en-BD",
-                  ) + (bn ? " বেলা" : " meals"),
-                description: f.pickup.approximateArea,
-                approximate: true,
-              },
-            ]
-          : [],
-      ),
-    [sorted, bn],
+      Array.from(groups, ([id, foods]) => {
+        const first = foods[0];
+        const count = foods.length;
+        const pinLabel =
+          count > 1
+            ? count.toLocaleString(locale) + (bn ? "টি পোস্ট" : " posts")
+            : first.quantity.estimatedMeals.toLocaleString(locale) +
+              (bn ? " বেলা" : " meals");
+        return {
+          id,
+          coordinates: first.pickup.approximateCoordinates!,
+          label: count > 1 ? pinLabel : first.title,
+          description: first.pickup.approximateArea,
+          pinLabel,
+          approximate: true,
+        };
+      }),
+    [groups, bn, locale],
   );
-  const focus = sorted.find((f) => f.id === selected);
-  const rows = focus
-    ? [focus, ...sorted.filter((f) => f.id !== selected)]
-    : sorted;
-  const title = bn ? "কাছের খাবার" : "Nearby food";
+  const browse = (
+    <Link className="row more" href={ROUTES.ngo.discover}>
+      {bn ? "সব খাবার দেখুন" : "Browse all food"}
+      <ArrowRight size={15} />
+    </Link>
+  );
+  const rows = (list: DonationView[], inSheet = false) =>
+    list.map((food) => {
+      const minutes =
+        now === null
+          ? null
+          : Math.max(0, Math.ceil((collectionTime(food) - now) / 60000));
+      const km = food.pickup.distanceKm;
+      return (
+        <div key={food.id} className="foodEntry">
+          <Link
+            className="food"
+            data-selected={group?.includes(food)}
+            href={ROUTES.ngo.donation(food.id)}
+          >
+            <span className="thumb">
+              <DonationPhoto
+                donation={food}
+                thumbnail
+                hideSampleBadge
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            </span>
+            <div>
+              <h4>{food.title}</h4>
+              <p>
+                {n(food.quantity.estimatedMeals)} {bn ? "বেলার খাবার" : "meals"}{" "}
+                · {food.pickup.approximateArea}
+                {km !== undefined &&
+                  " · ~" +
+                    km.toLocaleString(locale, { maximumFractionDigits: 1 }) +
+                    (bn ? " কিমি" : " km")}
+              </p>
+              {minutes !== null && (
+                <small className={minutes <= 30 ? "row due" : "row"}>
+                  <Clock3 size={14} />
+                  {n(minutes)} {bn ? "মিনিট বাকি" : "min left"}
+                </small>
+              )}
+            </div>
+            <ChevronRight size={18} />
+          </Link>
+          {!inSheet && data.recommendedDonation?.id === food.id && quickClaim}
+        </div>
+      );
+    });
+  const selection = group ?? sorted.slice(0, 3);
+  const sheetItems = group ?? sorted;
+  const mode = map && points.length > 0;
   return (
     <section
-      className={styles.nearby}
+      className="panel nearby"
       aria-label={title}
       data-testid="nearby-food"
+      data-map={mode}
     >
-      {!wide && (
-        <div className={styles.switcher}>
-          <button aria-pressed={!map} onClick={() => setMap(false)}>
-            <List size={16} />
-            {bn ? "তালিকা" : "List"}
-          </button>
-          <button aria-pressed={map} onClick={() => setMap(true)}>
-            <MapPin size={16} />
-            {bn ? "মানচিত্র" : "Map"}
-          </button>
-        </div>
-      )}
-      {(map || wide) && (
-        <div className={styles.mapPane}>
-          {points.length ? (
-            <LocationMap
-              className="h-[275px] min-[900px]:h-[352px]"
-              label={bn ? "আনুমানিক পিকআপ এলাকা" : "Approximate pickup areas"}
-              points={points}
-              selectedId={focus?.id}
-              onSelect={setSelected}
-            />
-          ) : (
-            <div className="grid min-h-40 place-items-center rounded-xl bg-emerald-50 p-5 text-sm text-emerald-900">
-              <MapPin />
+      <div className="bar">
+        <h2>
+          {title}
+          <b className="count" data-stat="nearby">
+            {n(sorted.length)}
+          </b>
+        </h2>
+        {points.length > 0 && (
+          <div className="tabs row">
+            <button
+              className="row"
+              type="button"
+              aria-pressed={!mode}
+              onClick={() => setMap(false)}
+            >
+              <List size={16} />
+              {bn ? "তালিকা" : "List"}
+            </button>
+            <button
+              className="row"
+              type="button"
+              aria-pressed={mode}
+              onClick={() => setMap(true)}
+            >
+              <MapIcon size={16} />
+              {bn ? "ম্যাপ" : "Map"}
+            </button>
+          </div>
+        )}
+        <div className="row sort">
+          {hasLocation ? (
+            <Link className="row" href={ROUTES.ngo.addresses}>
+              <MapPin size={16} />
               {bn
-                ? "কোনো আনুমানিক পিন পাওয়া যায়নি"
-                : "No approximate pins available"}
-            </div>
+                ? n(NEARBY_RADIUS_KM) + " কিমির মধ্যে"
+                : "Within " + NEARBY_RADIUS_KM + " km"}
+            </Link>
+          ) : (
+            <Link
+              className="row"
+              data-testid="ngo-location-needed"
+              href={ROUTES.ngo.addresses}
+            >
+              <MapPin size={16} />
+              {tx("Set location")}
+            </Link>
           )}
-          <p className="px-2 pt-2 text-xs text-slate-600">
-            {bn
-              ? "পিনগুলো আনুমানিক। ক্লেইমের পর সম্পূর্ণ ঠিকানা দেখবেন।"
-              : "Approximate locations. Claim to see the exact address."}
-          </p>
-        </div>
-      )}
-      <div className={styles.foodPane}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">{title}</h2>
           <select
             aria-label={bn ? "সাজান" : "Sort food"}
-            className="min-h-10 rounded-xl border border-emerald-100 bg-white px-2 text-xs"
-            value={nearest ? "near" : "time"}
+            value={sortNear ? "near" : "time"}
             onChange={(e) => {
               setNearest(e.target.value === "near");
               setSelected("");
             }}
           >
-            <option value="time">{bn ? "সময় কম আগে" : "Soonest first"}</option>
-            <option value="near">{bn ? "নিকটতম আগে" : "Nearest first"}</option>
+            <option value="time">{bn ? "সময় কম আগে" : "Soonest first"}</option>
+            <option value="near" disabled={!hasLocation}>
+              {bn ? "নিকটতম আগে" : "Nearest first"}
+            </option>
           </select>
         </div>
-        {rows.slice(0, map && !wide ? 1 : 3).map((food) => {
-          const minutes =
-            now === null
-              ? null
-              : Math.max(0, Math.ceil((collectionTime(food) - now) / 60000));
-          return (
-            <Link
-              key={food.id}
-              href={ROUTES.ngo.donation(food.id)}
-              className={styles.foodRow}
-              data-selected={focus?.id === food.id}
-            >
-              <span className="relative aspect-square overflow-hidden rounded-xl">
-                <DonationPhoto
-                  donation={food}
-                  hideSampleBadge
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              </span>
-              <span className="grid min-w-0 gap-1">
-                <strong className="truncate">{food.title}</strong>
-                <small className="truncate text-slate-600">
-                  {n(food.quantity.estimatedMeals)}{" "}
-                  {bn ? "বেলার খাবার" : "meals"} ·{" "}
-                  {food.pickup.distanceKm !== undefined
-                    ? "~" + n(food.pickup.distanceKm) + (bn ? " কিমি" : " km")
-                    : food.pickup.approximateArea}
-                </small>
-                {minutes !== null && (
-                  <small className={styles.time} data-urgent={minutes <= 30}>
-                    <Clock3 size={13} />
-                    {n(minutes)} {bn ? "মিনিট বাকি" : "min left"}
-                  </small>
-                )}
-              </span>
-              <ArrowRight className="text-emerald-800" size={18} />
-            </Link>
-          );
-        })}
-        {!rows.length && (
-          <p className="py-4 text-sm text-slate-600">
-            {bn
-              ? "এখন আপনার ক্যাটাগরির কোনো খাবার নেই।"
-              : "No matching food is available right now."}
-          </p>
+      </div>
+      {!hasLocation && (
+        <p className="note">
+          {tx("Set your saved NGO location to check nearby food.")}
+        </p>
+      )}
+      {hasLocation && unmappedDonations > 0 && (
+        <p className="note">
+          {tx(
+            "{0} available posts have no location pin.",
+            n(unmappedDonations),
+          )}
+        </p>
+      )}
+      <div className="browse" data-pins={points.length > 0}>
+        {points.length > 0 && (
+          <div className="geo">
+            <LocationMap
+              expandable
+              desktopExpand
+              className="h-[270px] min-[900px]:h-[325px]"
+              points={points}
+              selectedId={group ? selected : undefined}
+              onSelect={setSelected}
+              label={bn ? "আনুমানিক পিকআপ এলাকা" : "Approximate pickup areas"}
+              expandedPanel={
+                <MissionMapSheet
+                  key={group ? selected : "all"}
+                  title={group?.[0].pickup.approximateArea ?? title}
+                  status={n(sheetItems.length) + (bn ? "টি পোস্ট" : " posts")}
+                  foodList={{
+                    show: bn ? "তালিকা দেখতে উপরে টানুন" : "Swipe up for food",
+                    hide: bn ? "ম্যাপ দেখতে নিচে টানুন" : "Swipe down for map",
+                  }}
+                >
+                  <div className="foods">
+                    {rows(sheetItems, true)}
+                    {browse}
+                  </div>
+                </MissionMapSheet>
+              }
+            />
+            <p className="note">
+              {bn
+                ? "পিন আনুমানিক। ক্লেইমের পর পুরো ঠিকানা দেখবেন।"
+                : "Approximate pins. Claim to see the exact address."}
+            </p>
+          </div>
         )}
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-800"
-          href={ROUTES.ngo.discover}
-        >
-          {bn ? "সব খাবার দেখুন" : "Browse all food"} <ArrowRight size={15} />
-        </Link>
+        <div className="foods">
+          {group && (
+            <button
+              className="row more"
+              type="button"
+              onClick={() => setSelected("")}
+            >
+              {bn ? "সব পিন দেখুন" : "Show all pins"}
+            </button>
+          )}
+          {rows(selection)}
+          {!selection.length && (
+            <p className="note">
+              {hasLocation
+                ? bn
+                  ? "কাছে এখন কোনো খাবার নেই।"
+                  : "No nearby food right now."
+                : bn
+                  ? "এই মুহূর্তে মিলে এমন খাবার নেই।"
+                  : "No matching food right now."}
+            </p>
+          )}
+          {browse}
+        </div>
       </div>
     </section>
   );
