@@ -1,4 +1,6 @@
 "use client";
+import { RescueLinks } from "@/components/layout/rescue-links";
+import { SidebarToggle } from "@/components/layout/sidebar-toggle";
 import { MobileNotificationSlot } from "./real-notification-toast";
 import { RoleBadge } from "@/components/portal/role-badge";
 import theme from "@/components/portal/portal-theme.module.css";
@@ -212,6 +214,7 @@ export function AppHeader({
           <div className="lg:hidden">
             <BrandLogo compact />
           </div>
+          <SidebarToggle />
           <div className={theme.headerRole}>
             <RoleBadge role={role} />
           </div>
@@ -227,7 +230,7 @@ export function AppHeader({
                   setSearchOpen(true);
                 }}
                 onFocus={() => setSearchOpen(true)}
-                placeholder={tx("Find a page")}
+                placeholder={isBn ? "পেজ বা রেসকিউ আইডি" : "Find a page or rescue ID"}
                 title={tx("Find a page (Ctrl+K)")}
                 className="liquid-glass-control h-11 w-32 rounded-xl border border-white/80 ring-1 ring-slate-200/70 pl-9 pr-3 text-xs md:w-44 lg:w-44 xl:w-64 outline-none focus:border-brand-500"
               />
@@ -242,6 +245,7 @@ export function AppHeader({
                     ? tx("আপনার account-এর পেজ")
                     : tx("Pages for your account")}
                 </p>
+                {query.trim().length >= 2 && <RescueLinks key={session?.id + query} query={query.trim()} close={() => { setSearchOpen(false); setQuery(""); }} />}
                 {filtered.length ? (
                   filtered.map((item) => (
                     <Link
@@ -268,6 +272,7 @@ export function AppHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5 sm:gap-2">
+          <div id="desktop-switch" className="hidden lg:block empty:hidden" />
           <LanguageSwitch touchFriendly />
           {notificationHref && (
             <NotificationPopover

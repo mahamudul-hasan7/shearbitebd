@@ -1,4 +1,5 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -320,6 +321,9 @@ export function NGODonationDetail({ donationId }: { donationId: string }) {
                 </p>
 
                 <div className="mt-6">
+                  {["AVAILABLE", "PUBLISHED", "RESERVED", "ASSIGNED"].includes(donation.status) && (
+                    <PickupUrgency cutoff={pickupDeadline(donation)} />
+                  )}
                   <RescueClock
                     deadline={new Date(pickupDeadline(donation)).toISOString()}
                     status={donation.status}

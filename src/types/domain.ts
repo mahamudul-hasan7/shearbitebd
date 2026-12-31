@@ -201,6 +201,10 @@ export type DonationView = Omit<Donation, "pickup"> & {
 };
 
 export interface Claim {
+  receiptRecorded?: boolean;
+  distributionBlocked?: boolean;
+  distributionRecorded?: boolean;
+  dispatchRestartedAt?: ISODateTime;
   selfPickup?: boolean;
   foodRequestId?: EntityId;
   requestMealsAllocated?: number;

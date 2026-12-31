@@ -26,9 +26,10 @@ type Props = RescueProgressInput & {
   compact?: boolean;
   collapsibleSteps?: boolean;
   journey?: boolean;
+  footer?: React.ReactNode;
 };
 
-export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, journey = false, ...input }: Props) {
+export function RescueProgress({ label = "Rescue progress", stale = false, compact = false, collapsibleSteps = false, journey = false, footer, ...input }: Props) {
   const tx = useUiText();
   const { language } = useLanguage();
   const [paused, setPaused] = useState(false);
@@ -109,6 +110,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
           </button>
         )}
       </div>
+      {footer}
       {stale && <p className={styles.stale} role="status">{tx("Showing the last saved progress. Refresh to reconnect.")}</p>}
     </section>
   );

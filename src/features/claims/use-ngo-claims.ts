@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesClaimFilter } from "./types";
 import {
   useCallback,
   useEffect,
@@ -47,11 +48,11 @@ async function loadNgoClaims(signal?: AbortSignal) {
   );
 }
 
-export function useNgoClaims() {
+export function useNgoClaims(initialFilter: ClaimFilter = "ALL") {
   const [state, setState] = useState<AsyncState<ClaimCoordinationDetails[]>>(
     () => asyncState.loading(),
   );
-  const [filter, setFilter] = useState<ClaimFilter>("ALL");
+  const [filter, setFilter] = useState<ClaimFilter>(initialFilter);
   const [search, setSearch] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
@@ -86,7 +87,7 @@ export function useNgoClaims() {
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     return (state.data ?? []).filter((item) => {
-      if (filter !== "ALL" && item.claim.status !== filter) return false;
+      if (!matchesClaimFilter(filter, item)) return false;
       if (!query) return true;
       const titleBn = getDonationTitleBn(item.donation.title);
       const donorBn = getDonorOrganizationBn(item.donorOrganization);

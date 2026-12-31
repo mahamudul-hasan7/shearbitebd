@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { useDesktop } from "@/lib/hooks/use-desktop";
 import { LocationMap } from "@/components/maps/location-map";
 import type { AvailableDispatch } from "./volunteer-types";
@@ -17,6 +18,7 @@ import { ROUTES } from "@/lib/routes";
 
 export function VolunteerDispatchesView() {
   const tx = useUiText();
+  const { language } = useLanguage();
   const router = useRouter();
   const {
     dispatches,
@@ -122,7 +124,7 @@ export function VolunteerDispatchesView() {
           <Card>
             <CardHeader
               title={tx(held ? "Under review" : "Your assigned mission")}
-              description={activeMission.foodTitle}
+              description={activeMission.foodTitle + " · " + (language === "bn" ? "নতুন কাজ নেওয়ার আগে চলমান কাজ শেষ করুন।" : "Finish this mission before accepting another.")}
             />
             <CardContent>
               <ButtonLink href={ROUTES.volunteer.mission(activeMission.id)}>
@@ -204,7 +206,7 @@ function DispatchPreview({ job }: { job: AvailableDispatch }) {
     <div className="grid min-w-0 gap-2">
       {from && to && (
         <LocationMap expandable
-          className="h-[clamp(200px,28svh,330px)] lg:h-[clamp(310px,50vh,530px)]"
+          className="max-md:h-[clamp(275px,34svh,350px)] h-[clamp(200px,28svh,330px)] lg:h-[clamp(310px,50vh,530px)]"
           points={[
             {
               id: "pickup",

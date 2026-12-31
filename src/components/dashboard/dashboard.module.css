@@ -486,3 +486,10 @@
   min-width: 0;
   max-width: 100%;
 }
+
+@media (max-width: 767px) {
+  .sectionHeading a, .primaryAction, .secondaryAction, .feedback button {
+    min-height: 55px;
+    font-size: 15px;
+  }
+}

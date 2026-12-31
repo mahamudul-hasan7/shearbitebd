@@ -1,9 +1,17 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
+
+const compactQuery = "(max-width: 767px)";
+
+function subscribeToWidth(update: () => void) {
+  const media = window.matchMedia(compactQuery);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
 
 export interface TrendChartPoint {
   label: string;
@@ -34,6 +42,11 @@ export function AnalyticsTrendChart({
 }) {
   const tx = useUiText();
   const locale = getUiLocale();
+  const compact = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(compactQuery).matches,
+    () => false,
+  );
   const gradientId = useId();
   const [mode, setMode] = useState<"area" | "bar">(defaultMode);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -42,10 +55,10 @@ export function AnalyticsTrendChart({
     return <p className="p-6 text-center text-sm text-muted-600">{tx(emptyMessage)}</p>;
   }
 
-  const width = 580;
+  const width = compact ? 360 : 580;
   const height = 228;
   const padLeft = 42;
-  const padRight = 22;
+  const padRight = compact ? 32 : 22;
   const padTop = 26;
   const padBottom = 34;
   const chartWidth = width - padLeft - padRight;
@@ -60,7 +73,11 @@ export function AnalyticsTrendChart({
   const active = points[selectedIndex];
   const hasSecondary = Boolean(secondaryLabel) && points.some((p) => p.secondary !== undefined);
 
-  const stepEvery = points.length > 9 ? Math.ceil(points.length / 7) : 1;
+  const stepEvery = compact ? Math.ceil(points.length / 4) : points.length > 9 ? Math.ceil(points.length / 7) : 1;
+  const showTick = (index: number) => {
+    const remaining = points.length - 1 - index;
+    return remaining === 0 || (index % stepEvery === 0 && (!compact || remaining >= stepEvery));
+  };
   const slotWidth = chartWidth / Math.max(1, points.length);
 
   const coords = points.map((point, index) => {
@@ -117,7 +134,7 @@ export function AnalyticsTrendChart({
             type="button"
             onClick={() => setMode("area")}
             aria-pressed={mode === "area"}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 max-md:min-h-[55px] text-[11px] font-bold transition ${
               mode === "area" ? "bg-emerald-600 text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -128,7 +145,7 @@ export function AnalyticsTrendChart({
             type="button"
             onClick={() => setMode("bar")}
             aria-pressed={mode === "bar"}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition ${
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 max-md:min-h-[55px] text-[11px] font-bold transition ${
               mode === "bar" ? "bg-emerald-600 text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -164,7 +181,7 @@ export function AnalyticsTrendChart({
                 y={y + 4}
                 textAnchor="end"
                 fill="#64748b"
-                fontSize="10"
+                fontSize={compact ? 14 : 10}
                 fontWeight="600"
               >
                 {fmt(tickVal)}
@@ -233,19 +250,19 @@ export function AnalyticsTrendChart({
                       y={Math.max(12, pt.yPrimary - 10)}
                       textAnchor="middle"
                       fill="#065f46"
-                      fontSize="10.5"
+                      fontSize={compact ? 14 : 10.5}
                       fontWeight="700"
                     >
                       {fmt(pt.primary)}
                     </text>
                   )}
-                  {(index % stepEvery === 0 || index === points.length - 1) && (
+                  {showTick(index) && (
                     <text
                       x={pt.x}
                       y={height - 10}
                       textAnchor="middle"
                       fill={isSelected ? "#0f172a" : "#64748b"}
-                      fontSize="10.5"
+                      fontSize={compact ? 14 : 10.5}
                       fontWeight={isSelected ? "700" : "600"}
                     >
                       {pt.label}
@@ -305,13 +322,13 @@ export function AnalyticsTrendChart({
                     fill={secondaryColor}
                   />
                 )}
-                {(index % stepEvery === 0 || index === points.length - 1) && (
+                {showTick(index) && (
                   <text
                     x={pt.x}
                     y={height - 10}
                     textAnchor="middle"
                     fill={isSelected ? "#0f172a" : "#64748b"}
-                    fontSize="10.5"
+                    fontSize={compact ? 14 : 10.5}
                     fontWeight={isSelected ? "700" : "600"}
                   >
                     {pt.label}

@@ -1,5 +1,6 @@
 "use client";
 
+import { deliveryTask } from "@/features/claims/types";
 import { DonationPhoto } from "@/components/donation/donation-photo";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
@@ -46,7 +47,12 @@ export function ActiveClaimOverview({
       ) : (
         <div className={styles.activeGrid}>
           {items.slice(0, 3).map(({ claim, donation }) => {
-            const next =
+            const task = deliveryTask(claim.status, claim);
+            const next = task === "RECEIPT"
+              ? { label: "Record delivery receipt", description: "Record delivery receipt" }
+              : claim.distributionBlocked
+              ? { label: "View claim", description: language === "bn" ? "বিতরণ স্থগিত" : "Distribution blocked" }
+              :
               claim.selfPickup &&
               ["ASSIGNED", "PICKED_UP"].includes(claim.status)
                 ? {
@@ -76,7 +82,9 @@ export function ActiveClaimOverview({
                       className="object-cover"
                     />
                   </span>
-                  {claim.status === "DELIVERED"
+                  {task === "RECEIPT" ? (language === "bn" ? "রসিদ বাকি" : "Receipt pending")
+                    : claim.distributionBlocked ? (language === "bn" ? "বিতরণ স্থগিত" : "Distribution blocked")
+                    : claim.status === "DELIVERED"
                     ? language === "bn"
                       ? "বিতরণের অপেক্ষায়"
                       : "Awaiting distribution"

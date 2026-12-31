@@ -1,0 +1,97 @@
+.layout, .primary, .side, .action, .contacts {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.layout { align-items: start; }
+.layout > *, .primary > *, .side > * { min-width: 0; }
+.meta, .reference, .reference button, .deadlineTitle, .stats, .help, .help a, .search strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.meta { margin-bottom: 4px; }
+.reference { color: var(--muted-600); font-size: 13px; }
+.reference input { width: 100%; min-width: 0; }
+.reference button {
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-family: ui-monospace, monospace;
+  color: var(--role-ink);
+  background: var(--role-soft);
+  cursor: pointer;
+}
+.deadline, .help {
+  border-radius: 20px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow-card);
+  border: 1px solid var(--glass-border);
+}
+.deadline { display: grid; gap: 10px; padding: 18px; }
+.deadlineTitle, .stats { justify-content: space-between; }
+.deadlineTitle { font-size: 15px; }
+.deadlineTitle time { color: var(--role-ink); font-weight: 650; }
+.deadline [role="timer"] { font-size: 21px; line-height: 1.25; }
+.deadline [data-urgency] { margin: 0; }
+.search {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--role-soft, #ecfdf5);
+  color: var(--role-ink, #065f46);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.stats { font-weight: 600; margin-block: 6px; }
+.search p { color: var(--ink-700); }
+.help { padding: 8px; gap: 8px; }
+.help a {
+  justify-content: center;
+  flex: 1 1 115px;
+  padding: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--role-ink);
+  border-radius: 12px;
+}
+.help a:hover, .reference button:hover { background: var(--brand-100); }
+@media (min-width: 1024px) {
+  .layout { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 20px; }
+  .action > * { min-width: 0; }
+}
+@media (max-width: 1023px) {
+  .primary, .side { display: contents; }
+  .layout { gap: 12px; }
+  .deadline { order: 1; padding: 14px; gap: 7px; }
+  .progress { order: 2; }
+  .action { order: 3; }
+  .map { order: 4; }
+  .contacts { order: 5; }
+  .help { order: 6; }
+  .reference button { min-height: 40px; }
+  .help a { min-height: 55px; }
+}
+
+.map { min-width: 0; scroll-margin-top: 145px; }
+.map summary { min-height: 48px; }
+.viewMap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+  color: var(--role-ink);
+  font-size: 14px;
+  font-weight: 650;
+  background: var(--role-soft);
+}
+.deadline [data-testid="rescue-clock"][data-state="counting"] > p { display: none; }
+@media (min-width: 1024px) {
+  .primary > :first-child { align-self: start; }
+  .contacts a { flex: 1; }
+}

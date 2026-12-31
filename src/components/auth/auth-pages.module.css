@@ -489,3 +489,8 @@
     display: none;
   }
 }
+
+@media (max-width: 767px) {
+  .form :is(#login-email, #login-password), .formOptions :is(label, a) { min-height: 55px; }
+  .signup a { display: inline-flex; align-items: center; min-height: 55px; }
+}

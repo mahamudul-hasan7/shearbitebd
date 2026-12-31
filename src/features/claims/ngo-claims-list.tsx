@@ -1,6 +1,7 @@
 "use client";
+import { CLAIM_FILTERS } from "./types";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WorkspaceSkeleton } from "@/components/ui/skeleton";
 
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -73,12 +74,14 @@ function ClaimSection({
   );
 }
 
-export function NGOClaimsList() {
+export function NGOClaimsList({ task }: { task?: string }) {
   const tx = useUiText();
   const { language } = useLanguage();
   const isBn = language === "bn";
 
-  const { state, filter, setFilter, search, setSearch, filteredItems, stats, retry } = useNgoClaims();
+  const { state, filter, setFilter, search, setSearch, filteredItems, stats, retry } = useNgoClaims(
+    CLAIM_FILTERS.find(option => option.value === task)?.value
+  );
   const activeItems = filteredItems.filter((item) => ACTIVE_CLAIM_STATUSES.has(item.claim.status));
   const held = filteredItems.filter(item => item.claim.status === ClaimStatus.DISPUTED);
   const completed = filteredItems.filter(item => item.claim.status === ClaimStatus.DISTRIBUTED);
@@ -152,7 +155,7 @@ export function NGOClaimsList() {
 
         {/* Loading Skeletons */}
         {state.status === "loading" && !state.data && (
-          <LoadingSpinner label={tx("Loading NGO claims")} />
+          <WorkspaceSkeleton label={tx("Loading NGO claims")} />
         )}
 
         {/* Error State */}

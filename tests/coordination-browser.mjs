@@ -157,6 +157,7 @@ export async function runCoordinationBrowserChecks({
       await prisma.claim.update({ where: { id: rescue.claim.id }, data: { volunteerLocationAt: new Date(Date.now() - 3600_000) } });
       await expectViewerState(false);
       await donor.getByTestId("live-rider-gps-banner").getByText("1 hour ago").waitFor();
+      assert.doesNotMatch(await donor.getByTestId("live-rider-gps-banner").innerText(), /ETA ~/);
       await rider.getByTestId("toggle-live-gps").click();
       await Promise.all([rider, donor, ngo].map(page => mapControl(page).click()));
     } else {
@@ -216,10 +217,12 @@ export async function runCoordinationBrowserChecks({
           assert.ok(actionBox && progressBox && mapBox);
           if (width < 1024) {
             if (role==="ngo") assert.ok(actionBox.y<progressBox.y && progressBox.y<mapBox.y, "Claim action precedes progress and optional map");
+            else if (role === "donor") assert.ok(progressBox.y < actionBox.y && actionBox.y < mapBox.y, "Donor sees progress and handover before the map");
             else assert.ok(mapBox.y<actionBox.y && actionBox.y<progressBox.y, "Tracking and travel show the route above the action and checkpoints");
             assert.equal(await progress.locator("li:visible").count(), 1, "Collapsed progress shows the current checkpoint");
           } else {
             if(role==="ngo") assert.ok(progressBox.x + progressBox.width <= actionBox.x && mapBox.y >= actionBox.y + actionBox.height, "Claim progress is next to the action and map");
+            else if (role === "donor") assert.ok(progressBox.y < mapBox.y && mapBox.x + mapBox.width <= actionBox.x, "Donor progress and map sit beside the handover");
             else assert.ok(mapBox.x+mapBox.width<=actionBox.x && actionBox.y<progressBox.y, "Route sits beside current task and checkpoints");
             assert.equal(await progress.locator("li:visible").count(), 6, "Desktop shows all checkpoints");
           }

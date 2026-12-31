@@ -1,13 +1,12 @@
 "use client";
-import { UiText } from "@/lib/i18n/ui-text-node";
 import { pickupDeadline } from "@/lib/pickup-deadline";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import Image from "next/image";
 import { sampleDonationImage } from "@/lib/sample-donation-images";
-import { CalendarClock, Edit3, MapPin, Utensils, Zap } from "lucide-react";
-import { RescueClock } from "@/components/donor/rescue-clock";
+import { CalendarClock, Edit3, MapPin, Utensils } from "lucide-react";
+import { PickupUrgency } from "./pickup-urgency";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import type {
@@ -17,7 +16,6 @@ import type {
   DonationWizardStep,
 } from "@/features/donations/types";
 import { FOOD_CATEGORY_LABELS, STORAGE_CONDITION_LABELS } from "@/lib/constants/domain";
-import { calculateUrgencyScore } from "@/lib/selectors/donation-selectors";
 
 const checklistBn: Array<{ field: DonationDraftField; label: string; description: string }> = [
   {
@@ -85,10 +83,6 @@ export function SafetyReviewStep({
   const tx = useUiText();
   const confirmed = checklistBn.filter((item) => draft[item.field] === true).length;
   const hasChecklistErrors = checklistBn.some((item) => errors[item.field]);
-  const urgencyScore = calculateUrgencyScore({
-    safePickupDeadline: draft.safePickupDeadline,
-    priority: draft.priority,
-  });
   const photo = draft.photoUrls[0] || sampleDonationImage(draft.sampleImageId)?.url;
   const rows = [
     {
@@ -99,7 +93,7 @@ export function SafetyReviewStep({
         draft.title,
         draft.quantity + " " + tx(draft.quantityUnit),
         tx(FOOD_CATEGORY_LABELS[draft.category]),
-        draft.allergenInfo,
+        draft.allergenInfo === "None known" ? tx("None known") : draft.allergenInfo,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -246,25 +240,7 @@ export function SafetyReviewStep({
         </div>
       </div>
 
-      {/* Urgency Score Card */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-amber-500/20 bg-amber-50/60 p-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <Zap className="size-4 text-amber-600" />
-            <h4 className="font-black text-sm text-slate-900 font-heading">
-              {tx("আনুমানিক রেসকিউ জরুরি মাত্রা:")}
-              {urgencyScore}
-              <UiText source={"/১০০"} />
-            </h4>
-          </div>
-          <p className="mt-1 text-xs text-slate-600 leading-relaxed max-w-lg">
-            {tx(
-              "নিরাপদ পিকআপের সময়সীমার ওপর ভিত্তি করে এই স্কোর স্বয়ংক্রিয়ভাবে নির্ধারিত হয়, যা নিকটবর্তী ভলান্টিয়ারদের দ্রুত রেসপন্স করতে সহায়তা করে।",
-            )}
-          </p>
-        </div>
-        <RescueClock deadline={draft.safePickupDeadline} compact />
-      </div>
+      <PickupUrgency review cutoff={Date.parse(pickupDeadline(draft.safePickupDeadline, draft.pickupWindowEnd))} />
 
       {hasChecklistErrors && (
         <Alert

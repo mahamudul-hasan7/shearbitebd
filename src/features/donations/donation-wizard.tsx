@@ -19,10 +19,10 @@ import styles from "@/components/donation/donation-form.module.css";
 import { repeatDonation, createCampusLunchDraft, createInitialDonationDraft, DONATION_DRAFT_STORAGE_KEY, restoreDonationDraft } from "@/features/donations/donation-draft";
 import type { DonationDraft, DonationDraftErrors, DonationDraftField, DonationWizardResult, DonationWizardStep } from "@/features/donations/types";
 import { donationErrorStep, hasDonationDraftErrors, validateDonationDraft, validateDonationWizardStep } from "@/features/donations/validation";
-import { PriorityLevel, QuantityUnit } from "@/lib/constants/domain";
+import { QuantityUnit } from "@/lib/constants/domain";
 import { UserRole } from "@/lib/constants/roles";
 import { DonationStatus } from "@/lib/constants/statuses";
-import { calculateUrgencyScore } from "@/lib/selectors/donation-selectors";
+import { pickupPriority } from "@/lib/selectors/donation-selectors";
 import { createRequestId } from "@/lib/request-id";
 import { ROUTES } from "@/lib/routes";
 import { donationService } from "@/services/donation.service";
@@ -43,12 +43,6 @@ const wizardSteps = [
 ];
 
 
-function priorityFromScore(score: number) {
-  if (score >= 85) return PriorityLevel.URGENT;
-  if (score >= 65) return PriorityLevel.HIGH;
-  if (score >= 35) return PriorityLevel.MEDIUM;
-  return PriorityLevel.LOW;
-}
 
 function estimatedMeals(draft: DonationDraft) {
   const quantity = Number(draft.quantity);
@@ -236,7 +230,7 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
       const pending = { ...draft, submissionKey, submittedAt };
       setDraft(pending);
       try { window.sessionStorage.setItem(draftStorageKey, JSON.stringify(pending)); } catch { /* In-memory retries still work. */ }
-      const urgency = calculateUrgencyScore({ safePickupDeadline: draft.safePickupDeadline, priority: draft.priority, now: Date.parse(submittedAt) });
+      const priority = pickupPriority(draft.safePickupDeadline, draft.pickupWindowEnd, Date.parse(submittedAt));
       const donorId = session?.donorProfileId;
       if (!donorId || !session?.id) throw new Error("Your donor session is unavailable. Please log in again.");
       const donorViewer: ViewerContext = {
@@ -281,7 +275,7 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
           declaredByUserId: session.id,
           declaredAt: submittedAt,
         },
-        priority: priorityFromScore(urgency),
+        priority,
         status: DonationStatus.AVAILABLE,
         publishedAt: submittedAt,
       }, donorViewer);

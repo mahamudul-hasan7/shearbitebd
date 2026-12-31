@@ -5,7 +5,7 @@ import { Bike, ChevronDown, ChevronUp } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import styles from "./mission-map-sheet.module.css";
 
-type Drag = { id: number; start: number; distance: number; moved: boolean };
+type Drag = { id: number; start: number; distance: number; scale: number; moved: boolean };
 
 export function MissionMapSheet({
   children,
@@ -38,6 +38,8 @@ export function MissionMapSheet({
     drag.current = {
       id: event.pointerId,
       start: event.clientY,
+      // Pointer coordinates include page zoom, while CSS translation uses layout pixels.
+      scale: handle.getBoundingClientRect().height / handle.offsetHeight,
       distance: sheet.current.offsetHeight - handle.offsetHeight,
       moved: false,
     };
@@ -46,7 +48,7 @@ export function MissionMapSheet({
   function move(event: PointerEvent<HTMLButtonElement>) {
     const gesture = drag.current;
     if (!gesture || gesture.id !== event.pointerId || !sheet.current) return;
-    const dy = event.clientY - gesture.start;
+    const dy = (event.clientY - gesture.start) / gesture.scale;
     if (!gesture.moved && Math.abs(dy) < 6) return;
     gesture.moved = true;
     const top = Math.max(0, Math.min(gesture.distance, (open ? 0 : gesture.distance) + dy));

@@ -57,7 +57,7 @@ export function LanguageSwitch({
       aria-label={tx("Choose language")}
       className={cn(
         "relative grid grid-cols-2 items-center p-0.5 rounded-xl text-xs font-semibold select-none transition-colors shadow-2xs",
-        touchFriendly ? "h-11 sm:h-9" : "h-9",
+        touchFriendly ? "h-11 sm:h-9 max-md:min-h-[55px] max-md:[&>button]:min-h-[49px] max-md:[&>button]:text-sm" : "h-9",
         isDark
           ? "border border-emerald-800/60 bg-emerald-950/70 text-emerald-100"
           : "border border-slate-200/80 bg-slate-100/85 text-slate-600",

@@ -1,3 +1,4 @@
+import { pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { isDemoAccount } from "@/lib/demo-data";
 import { addressText, coordinates, distanceKm } from "@/lib/locations";
 import { legacyDeliveryAddress, requestAddress, savedDeliveryAddress } from "@/lib/db/locations";
@@ -25,7 +26,7 @@ export function missionDto(row: MissionRow): VolunteerMission {
     foodTitle: donation.title, quantity: `${row.deliveryReceipt?.actualQuantity ?? donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
     storageCondition: donation.storageCondition, safeDeadline: donation.safePickupDeadline.toISOString(), distanceKm: pickupCoordinates && dropoffCoordinates ? distanceKm(pickupCoordinates, dropoffCoordinates) : 0,
     estimatedTimeMins: 0, currentStage: row.routeStage, pickupOtp: "", dropoffOtp: "", cargoTemp: 0, riderSpeed: 0,
-    urgency: donation.safePickupDeadline.getTime() - Date.now() <= 45 * 60_000 ? "critical" : "normal", assignedAt: (row.assignedAt || row.createdAt).toISOString(),
+    urgency: pickupUrgency(row.pickedUpAt ? +donation.safePickupDeadline : Math.min(+donation.windowEnd, +donation.safePickupDeadline))?.dispatch ?? "normal", assignedAt: (row.assignedAt || row.createdAt).toISOString(),
     routeStops: { pickup: locationVisible ? donation.pickupAddress.addressLine : donation.approximateArea, expressway: "Route not measured", dropoff: locationVisible ? dropoff?.addressLine || "" : "" } };
 }
 

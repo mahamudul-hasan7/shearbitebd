@@ -1,5 +1,6 @@
 "use client";
 
+import { RescueLinks } from "@/components/layout/rescue-links";
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, LifeBuoy, Send, ShieldAlert } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -188,6 +189,7 @@ export function SupportView({ role }: { role: "donor" | "ngo" | "volunteer" }) {
               <p className="leading-6 text-muted-600">
                 {tx(role === "volunteer" ? "Open the mission to report a pickup or delivery issue. A safety report pauses the rescue for review." : "অনুদান বা claim খুলে “Report an issue” বেছে নিন। বর্ণনা ও প্রয়োজন হলে ছবি যোগ করলে report সংরক্ষিত হবে। চলমান rescue-এ report হলে handover সাময়িকভাবে থামবে এবং operator review প্রয়োজন হবে।")}
               </p>
+              <RescueLinks />
               <ButtonLink href={rescues} variant="outline">
                 {tx("Open my rescues")}
               </ButtonLink>

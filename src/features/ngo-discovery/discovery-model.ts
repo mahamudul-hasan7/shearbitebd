@@ -1,3 +1,5 @@
+import { liveDonationPriority } from "@/lib/selectors/donation-selectors";
+import { collectionTime } from "@/lib/pickup-deadline";
 import {
   DietaryType,
   FoodCategory,
@@ -77,10 +79,7 @@ export function discoveryQuery(filters: DiscoveryFilters) {
   return params.toString();
 }
 export function pickupDeadline(donation: DonationView) {
-  return Math.min(
-    Date.parse(donation.safePickupDeadline),
-    Date.parse(donation.pickup.windowEnd),
-  );
+  return collectionTime(donation);
 }
 export function availableForDiscovery(donation: DonationView, now: number) {
   return (
@@ -120,7 +119,7 @@ export function filterDiscovery(
       (filters.category === "ALL" || d.category === filters.category) &&
       (filters.dietary === "ALL" || d.dietaryTypes.includes(filters.dietary)) &&
       d.quantity.estimatedMeals >= filters.minMeals &&
-      (filters.urgency === "ALL" || d.priority === filters.urgency) &&
+      (filters.urgency === "ALL" || liveDonationPriority(d, now) === filters.urgency) &&
       (filters.storage === "ALL" || d.storageCondition === filters.storage) &&
       (!filters.deadlineHours ||
         pickupDeadline(d) - now <= filters.deadlineHours * 3_600_000)

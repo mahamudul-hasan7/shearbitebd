@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CheckCheck, RefreshCw } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WorkspaceSkeleton } from "@/components/ui/skeleton";
 import { useNotificationFeed } from "@/lib/notifications/use-notification-feed";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -21,9 +21,12 @@ export function NotificationCenterView({ role, title = "Notifications", descript
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const feed = useNotificationFeed();
   const actions = useNotificationActions();
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [tab, setTab] = useState<"all" | "unread" | "action">("all");
+  const unreadOnly = tab === "unread";
+  const actionable = feed.notifications.filter(item => !item.read && item.href &&
+    ["URGENT", "PICKUP", "DELIVERY", "CLAIM", "VOLUNTEER"].includes(item.type.toUpperCase()));
   const href = role === "donor" ? ROUTES.donor.notifications : role === "ngo" ? ROUTES.ngo.notifications : ROUTES.volunteer.notifications;
-  const items = feed.notifications
+  const items = (tab === "action" ? actionable : feed.notifications)
     .filter(item => !unreadOnly || !item.read)
     .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
   const unread = feed.notifications.filter(item => !item.read).length;
@@ -78,13 +81,17 @@ export function NotificationCenterView({ role, title = "Notifications", descript
           </div>
           <div className={styles.filters}>
             <div className={styles.tabs} role="group" aria-label={tx("Notification filters")}>
-              <button type="button" aria-label={tx("All")} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>
+              <button type="button" aria-label={tx("All")} aria-pressed={tab === "all"} onClick={() => setTab("all")}>
                 {tx("All")}
                 <span aria-hidden="true">{feed.notifications.length.toLocaleString(locale)}</span>
               </button>
-              <button type="button" aria-label={tx("Unread")} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>
+              <button type="button" aria-label={tx("Unread")} aria-pressed={unreadOnly} onClick={() => setTab("unread")}>
                 {tx("Unread")}
                 <span aria-hidden="true">{unread.toLocaleString(locale)}</span>
+              </button>
+              <button type="button" aria-pressed={tab === "action"} onClick={() => setTab("action")}>
+                {language === "bn" ? "নজর দিন" : "Needs attention"}
+                <span aria-hidden="true">{actionable.length.toLocaleString(locale)}</span>
               </button>
             </div>
             <span className={styles.resultCount} role="status">
@@ -94,9 +101,9 @@ export function NotificationCenterView({ role, title = "Notifications", descript
         </div>
 
         {feed.loading ? (
-          <LoadingSpinner label="Loading notifications…" className={styles.loading} />
+          <WorkspaceSkeleton label="Loading notifications…" className={styles.loading} />
         ) : !feed.error && !items.length ? (
-          <NotificationEmpty unreadOnly={unreadOnly} />
+          tab === "action" ? <p className="p-5">{language === "bn" ? "দেখার মতো নতুন রেসকিউ বার্তা নেই" : "No unread rescue alerts"}</p> : <NotificationEmpty unreadOnly={unreadOnly} />
         ) : (
           <div className={styles.feedList}>
             {items.map(item => (

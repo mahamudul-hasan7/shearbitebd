@@ -156,19 +156,13 @@
   }
 }
 @media (max-width: 659px) and (max-height: 600px) {
-  /* Keep the pickup shortcut above the floating role switch on short phones. */
+  /* Keep the pickup shortcut visible on short phones. */
   .dutyHeader {
     margin-bottom: 8px;
   }
   .focus {
     padding: 10px;
     gap: 4px;
-  }
-}
-@media (max-width: 659px) and (max-height: 559px) {
-  /* Leave the floating switch its own touch area beside the shortcut. */
-  .focus a {
-    width: calc(100% - 44px);
   }
 }
 @media (max-width: 1023px) and (max-height: 500px) {
@@ -519,10 +513,6 @@
     margin: 4px 0;
     gap: 6px;
   }
-  .missionSheet > a[data-ui="button"] {
-    width: calc(100% - 46px);
-    justify-self: start;
-  }
 }
 @media (min-width: 1024px) {
   .missionHeader.dutyHeader {
@@ -586,6 +576,8 @@
     grid-area: 2 / 1;
   }
   .missionSheet .tools {
+    /* Keep the phone and directions row above the floating dock in landscape. */
+    grid-row: 3;
     display: flex;
   }
   .missionSheet .stops {
@@ -629,4 +621,13 @@
   .destination h2 { margin-top: 4px; }
   .deadline { margin-top: 5px; }
   .stopActions { gap: 7px; }
+}
+
+@media (max-width: 767px) {
+  .task, .task > section { scroll-margin-top: 140px; }
+  .header:not(.dutyHeader) { grid-template-columns: minmax(0, 1fr) 55px; }
+  .refresh { width: 55px; height: 55px; min-height: 55px; }
+  .stopTools a, .missionSheet .tools a { min-height: 55px; font-size: 15px; }
+  .stopActions > button, .dashboard a[data-ui="button"] { min-height: 55px; }
+  .overview .metrics > div > p:nth-of-type(2) { font-size: 13px; }
 }

@@ -1,4 +1,7 @@
 "use client";
+import { liveDonationPriority } from "@/lib/selectors/donation-selectors";
+import { useClock } from "@/lib/hooks/use-clock";
+import { earliestCollection } from "@/lib/pickup-deadline";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -88,13 +91,14 @@ export function DonorDonationList() {
     [donations]
   );
 
+  const now = useClock();
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return donations
       .filter((donation) => {
         if (!matchesDonationTab(donation.status, tab)) return false;
         if (category !== "all" && donation.category !== category) return false;
-        if (priority !== "all" && donation.priority !== priority) return false;
+        if (priority !== "all" && liveDonationPriority(donation, now) !== priority) return false;
         if (
           query &&
           !`${donation.title} ${donation.description} ${donation.id} ${donation.pickup.approximateArea}`
@@ -107,9 +111,9 @@ export function DonorDonationList() {
       .sort((left, right) => {
         if (sort === "updated") return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
         if (sort === "newest") return newestPostFirst(left, right);
-        return Date.parse(left.safePickupDeadline) - Date.parse(right.safePickupDeadline);
+        return earliestCollection(left, right);
       });
-  }, [category, donations, priority, search, sort, tab]);
+  }, [category, donations, priority, search, sort, tab, now]);
 
   function resetFilters() {
     setSearch("");
@@ -149,7 +153,7 @@ export function DonorDonationList() {
         item.title,
         item.status,
         item.category,
-        item.priority,
+        liveDonationPriority(item, now) ?? "",
         item.quantity.value,
         item.quantity.unit,
         item.quantity.estimatedMeals,

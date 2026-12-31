@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { AttentionQueue } from "./attention-queue";
 import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
 import { DemoBadge } from "@/components/ui/demo-badge";
@@ -73,6 +74,7 @@ function decisionDotTone(action: string): "success" | "danger" | "warning" {
 export function AdminOverviewView() {
   const tx = useUiText();
   const date = useAdminDate();
+  const {language} = useLanguage();
   const query = useAdminQuery<AdminOverview>("/api/admin/overview");
   const [account, setAccount] = useState("");
   const [report, setReport] = useState("");
@@ -168,6 +170,9 @@ export function AdminOverviewView() {
   return (
     <>
       <Feedback query={query} />
+      {query.loadedAt && <p className="mb-2 text-right text-xs text-emerald-900">
+        {language === "bn" ? "শেষ আপডেট" : "Last updated"} · {new Date(query.loadedAt).toLocaleTimeString(language === "bn" ? "bn-BD" : "en-BD", {timeZone: "Asia/Dhaka"})} (UTC+6)
+      </p>}
       {saved && (
         <p role="status" className={s.success}>
           {tx("Review saved successfully.")}

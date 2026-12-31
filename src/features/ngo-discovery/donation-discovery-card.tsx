@@ -1,4 +1,5 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import {
   ArrowUpRight,
@@ -46,7 +47,7 @@ export function DonationDiscoveryCard({
   const locale = language === "bn" ? "bn-BD" : "en-BD",
     number = (value: number) => value.toLocaleString(locale);
   const deadline = pickupDeadline(donation),
-    remaining = Math.max(0, Math.floor((deadline - now) / 1000));
+    remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
   const clock = now
     ? [
         Math.floor(remaining / 3600),
@@ -163,6 +164,7 @@ export function DonationDiscoveryCard({
           </div>
         </div>
       </div>
+      <div className="px-4 pb-2"><PickupUrgency cutoff={deadline} /></div>
       <div className={styles.cardFooter}>
         <div>
           <p className={styles.fit} data-blocked={!!blocked}>

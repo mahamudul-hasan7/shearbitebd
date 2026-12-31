@@ -480,3 +480,8 @@
   align-items: center;
   min-height: 44px;
 }
+
+@media (max-width: 767px) {
+  .area, .nextStep, .pickupTime, .recommendDescription, .foodFacts, .linksCard small { font-size: 14px; }
+  .locationNotice a, .recommendButton, .approval a { min-height: 55px; font-size: 15px; }
+}

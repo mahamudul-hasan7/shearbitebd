@@ -36,7 +36,7 @@ export function RealInteractiveMap({
       points={points}
       selectedId={selectedId}
       onSelect={onSelect}
-      className="h-[clamp(185px,35svh,330px)] lg:h-[clamp(360px,52svh,600px)]"
+      className="max-md:h-[clamp(275px,34svh,350px)] h-[clamp(185px,35svh,330px)] lg:h-[clamp(360px,52svh,600px)]"
       label={tx("Available donations map")}
     />
   );

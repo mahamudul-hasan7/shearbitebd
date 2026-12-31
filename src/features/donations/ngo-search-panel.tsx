@@ -1,3 +1,4 @@
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { useMemo } from "react";
 import { RefreshCw } from "lucide-react";
 import { LocationMap } from "@/components/maps/location-map";
@@ -43,6 +44,7 @@ export function NgoSearchPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{tx(open ? "Waiting for an NGO" : "Pickup window ended")}</h2>
+        {open && <PickupUrgency cutoff={Date.parse(cutoff)} />}
         {open && <RescueClock deadline={cutoff} status={donation.status} compact />}
       </div>
       {open && !stale && (

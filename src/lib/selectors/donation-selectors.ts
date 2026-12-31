@@ -1,4 +1,5 @@
-import { PRIORITY_META, PriorityLevel } from "@/lib/constants/domain";
+import { PriorityLevel } from "../constants/domain";
+import { collectionTime, pickupDeadline } from "../pickup-deadline";
 
 export interface RescueTimeRemaining {
   milliseconds: number;
@@ -29,30 +30,30 @@ export function getRescueTimeRemaining(deadline: string, now = Date.now()): Resc
   };
 }
 
-export function calculateUrgencyScore({
-  safePickupDeadline,
-  priority,
-  now = Date.now(),
-}: {
-  safePickupDeadline: string;
-  priority: PriorityLevel;
-  now?: number;
-}) {
-  const deadline = Date.parse(safePickupDeadline);
-  if (!Number.isFinite(deadline) || deadline <= now) return 100;
-
-  const hoursRemaining = (deadline - now) / 3_600_000;
-  const timeScore = hoursRemaining <= 1 ? 70 : hoursRemaining <= 2 ? 55 : hoursRemaining <= 4 ? 40 : hoursRemaining <= 8 ? 25 : 10;
-  return clamp(timeScore + PRIORITY_META[priority].weight, 0, 100);
+// Published priority is an output, never a bonus fed back into the score.
+export function pickupUrgency(cutoff: number, now = Date.now()) {
+  const left = cutoff - now;
+  if (!Number.isFinite(left) || left <= 0) return null;
+  const minutes = left / 60_000;
+  const score = minutes <= 30 ? 95 : minutes <= 60 ? 80 : minutes <= 120 ? 65
+    : minutes <= 240 ? 50 : minutes <= 480 ? 35 : 20;
+  const level = score >= 85 ? "critical" : score >= 65 ? "high" : score >= 45 ? "urgent"
+    : score >= 25 ? "soon" : "normal";
+  const priority = score >= 85 ? PriorityLevel.URGENT : score >= 65 ? PriorityLevel.HIGH
+    : score >= 35 ? PriorityLevel.MEDIUM : PriorityLevel.LOW;
+  const dispatch = score >= 85 ? "critical" : score >= 65 ? "high" : "normal";
+  return { score, level, priority, dispatch } as const;
 }
 
-export function getUrgencyLabel(score: number) {
-  const normalized = clamp(Math.round(score), 0, 100);
-  if (normalized >= 85) return "Critical rescue window";
-  if (normalized >= 65) return "Very urgent";
-  if (normalized >= 45) return "Urgent";
-  if (normalized >= 25) return "Plan soon";
-  return "Normal priority";
+export function pickupPriority(safeUntil: string, windowEnd: string, now = Date.now()) {
+  return pickupUrgency(Date.parse(pickupDeadline(safeUntil, windowEnd)), now)?.priority ?? PriorityLevel.LOW;
+}
+
+export function liveDonationPriority(food: Parameters<typeof collectionTime>[0] & {
+  status: string; priority: string;
+}, now: number | null) {
+  if (!now || !["AVAILABLE", "PUBLISHED", "RESERVED", "ASSIGNED"].includes(food.status)) return food.priority;
+  return pickupUrgency(collectionTime(food), now)?.priority;
 }
 
 export function getMatchScoreDisplay(score: number) {

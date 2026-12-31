@@ -1,5 +1,6 @@
 "use client";
 
+import { ROUTES } from "@/lib/routes";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import { focusedPortalPath, PortalFrameContext } from "./portal-frame";
@@ -91,15 +92,22 @@ export function PortalShell({
     <PageContainer
       className={cn(
         "flex-1 pt-4 sm:pt-8",
+        pathname.startsWith("/volunteer/") && theme.riderContainer,
         shouldHideMobileNav
           ? "pb-8 sm:pb-12"
           : "pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-24",
       )}
     >
       <main ref={main} data-portal-page={pathname} className="relative z-[1] min-w-0">
-        {/* Dedicated Left-Aligned Back Navigation */}
         {backHref && (
-          <div className={cn("mb-4", backClassName)}>
+          <nav aria-label="Breadcrumb" className="mb-2 hidden min-w-0 items-center gap-2 text-xs text-emerald-900 lg:flex">
+            <Link className="hover:underline" href={ROUTES[role].dashboard}>{tx("Dashboard")}</Link>
+            {backHref !== ROUTES[role].dashboard && <><span>/</span><Link className="shrink-0 hover:underline" href={backHref}>{backLabel}</Link></>}
+            <span>/</span><span aria-current="page" className="truncate">{title}</span>
+          </nav>
+        )}
+        {backHref && (
+          <div className={cn("mb-4", backClassName, "lg:hidden")}>
             <Link
               href={backHref}
               aria-label={backLabel}

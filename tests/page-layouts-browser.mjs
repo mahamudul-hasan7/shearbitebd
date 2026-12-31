@@ -32,6 +32,8 @@ export async function pageLayoutChecks(h) {
   const jobs = await jsonResult("/api/dispatches", { cookie: rider });
   const preview = jobs.dispatches.find((item) => item.claimId === claim.id);
   assert.ok(preview);
+  assert.equal(preview.urgency, "critical");
+  assert.equal(open.priority, "URGENT");
   assert.equal(preview.donorPhone, "");
   assert.equal(preview.ngoPhone, "");
   assert.deepEqual(preview.pickupAreaPin, { latitude: 23.78, longitude: 90.42 });
@@ -96,7 +98,17 @@ export async function pageLayoutChecks(h) {
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         });
         await page.waitForTimeout(230);
-        const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+        // The fixture has a 60-minute safety limit but a 30-minute pickup window.
+        if (["03-waiting", "05-find", "10-trip", "15-rescues"].includes(key)) {
+          const meter = page.locator('[data-urgency="critical"] [role="meter"][aria-valuenow="95"]').first();
+          await meter.waitFor({ timeout: 8000 });
+          assert.ok((await meter.boundingBox()).width > 0, key + " shows live pickup urgency");
+        }
+        const { scroll, zoom } = await page.evaluate(() => ({
+          scroll: document.documentElement.scrollWidth,
+          zoom: Number(getComputedStyle(document.documentElement).zoom),
+        }));
+        assert.equal(zoom, width < 768 ? 0.8 : 1, key + " preserves the compact mobile scale");
         if (scroll > width + 1) issues.push({ key, width, language, scroll });
         if (key === "09-jobs" && width === 390 && language === "en") {
           const toggle = page.getByTestId("demo-role-toggle");
@@ -122,11 +134,10 @@ export async function pageLayoutChecks(h) {
             "Demo switch must clear the publish button",
           );
         }
-        if (width !== 320 || scroll > width + 1)
-          await page.screenshot({
-            path: out + "/" + key + "-" + width + (language === "bn" ? "-bn" : "") + ".png",
-            animations: "disabled",
-          });
+        await page.screenshot({
+          path: out + "/" + key + "-" + width + (language === "bn" ? "-bn" : "") + ".png",
+          animations: "disabled",
+        });
         if (["04-tracking", "09-jobs", "10-trip"].includes(key)) {
           const expand = page.getByTestId("expand-map").first();
           if (width === 1440) {
@@ -138,7 +149,7 @@ export async function pageLayoutChecks(h) {
             const dialog = page.getByTestId("expanded-map").filter({ visible: true });
             await dialog.locator(".leaflet-container").waitFor();
             const full = await dialog.getByTestId("location-map").boundingBox();
-            assert.ok(full.width >= width - 4 && full.height >= height * 0.8, "Map fills the viewport");
+            assert.ok(full.width >= width - 4 && full.height >= height * 0.8, "Map fills the viewport " + JSON.stringify({width,height,full}));
             if (width === 320) await page.keyboard.press("Escape");
             else await dialog.locator("button").first().click();
             await dialog.waitFor({ state: "hidden" });
@@ -168,6 +179,34 @@ export async function pageLayoutChecks(h) {
     await check(d, "02-journal");
     await visit(d, "/donor/donations/" + open.id, '[data-testid="ngo-search"]');
     await check(d, "03-waiting");
+    // A reserved donation has a pending dispatch, not an assigned route.
+    await visit(d, "/donor/donations/" + offer.id + "/tracking", '[data-testid="rider-search"]');
+    for (const width of [1247, 390]) {
+      await d.setViewportSize({ width, height: 844 });
+      await d.evaluate(() => document.fonts.ready);
+      const quick = d.getByTestId("demo-role-toggle");
+      if (await quick.isVisible()) {
+        const host = width >= 1024 ? "#tracking-desktop-switch" : "#portal-mobile-identity";
+        await d.locator(host).getByTestId("demo-role-toggle").waitFor();
+        await quick.click();
+        await d.keyboard.press("Escape");
+      }
+      assert.equal(await d.getByTestId("location-map").count(), 0);
+      assert.equal(await d.getByTestId("rescue-next-action").count(), 0);
+      assert.equal(await d.locator("a[href*='report-issue']").count(), 1);
+      await d.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+        configurable: true, value: { writeText: async id => { window.copiedReference = id; } },
+      }));
+      await d.getByRole("button", { name: "Copy donation reference" }).click();
+      assert.equal(await d.evaluate(() => window.copiedReference), offer.id);
+      await d.getByRole("button", { name: /^Mission chat/ }).click();
+      await d.getByRole("dialog", { name: "Mission chat" }).waitFor();
+      await d.keyboard.press("Escape");
+      await d.getByRole("dialog", { name: "Mission chat" }).waitFor({ state: "hidden" });
+      await d.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+      await d.screenshot({ path: out + "/tracking-reserved-" + width + ".png", animations: "disabled" });
+    }
+    await d.setViewportSize({width:1440, height:960});
     await visit(d, "/donor/donations/" + trip.donation.id + "/tracking", '[data-view="tracking"]');
     await check(d, "04-tracking");
     await d.context().close();

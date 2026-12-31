@@ -28,17 +28,24 @@ export async function GET(request: Request) {
         receiptRecorded: Boolean(row.deliveryReceipt),
         distributionBlocked: Boolean(row.deliveryReceipt?.distributionBlocked),
         distributionRecorded: Boolean(row.distributionRecord),
-        claim: claimDto(row),
+        claim: { ...claimDto(row), dispatchRestartedAt: row.dispatchRestartedAt ?? undefined },
         donation: donationDto(row.donation, user),
         donorOrganization: row.donation.donor.organizationName || row.donation.donor.user.displayName,
         donorVerified: row.donation.donor.verificationStatus === "VERIFIED",
-        receiverNgo: { id: row.ngo.id, name: row.ngo.organizationName, rating: row.ngo.rating, completedRescues: row.ngo.completedRescues, serviceAreas: row.ngo.serviceAreas, contactName: row.ngo.user.displayName, contactPhone: row.ngo.publicPhone },
+        receiverNgo: { verified: row.ngo.verificationStatus === "VERIFIED", avatarUrl: row.ngo.user.avatarUrl?.startsWith("/api/photos/") ? row.ngo.user.avatarUrl : undefined, id: row.ngo.id, name: row.ngo.organizationName, rating: row.ngo.rating, completedRescues: row.ngo.completedRescues, serviceAreas: row.ngo.serviceAreas, contactName: row.ngo.user.displayName, contactPhone: row.ngo.publicPhone },
         volunteer: row.volunteer ? { id: row.volunteer.id, displayName: row.volunteer.user.displayName, phone: row.volunteer.user.phone, verificationStatus: row.volunteer.verificationStatus, transportMethod: row.volunteer.transportMethod, completedRescues: row.volunteer.completedRescues } : undefined,
         deliveryAddress: destinationVisible ? savedDeliveryAddress(row.deliveryAddressSnapshot) || (row.foodRequest ? requestAddress(row.foodRequest) : legacyDeliveryAddress(row.ngo.user.addresses)) : undefined,
       };
       return NextResponse.json({ claim: claimDto(row), details });
     }
-    return NextResponse.json({ success: true, count: rows.length, claims: rows.map(claimDto) });
+    return NextResponse.json({ success: true, count: rows.length, claims: rows.map(row => ({
+      ...claimDto(row),
+      ...(user.role === UserRole.NGO && {
+        receiptRecorded: Boolean(row.deliveryReceipt),
+        distributionBlocked: Boolean(row.deliveryReceipt?.distributionBlocked),
+        distributionRecorded: Boolean(row.distributionRecord),
+      }),
+    })) });
   } catch (error) { return apiError(error); }
 }
 

@@ -1,9 +1,10 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
-import { Eye, Navigation, ShieldCheck, Zap } from "lucide-react";
+import { Eye, Navigation, ShieldCheck } from "lucide-react";
 import { DonationPhoto } from "./donation-photo";
 import { pickupDeadline } from "@/lib/pickup-deadline";
 import Link from "next/link";
@@ -111,7 +112,6 @@ const STATUS_BADGE_CONFIG: Record<
 
 export function DonationManagementCard({ donation }: { donation: DonationView }) {
   const tx = useUiText();
-  const isUrgent = donation.priority === "URGENT" || donation.priority === "HIGH";
   const badgeConfig = STATUS_BADGE_CONFIG[donation.status] ?? {
     label: donation.status,
     bg: "bg-slate-100",
@@ -139,6 +139,7 @@ export function DonationManagementCard({ donation }: { donation: DonationView })
     updatedAt: claimIsNewer ? currentClaim.updatedAt : donation.updatedAt,
     cancellationReason: donation.cancellationReason,
   });
+  const cutoff = pickupDeadline(donation.safePickupDeadline, donation.pickup.windowEnd);
   const isInRescue = [
     DonationStatus.RESERVED,
     DonationStatus.ASSIGNED,
@@ -176,13 +177,11 @@ export function DonationManagementCard({ donation }: { donation: DonationView })
                 donation.status === DonationStatus.AVAILABLE ? "Waiting for an NGO" : badgeConfig.label,
               )}
             </span>
-            {isUrgent && <Zap className="size-4 text-amber-700" aria-label={tx("জরুরি")} />}
             {CLOCK_STATUSES.has(donation.status) && (
-              <RescueClock
-                deadline={pickupDeadline(donation.safePickupDeadline, donation.pickup.windowEnd)}
-                status={donation.status}
-                compact
-              />
+              <>
+                <PickupUrgency cutoff={Date.parse(cutoff)} />
+                <RescueClock deadline={cutoff} status={donation.status} compact />
+              </>
             )}
           </div>
         </div>

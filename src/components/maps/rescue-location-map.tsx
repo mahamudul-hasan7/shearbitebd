@@ -213,7 +213,7 @@ export function RescueLocationMap({
     : undefined;
   const remainingKm =
     activeRiderRoute?.distanceKm ??
-    (hasRiderPin && liveRiderCoordinates && nextStop
+    (live && hasRiderPin && liveRiderCoordinates && nextStop
       ? distanceKm(liveRiderCoordinates, nextStop)
       : undefined);
   const remainingEtaMin =
@@ -221,7 +221,7 @@ export function RescueLocationMap({
     (remainingKm !== undefined
       ? Math.max(1, Math.round(((remainingKm * 1.3) / 18) * 60))
       : undefined);
-  const activeEtaMin = remainingEtaMin ?? route?.durationMin;
+  const activeEtaMin = hasRiderPin ? remainingEtaMin : route?.durationMin;
   const etaCheck = useMemo(
     () => (now !== null ? evaluateEtaDeadline(activeEtaMin, deadlineIso, now) : undefined),
     [activeEtaMin, deadlineIso, now],
@@ -415,7 +415,7 @@ export function RescueLocationMap({
           points={points}
           expandedPanel={panel?.open ? panel.content(details) : undefined}
           onExpandedChange={panel?.onOpenChange}
-          className={focused ? "h-[clamp(212px,28svh,350px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
+          className={focused ? "max-md:h-[clamp(275px,34svh,350px)] h-[clamp(212px,28svh,350px)] lg:h-[clamp(360px,50svh,590px)]" : "h-80"}
           routePath={route?.path}
           riderRoutePath={activeRiderRoute?.path}
           riderCoordinates={riderCoordinates}

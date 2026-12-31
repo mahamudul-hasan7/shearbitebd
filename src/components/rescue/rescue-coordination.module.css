@@ -582,3 +582,11 @@
     line-height: 1.45;
   }
 }
+
+@media (min-width: 1024px) and (min-height: 720px) {
+  .journey[data-view="trip"] .journeyAction {
+    position: sticky;
+    top: 76px;
+    align-self: start;
+  }
+}

@@ -1,3 +1,4 @@
+import { pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { isDemoAccount } from "@/lib/demo-data";
 import { lockActiveAccount } from "@/lib/db/account-access";
 import { pickupDeadline } from "@/lib/pickup-deadline";
@@ -38,7 +39,7 @@ function dispatchDto(row: DispatchRow, assigned = false): AvailableDispatch {
     ngoName: row.ngo.organizationName, ngoArea: assigned ? delivery?.addressLine || row.ngo.serviceAreas.join(", ") : row.foodRequest?.deliveryArea || row.ngo.serviceAreas.join(", "),
     ngoPhone: assigned ? row.ngo.publicPhone : "", ngoContact: assigned ? row.ngo.user.displayName : "",
     isDemo: isDemoAccount(donation.donor.user.email), foodType: donation.title, quantity: `${donation.quantityValue} ${donation.quantityUnit}`, servings: donation.estimatedMeals,
-    safeDeadline, pickupWindowEnd, expiresInMins: minutes, urgency: minutes <= 45 ? "critical" : minutes <= 90 ? "high" : "normal",
+    safeDeadline, pickupWindowEnd, expiresInMins: minutes, urgency: pickupUrgency(Date.parse(cutoff))?.dispatch ?? "normal",
     distanceKm: measuredDistance, storageCondition: donation.storageCondition, dietary: donation.dietaryTypes.join(", "), specialNote: assigned ? donation.specialInstructions || undefined : undefined };
 }
 

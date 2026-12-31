@@ -60,8 +60,12 @@ export async function runRiderMobileWorkflowChecks(h) {
           const cards = await stats.locator(':scope > div').all();
           const tops = await Promise.all(cards.map(card => card.boundingBox().then(box => box.y)));
           assert.ok(Math.max(...tops) - Math.min(...tops) < 2, "All three contribution cards align in one row");
+          if (width === 844) {
+            const call = focus.locator("a[href^='tel:']").first();
+            assertBox(await call.boundingBox(), visibleLimit, "Landscape phone action clears the dock");
+          }
           const demo = page.getByTestId("demo-role-switcher");
-          assert.equal(await demo.evaluate(node => getComputedStyle(node).position), "fixed");
+          assert.ok(await demo.evaluate(node => !!node.closest("#portal-mobile-identity")), "Quick Switch stays in the header");
           const toggle = demo.getByTestId("demo-role-toggle");
           const demoBox = await toggle.boundingBox();
           const dock = await bottom.boundingBox();
@@ -71,7 +75,7 @@ export async function runRiderMobileWorkflowChecks(h) {
             assert.ok(demoBox.x >= other.x + other.width || demoBox.y + demoBox.height <= other.y ||
               demoBox.y >= other.y + other.height, "Quick Switch clears navigation and the mission action");
           }
-          assert.ok(demoBox.x >= width - 64 && demoBox.width === 44 && demoBox.height === 44);
+          assert.ok(demoBox.x >= (await page.locator("#portal-mobile-identity").boundingBox()).width - 64 && Math.abs(demoBox.width - 44) < 1 && Math.abs(demoBox.height - 44) < 1, JSON.stringify({width, demoBox}));
           await toggle.click();
           const choice = demo.getByRole("button", { name: t("Donor"), exact: true });
           await choice.waitFor();

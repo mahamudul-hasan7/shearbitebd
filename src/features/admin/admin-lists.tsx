@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { RescueBoard, type WaitingPosts } from "./rescue-board";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useSearchParams } from "next/navigation";
@@ -73,6 +74,8 @@ export function AdminListView({
   const [report, setReport] = useState("");
   const [rescue, setRescue] = useState<AdminRescue>();
   const [saved, setSaved] = useState(false);
+  const bn = useLanguage().language === "bn";
+  const [exportMessage, setExportMessage] = useState("");
   const [exporting, setExporting] = useState(false);
   const onSaved = () => {
     query.refresh();
@@ -88,13 +91,23 @@ export function AdminListView({
   async function handleExportCsv() {
     if (kind === "accounts") return;
     setExporting(true);
+    setExportMessage("");
     try {
-      const exportUrl = `/api/admin/${kind}?${new URLSearchParams({ q, status, page: "1", pageSize: "500" })}`;
-      const res = await fetch(exportUrl);
-      if (!res.ok) return;
-      const payload = (await res.json()) as AdminPage<AdminRescue | AdminReport>;
+      const all: (AdminRescue | AdminReport)[] = [];
+      let expected: number | undefined;
+      for (let page = 1; ; page++) {
+        const params = new URLSearchParams({ q, status, page: String(page), pageSize: "500" });
+        const res = await fetch(`/api/admin/${kind}?${params}`, { cache: "no-store" });
+        if (!res.ok) throw Error();
+        const batch = await res.json() as AdminPage<AdminRescue | AdminReport>;
+        expected ??= batch.total;
+        if (batch.total !== expected || batch.page !== page || !batch.items.length) throw Error();
+        all.push(...batch.items);
+        if (all.length >= expected) break;
+      }
+      if (all.length !== expected || new Set(all.map(item => item.id)).size !== expected) throw Error();
       if (kind === "rescues") {
-        const items = payload.items as AdminRescue[];
+        const items = all as AdminRescue[];
         downloadCsv(
           `sharebite-admin-rescues-${status.toLowerCase()}`,
           ["Rescue ID", "Title", "Donor", "NGO", "Meals", "Status", "Route Stage", "Volunteer", "Pickup Address", "Delivery Address", "Created At"],
@@ -113,7 +126,7 @@ export function AdminListView({
           ]),
         );
       } else {
-        const items = payload.items as AdminReport[];
+        const items = all as AdminReport[];
         downloadCsv(
           `sharebite-admin-reports-${status.toLowerCase()}`,
           ["Report ID", "Type", "Donation Title", "Severity", "Status", "Blocks Rescue", "Reporter", "Role", "Created At"],
@@ -130,6 +143,9 @@ export function AdminListView({
           ]),
         );
       }
+      setExportMessage(bn ? `${all.length}টি রেকর্ড ডাউনলোড হয়েছে` : `Downloaded ${all.length} records`);
+    } catch {
+      setExportMessage(bn ? "সম্পূর্ণ তালিকা পাওয়া যায়নি। আবার CSV ডাউনলোড করুন।" : "Could not export the full list. Please retry Export CSV.");
     } finally {
       setExporting(false);
     }
@@ -205,10 +221,11 @@ export function AdminListView({
               disabled={exporting}
               onClick={() => void handleExportCsv()}
             >
-              {tx("Export CSV")}
+              {exporting ? (bn ? "প্রস্তুত হচ্ছে…" : "Exporting…") : tx("Export CSV")}
             </Button>
           )}
         </form>
+        {exportMessage && <p role="status" className="p-3 text-sm">{exportMessage}</p>}
         {saved && (
           <p role="status" className={s.success}>
             {tx("Review saved successfully.")}

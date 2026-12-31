@@ -1,4 +1,5 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 
 import { useClock } from "@/lib/hooks/use-clock";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -50,7 +51,7 @@ export function RescueBoard({
       element: (
         <article
           key={card.key}
-          data-urgent={minutes !== undefined && minutes <= 30}
+          data-urgent={minutes !== undefined && minutes > 0 && minutes <= 30}
           className={s.rescueTicket}
         >
           {!wide && <p className="font-bold">{tx(groups[card.group])}</p>}
@@ -61,6 +62,7 @@ export function RescueBoard({
           <p>
             {tx("{0} estimated meals", row?.meals ?? data?.meals ?? 0)} · {row?.pickupArea ?? data?.area}
           </p>
+          {minutes !== undefined && <PickupUrgency cutoff={card.deadline} />}
           {minutes !== undefined && (
             <strong>
               {minutes

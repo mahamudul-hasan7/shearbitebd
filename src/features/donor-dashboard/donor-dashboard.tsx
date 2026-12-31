@@ -285,7 +285,7 @@ export function DonorDashboard() {
                     </button>
                   </div>
                   {listings.length ? (
-                    <ul className={styles.list}>
+                    <ul key={activeTab} className={styles.list}>
                       {listings.map((donation) => {
                         const currentClaim =
                           donation.status === DonationStatus.AVAILABLE &&
@@ -326,7 +326,7 @@ export function DonorDashboard() {
                                 <DonationPhoto
                                   donation={donation}
                                   fill
-                                  sizes="(min-width: 768px) 26vw, 68px"
+                                  sizes="(min-width: 640px) 30vw, (min-width: 500px) 32vw, 150px"
                                   className="object-cover"
                                 />
                               </span>

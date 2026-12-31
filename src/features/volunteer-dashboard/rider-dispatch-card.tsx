@@ -1,4 +1,5 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 
 import { Clock3, MapPin, CircleDot } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -107,8 +108,9 @@ export function RiderDispatchCard({
           </dd>
         </div>
       </dl>
+      {deadline && <PickupUrgency cutoff={deadline} />}
       <p
-        className={`mt-auto flex items-center gap-2 text-xs font-semibold ${remaining <= 45 ? "text-rose-800" : "text-muted-600"}`}
+        className={`mt-auto flex items-center gap-2 text-xs font-semibold ${remaining <= 30 ? "text-rose-800" : "text-muted-600"}`}
       >
         <Clock3 size={16} aria-hidden="true" className="shrink-0" />
         {expired

@@ -72,14 +72,16 @@ export async function checkMissionMapSheet({ base, prisma, assignedRescue, issue
       await button("Mission chat").tap();
       await page.getByRole("button", { name: "Close chat", exact: true }).tap();
       await sheet.getByText("Issues & rescue history", { exact: true }).tap();
-      await sheet.getByText("Location sharing", { exact: true }).tap();
+      await sheet.locator("summary").filter({ hasText: /^Location sharing$/ }).tap();
       await sheet.getByTestId("toggle-live-gps").tap();
       const live = sheet.locator('[data-testid="live-rider-gps-banner"][data-live="true"]');
       await live.waitFor();
       await swipe(150);
       await handle.tap();
       await live.waitFor();
-      await button("Stop live GPS").tap();
+      const stop = sheet.getByTestId("sheet-toggle-live-gps");
+      assert.equal((await stop.innerText()).trim(), "Stop live GPS");
+      await stop.tap();
       await live.waitFor({ state: "hidden" });
       await button("Start pickup trip").tap();
       await button("I have arrived at pickup").tap();

@@ -112,6 +112,7 @@ export function useAdminQuery<T>(url: string) {
   const key = `${url}#${revision}`;
   const [result, setResult] = useState<{
     key: string;
+    loadedAt?: number;
     data?: T;
     error?: string;
   }>({ key: "" });
@@ -123,7 +124,7 @@ export function useAdminQuery<T>(url: string) {
         const data = await response.json();
         if (!response.ok)
           throw new Error(data.error || "Could not load the admin workspace.");
-        if (!abort.signal.aborted) setResult({ key, data });
+        if (!abort.signal.aborted) setResult({ key, data, loadedAt: Date.now() });
       })
       .catch((error) => {
         if (!abort.signal.aborted) setResult({ key, error: error.message });
@@ -137,6 +138,7 @@ export function useAdminQuery<T>(url: string) {
   return {
     data: result.key === key ? result.data : undefined,
     error: result.key === key ? result.error : undefined,
+    loadedAt: result.key === key ? result.loadedAt : undefined,
     loading: result.key !== key,
     refresh,
   };

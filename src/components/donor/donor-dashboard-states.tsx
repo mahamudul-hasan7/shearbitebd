@@ -1,5 +1,5 @@
 "use client";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WorkspaceSkeleton } from "@/components/ui/skeleton";
 
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -13,7 +13,7 @@ import { ROUTES } from "@/lib/routes";
 export function DonorDashboardLoading() {
   const tx = useUiText();
   return (
-    <LoadingSpinner label={tx("Loading donor dashboard")} />
+    <WorkspaceSkeleton label={tx("Loading donor dashboard")} />
   );
 }
 

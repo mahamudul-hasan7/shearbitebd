@@ -2128,3 +2128,28 @@
     overflow-wrap: anywhere;
   }
 }
+
+@media (max-width: 767px) {
+  .mobileNav a { font-size: 13px; }
+  .mobileLogout, .refresh { min-width: 55px; min-height: 55px; }
+  .headerActions { gap: 6px; }
+}
+
+@media (max-width: 370px) {
+  .mobileBrand small { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .root:has([data-sidebar-toggle][aria-expanded="false"]) { grid-template-columns: minmax(0, 1fr); }
+  .root:has([data-sidebar-toggle][aria-expanded="false"]) .sidebar { display: none; }
+  .header { position: relative; z-index: 12; }
+  .headerLabel { margin-right: auto; }
+  .table th { position: sticky; top: 0; z-index: 1; background: #f3faf7; }
+  .table tr[data-current="true"] td { background: #ddf6ec; box-shadow: inset 0 -1px #9ad9c5; }
+  .table tbody tr:hover td { background-color: #edf9f5; }
+}
+
+@media (min-width: 1024px) {
+  .panel:has(.table) { overflow: clip; }
+  .caseWorkspace:has(.queueTable) > div:first-child { min-width: 0; }
+}

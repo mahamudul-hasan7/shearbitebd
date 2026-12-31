@@ -1,3 +1,4 @@
+import { pickupPriority, pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { teamOwner } from "./team";
 import { createHash } from "node:crypto";
 import { isDemoAccount } from "@/lib/demo-data";
@@ -47,13 +48,15 @@ export function claimDto(row: DonationRow["claims"][number]): Claim {
 }
 
 export function donationDto(row: DonationRow, user: AuthAccount) {
+  const activePickup = ["PUBLISHED", "AVAILABLE", "RESERVED", "ASSIGNED"].includes(row.status);
+  const urgency = activePickup ? pickupUrgency(Math.min(+row.safePickupDeadline, +row.windowEnd)) : null;
   const value = {
     id: row.id, isDemo: isDemoAccount(row.donor.user.email), donorProfileId: row.donorProfileId, preferredNgoProfileId: row.preferredNgoProfileId ?? undefined,
     title: row.title, description: row.description, category: row.category, dietaryTypes: row.dietaryTypes,
     quantity: { value: row.quantityValue, unit: row.quantityUnit, estimatedMeals: row.estimatedMeals },
     preparationTime: row.preparationTime, safePickupDeadline: row.safePickupDeadline,
     storageCondition: row.storageCondition, foodCondition: row.foodCondition, allergens: row.allergens, photoUrls: row.photoUrls, sampleImageId: row.sampleImageId || undefined,
-    specialInstructions: row.specialInstructions ?? undefined, priority: row.priority, status: row.status,
+    specialInstructions: row.specialInstructions ?? undefined, priority: urgency?.priority ?? row.priority, status: row.status,
     pickup: { addressId: row.pickupAddressId, approximateArea: row.approximateArea, distanceKm: undefined,
       contact: { name: row.contactName, phone: row.contactPhone, email: row.contactEmail ?? undefined }, windowStart: row.windowStart, windowEnd: row.windowEnd, directions: row.directions ?? undefined },
     safetyDeclaration: { freshlyPrepared: row.safetyFreshlyPrepared, properlyCovered: row.safetyProperlyCovered, noVisibleSpoilage: row.safetyNoSpoilage, storedAccordingToDeclaration: row.safetyStoredCorrectly, allergensDisclosed: row.safetyAllergensDisclosed, pickupDeadlineConfirmed: row.safetyDeadlineConfirmed, donorAccuracyConfirmed: row.safetyAccuracyConfirmed, declaredByUserId: row.donor.userId, declaredAt: row.safetyDeclaredAt },
@@ -224,6 +227,7 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
   const preparationTime = textField(body.preparationTime, "preparationTime", 100);
   const safePickupDeadline = textField(body.safePickupDeadline, "safePickupDeadline", 100);
   const windowStart = textField(pickup.windowStart, "pickupWindowStart", 100);
+  enumField(body.priority, Object.values(PriorityLevel), "priority");
   const windowEnd = textField(pickup.windowEnd, "pickupWindowEnd", 100);
   const fieldErrors = validateDonationTimes({ preparationTime, safePickupDeadline, pickupWindowStart: windowStart, pickupWindowEnd: windowEnd, requireFutureDeadline: status !== "DRAFT" });
   if (Object.keys(fieldErrors).length) throw new ApiError(422, "Check the food and pickup times.", fieldErrors as Record<string, string>);
@@ -259,7 +263,7 @@ export async function publishDonation(body: Record<string, unknown>, user: AuthA
       quantityValue: positiveNumber(quantity.value, "quantity"), quantityUnit: enumField(quantity.unit, Object.values(QuantityUnit), "quantity unit"), estimatedMeals: positiveNumber(quantity.estimatedMeals, "estimated meals", true),
       preparationTime: new Date(preparationTime), safePickupDeadline: new Date(safePickupDeadline), windowStart: new Date(windowStart), windowEnd: new Date(windowEnd),
       storageCondition: enumField(body.storageCondition, Object.values(StorageCondition), "storage condition"), foodCondition: enumField(body.foodCondition, Object.values(FoodCondition), "food condition"),
-      priority: enumField(body.priority, Object.values(PriorityLevel), "priority"), status, approximateArea: textField(pickup.approximateArea, "approximateArea", 200),
+      priority: pickupPriority(safePickupDeadline, windowEnd), status, approximateArea: textField(pickup.approximateArea, "approximateArea", 200),
       contactName: textField(contact.name, "contactPerson", 120), contactPhone: phone, contactEmail: user.email,
       allergens, photoUrls: [], sampleImageId, specialInstructions: textField(body.specialInstructions, "specialInstructions", 1000, true), directions: textField(pickup.directions, "directions", 1000, true),
       ...declaration, publishedAt: status === "AVAILABLE" ? new Date() : null,

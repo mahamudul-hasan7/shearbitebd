@@ -417,7 +417,8 @@
   flex: 1;
 }
 .featurePanel .featureCard {
-  padding: 0;
+  --rescue-inset: clamp(14px, 1.5vw, 20px);
+  padding: 0 var(--rescue-inset) var(--rescue-inset);
   display: block;
   background: transparent;
   box-shadow: none;
@@ -428,26 +429,28 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--rescue-inset) 12px;
 }
 .featureCard .activePhoto {
   grid-column: 1/-1;
-  width: 100%;
+  /* Keep the cover edge-to-edge while the details share an inset. */
+  width: auto;
+  margin-inline: calc(-1 * var(--rescue-inset));
   height: clamp(148px, 16vw, 260px);
   border-radius: 15px;
 }
 .featureCard .activeCopy {
-  gap: 0;
+  gap: 4px;
 }
 .featureCard .activeCopy h3 {
   font-weight: 700;
   font-size: clamp(16px, 1.4vw, 21px);
 }
 .featureCard .activeDeadline {
-  padding: 12px 0;
+  padding: 16px 0;
   margin: 0;
   border: 0;
-  gap: 5px;
+  gap: 10px;
 }
 .featureCard .activeTop [data-testid="rescue-clock"] {
   padding: 0;
@@ -487,36 +490,67 @@
     grid-column: auto;
     padding: 8px 12px;
   }
+}
+.postsAndImpact .list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 24px) / 3);
+  gap: 12px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.postsAndImpact .list li {
+  display: flex;
+  flex-direction: column;
+  border-radius: 15px;
+  border: 1px solid #dbeee5;
+  background: #ffffffbc;
+  overflow: hidden;
+}
+.postsAndImpact .listRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+.postsAndImpact .listPhoto {
+  width: 100%;
+  height: clamp(106px, 10vw, 170px);
+  border-radius: 12px;
+}
+.postsAndImpact .listCopy {
+  padding: 0 12px;
+}
+.postsAndImpact .rowArrow {
+  display: none;
+}
+.postsAndImpact .repeatLink {
+  margin-top: auto;
+}
+@media (max-width: 639px) {
   .postsAndImpact .list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    background: none;
-    border: none;
-    box-shadow: none;
+    /* Keep the photo cards readable and let the next card peek into view. */
+    grid-auto-columns: max(164px, calc((100% - 24px) / 3));
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #84c4ad transparent;
+    padding: 0 0 4px;
   }
   .postsAndImpact .list li {
-    border-radius: 15px;
-    border: 1px solid #dbeee5;
-    background: #ffffffbc;
-    overflow: hidden;
-  }
-  .postsAndImpact .listRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0;
-    gap: 8px;
-  }
-  .postsAndImpact .listPhoto {
-    width: 100%;
-    height: clamp(106px, 10vw, 170px);
-    border-radius: 12px;
+    scroll-snap-align: start;
   }
   .postsAndImpact .listCopy {
-    padding: 0 12px;
+    padding-inline: 9px;
   }
-  .postsAndImpact .rowArrow {
-    display: none;
+  .postsAndImpact .listCopy > span {
+    font-size: 13px;
+  }
+  .postsAndImpact .repeatLink {
+    min-height: 55px;
+    font-size: 14px;
   }
 }
 @media (min-width: 1024px) {
@@ -572,10 +606,11 @@
     height: clamp(120px, 36vw, 165px);
   }
   .featureCard .activeTop {
-    gap: 6px;
+    column-gap: 8px;
   }
   .featureCard .activeDeadline {
-    padding: 6px 0;
+    gap: 8px;
+    padding: 12px 0;
   }
   .featureCard .activeCopy h3 {
     font-size: 15px;
@@ -587,4 +622,19 @@
     height: 44px;
     width: 44px;
   }
+}
+
+@media (min-width: 1024px) {
+  .featurePanel .featureCard .activeTop {
+    grid-template-columns: clamp(108px, 10vw, 156px) minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .featurePanel .featureCard .activePhoto {
+    grid-column: auto;
+    margin: 0;
+    height: clamp(90px, 11vh, 120px);
+  }
+  .featurePanel .featureCard .activeDeadline { padding: 12px 0; }
+  .featurePanel .featureCard .activeActions { gap: 10px; }
+  .featurePanel .featureCard .activeCopy { min-width: 0; overflow-wrap: anywhere; }
 }

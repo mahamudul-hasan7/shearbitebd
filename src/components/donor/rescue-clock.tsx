@@ -2,7 +2,7 @@
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { CheckCircle2, Clock3 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useClock } from "@/lib/hooks/use-clock";
 import { DonationStatus } from "@/lib/constants/statuses";
 import { getRescueTimeRemaining } from "@/lib/selectors/donation-selectors";
 import { cn } from "@/lib/utils";
@@ -38,25 +38,14 @@ export function RescueClock({ deadline, compact = false, status }: { deadline: s
 
 function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: string; compact: boolean; awaitingClaim: boolean }) {
   const tx = useUiText();
-  const [now, setNow] = useState<number>();
-
-  useEffect(() => {
-    const updateClock = () => setNow(Date.now());
-    const initialTimer = window.setTimeout(updateClock, 0);
-    const interval = window.setInterval(updateClock, 1_000);
-    return () => {
-      window.clearTimeout(initialTimer);
-      window.clearInterval(interval);
-    };
-  }, []);
-
+  const now = useClock() ?? undefined;
   const remaining = now === undefined ? undefined : getRescueTimeRemaining(deadline, now);
-  const totalSeconds = Math.floor((remaining?.milliseconds ?? 0) / 1_000);
+  const totalSeconds = Math.ceil((remaining?.milliseconds ?? 0) / 1_000);
   const hours = Math.floor(totalSeconds / 3_600);
   const minutes = Math.floor((totalSeconds % 3_600) / 60);
   const seconds = totalSeconds % 60;
 
-  if (compact) return <div data-testid="rescue-clock" data-state="counting" className="grid min-w-0 gap-1.5">
+  if (compact) return <div data-testid="rescue-clock" data-state={remaining?.isExpired ? "EXPIRED" : "counting"} className="grid min-w-0 gap-1.5">
     <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
       <Clock3 className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
       <span>{tx("Pickup time left")}</span>
@@ -69,7 +58,7 @@ function PickupCountdown({ deadline, compact, awaitingClaim }: { deadline: strin
   </div>;
 
   return (
-    <div data-testid="rescue-clock" data-state="counting" className={cn("rounded-3xl border p-4", remaining?.isExpired ? "border-muted-400/30 bg-canvas" : "border-danger/15 bg-danger-soft", compact ? "min-w-40" : "sm:min-w-48")}>
+    <div data-testid="rescue-clock" data-state={remaining?.isExpired ? "EXPIRED" : "counting"} className={cn("rounded-3xl border p-4", remaining?.isExpired ? "border-muted-400/30 bg-canvas" : "border-danger/15 bg-danger-soft", compact ? "min-w-40" : "sm:min-w-48")}>
       <div className={cn("flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em]", remaining?.isExpired ? "text-muted-600" : "text-danger-strong")}>
         <Clock3 className="size-4" aria-hidden="true" /> {tx("নিরাপদ পিকআপ সময়সীমা")}</div>
       <p role="timer" aria-live="off" aria-label={remaining?.label ?? "Loading rescue time"} className={cn("mt-2 font-black tabular-nums tracking-tight font-mono", compact ? "text-2xl" : "text-3xl sm:text-4xl", remaining?.isExpired ? "text-muted-600" : "text-danger")}>

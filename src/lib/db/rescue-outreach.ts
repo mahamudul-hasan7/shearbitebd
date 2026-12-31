@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { coordinates } from "@/lib/locations";
+import { pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { inReach, recoveryPlan } from "@/lib/rescue-recovery";
 import { fireAndForgetPush } from "@/lib/push/web-push";
 import { activeVolunteerMission } from "./rescue-access";
@@ -55,11 +56,14 @@ async function collectAlerts(
     claim?.reservedAt ??
     food.publishedAt ??
     food.createdAt;
+  const cutoff = Math.min(+food.safePickupDeadline, +food.windowEnd);
+  const urgency = pickupUrgency(cutoff, +now);
+  if (!urgency) return [];
   const plan = recoveryPlan(
     started,
-    new Date(Math.min(+food.safePickupDeadline, +food.windowEnd)),
+    new Date(cutoff),
     now,
-    food.priority,
+    urgency.priority,
   );
   if (!plan.open) return [];
   if (food.priority !== plan.priority)

@@ -6,7 +6,7 @@ import type { MockServiceOptions } from "@/services/shared";
 import { apiRequest } from "@/services/http";
 import type { Address, Claim, DistributionRecord, DonationView, IncidentReport, ViewerContext } from "@/types/domain";
 import type { ClaimCoordinationDetails } from "@/services/claim.service";
-export interface TrackingNGOSummary { id: string; name: string; rating?: number; completedRescues: number; serviceAreas: string[]; contactName?: string; contactPhone?: string; }
+export interface TrackingNGOSummary { verified?: boolean; avatarUrl?: string; id: string; name: string; rating?: number; completedRescues: number; serviceAreas: string[]; contactName?: string; contactPhone?: string; }
 export interface TrackingVolunteerSummary { id: string; name: string; phone?: string; transportMethod: TransportMethod; completedRescues: number; }
 export interface DonationTrackingData { distribution?: DistributionRecord; deliveryAddress?: Address; donation: DonationView; claim?: Claim; receiverNgo?: TrackingNGOSummary; volunteer?: TrackingVolunteerSummary; incidents: IncidentReport[]; }
 export const trackingService = {

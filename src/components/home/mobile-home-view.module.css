@@ -148,3 +148,8 @@
 }
 @keyframes arrive { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .root * { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+
+@media (max-width: 767px) {
+  .heroAction, .heroProcessLink, .signIn, .foodAccess a { min-height: 55px; }
+  .role > span, .kicker { font-size: 14px; }
+}

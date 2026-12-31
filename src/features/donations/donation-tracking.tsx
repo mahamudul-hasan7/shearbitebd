@@ -4,7 +4,10 @@ import { DonationPhoto } from "@/components/donation/donation-photo";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { RescueMapDisclosure } from "@/components/rescue/rescue-map-disclosure";
-import { RescueJourneyLayout } from "@/components/rescue/rescue-journey-layout";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { pickupDeadline } from "@/lib/pickup-deadline";
+import { TrackingContacts, TrackingDeadline, TrackingReference, RiderSearch, TrackingHelp } from "./tracking-panels";
+import css from "./tracking.module.css";
 import { DistributionEvidence } from "@/components/donation/distribution-evidence";
 import { MissionMapSheet } from "@/features/volunteer-dashboard/mission-map-sheet";
 import { RefreshCw } from "lucide-react";
@@ -19,7 +22,6 @@ import { RescueLocationMap } from "@/components/maps/rescue-location-map";
 import { PickupEstimate } from "@/features/claims/self-pickup-panel";
 import { HandoverCodePanel } from "@/components/donation/handover-code-panel";
 import { RescueNextAction } from "@/components/rescue/rescue-next-action";
-import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import { ROUTES } from "@/lib/routes";
 import { isMissionChatClosed } from "@/lib/constants/statuses";
@@ -50,35 +52,18 @@ export function DonationTracking({ donationId }: { donationId: string }) {
     claim?.selfPickup && claim.status === "PICKED_UP"
       ? { ...model, description: "The NGO has collected the food." }
       : model;
-  const contactCards = (
-    <div className={styles.contacts}>
-      {data?.volunteer && (
-        <RescueContactCard
-          title="Assigned volunteer"
-          name={data.volunteer.name}
-          phone={data.volunteer.phone}
-          contact={tx(
-            data.volunteer.transportMethod
-              .toLowerCase()
-              .replaceAll("_", " "),
-          )}
-        />
-      )}
-      {data?.receiverNgo && (
-        <RescueContactCard
-          title="Receiving NGO"
-          name={data.receiverNgo.name}
-          address={
-            data.deliveryAddress
-              ? formatAddress(data.deliveryAddress)
-              : data.receiverNgo.serviceAreas.join(", ")
-          }
-          contact={data.receiverNgo.contactName}
-          phone={data.receiverNgo.contactPhone}
-        />
-      )}
-    </div>
-  );
+  const status = claim?.status || donation?.status;
+  const waiting = status === "RESERVED" && !claim?.selfPickup && !claim?.volunteerProfileId;
+  const liveMap = status === "ASSIGNED" || status === "PICKED_UP";
+  const mapKey = donationId + (liveMap ? "-live" : "-preview");
+  const [previousMap, setPreviousMap] = useState(mapKey);
+  if (previousMap !== mapKey) {
+    setPreviousMap(mapKey);
+    setMapExpanded(false);
+  }
+  const deadline = donation && pickupDeadline(donation.safePickupDeadline, donation.pickup.windowEnd);
+  const pending = status && ["PUBLISHED", "AVAILABLE", "RESERVED", "ASSIGNED"].includes(status);
+  const contactCards = data && <TrackingContacts data={data} />;
   return (
     <PortalShell
       role="donor"
@@ -94,7 +79,9 @@ export function DonationTracking({ donationId }: { donationId: string }) {
       notificationHref={ROUTES.donor.notifications}
       compactHeader
       headerClassName={styles.rescueHeader}
+      actionsClassName="flex items-center gap-3"
       actions={
+        <>
         <Button
           variant="outline"
           className={styles.rescueRefresh}
@@ -105,6 +92,7 @@ export function DonationTracking({ donationId }: { donationId: string }) {
         >
           {tx("Refresh")}
         </Button>
+        </>
       }
     >
       <div className={styles.workspace}>
@@ -126,49 +114,38 @@ export function DonationTracking({ donationId }: { donationId: string }) {
           </div>
         )}
         {data && donation && (
-          <>
-            <div className={styles.rescueIdentity}>
-            <div className={styles.summaryPhoto}><DonationPhoto thumbnail donation={donation} fill sizes="96px" className="object-cover"/></div>
-              <div className={styles.summaryInfo}>
-                <span className={styles.reference}>
-                  {tx("Donation reference")} · {donation.id}
-                </span>
-                <h2>{donation.title}<DemoBadge show={donation.isDemo} /></h2>
-                <p>
-                  {tx(
-                    "{0} estimated meals",
-                    donation.quantity.estimatedMeals.toLocaleString(
-                      language === "bn" ? "bn-BD" : "en-BD",
-                    ),
-                  )}
-                </p>
+          <div className={css.layout} data-testid="rescue-journey-layout" data-view="tracking">
+            <div className={css.primary}>
+              <div className={styles.rescueIdentity}>
+                <div className={styles.summaryPhoto}><DonationPhoto thumbnail donation={donation} fill sizes="96px" className="object-cover"/></div>
+                <div className={styles.summaryInfo}>
+                  <div className={css.meta}>
+                    <StatusBadge status={donation.status} />
+                    <TrackingReference key={donation.id} id={donation.id} />
+                  </div>
+                  <h2>{donation.title}<DemoBadge show={donation.isDemo} /></h2>
+                  <p>
+                    {tx(
+                      "{0} estimated meals",
+                      donation.quantity.estimatedMeals.toLocaleString(
+                        language === "bn" ? "bn-BD" : "en-BD",
+                      ),
+                    )}
+                  </p>
+                </div>
+                {claim && session && (
+                  <MissionChat
+                    key={`${session.id}:${claim.id}`}
+                    userId={session.id}
+                    claimId={claim.id}
+                    title={donation.title}
+                    closed={isMissionChatClosed(claim.status)}
+                  />
+                )}
               </div>
-              {claim && session && (
-                <MissionChat
-                  key={`${session.id}:${claim.id}`}
-                  userId={session.id}
-                  claimId={claim.id}
-                  title={donation.title}
-                  closed={isMissionChatClosed(claim.status)}
-                />
-              )}
-            </div>
-            <RescueJourneyLayout view="tracking"
-              action={data.distribution ? (
-                <DistributionEvidence record={data.distribution} />
-              ) : claim && model.action === "PICKUP_CODE" ? (
-                <><PickupEstimate claim={claim}/>
-                <HandoverCodePanel selfPickup={claim.selfPickup}
-                  key={claim.id}
-                  claimId={claim.id}
-                  kind="PICKUP"
-                  riderArrived={claim.routeStage === "at_pickup"}
-                /></>
-              ) : (
-                <RescueNextAction model={nextActionModel} stale={state.status === "error"} />
-              )}
-              progress={
+              <div className={css.progress}>
                 <RescueProgress
+                  footer={waiting && deadline && <RiderSearch data={data} deadline={deadline} stale={!!state.error} />}
                   journey
                   collapsibleSteps
                   selfPickup={claim?.selfPickup}
@@ -184,9 +161,9 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                   cancellationReason={donation.cancellationReason}
                   stale={state.status === "error"}
                 />
-              }
-              map={
-                <RescueMapDisclosure featured={!!claim && ["ASSIGNED","PICKED_UP"].includes(claim.status)} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
+              </div>
+              <div className={css.map} id="tracking-map">
+                <RescueMapDisclosure key={liveMap ? "live" : "preview"} featured={liveMap} pickupLabel={pickupLabel} deliveryLabel={deliveryLabel}>
                   <RescueLocationMap focused
                     panel={{
                       open: mapExpanded,
@@ -219,14 +196,33 @@ export function DonationTracking({ donationId }: { donationId: string }) {
                     deadlineIso={
                       claim?.routeStage === "cargo_loaded" || claim?.routeStage === "en_route_dropoff" || claim?.routeStage === "at_dropoff"
                         ? donation.safePickupDeadline
-                        : donation.pickup.windowEnd
+                        : deadline
                     }
                   />
                 </RescueMapDisclosure>
-              }
-            />
-            {contactCards}
-          </>
+              </div>
+            </div>
+            <div className={css.side}>
+              {pending && deadline && <TrackingDeadline deadline={deadline} assigned={liveMap} />}
+              {!waiting && <div className={css.action}>
+                {data.distribution ? (
+                  <DistributionEvidence record={data.distribution} />
+                ) : claim && model.action === "PICKUP_CODE" ? (
+                  <><PickupEstimate claim={claim}/>
+                  <HandoverCodePanel selfPickup={claim.selfPickup}
+                    key={claim.id}
+                    claimId={claim.id}
+                    kind="PICKUP"
+                    riderArrived={claim.routeStage === "at_pickup"}
+                  /></>
+                ) : (
+                  <RescueNextAction model={nextActionModel} stale={state.status === "error"} />
+                )}
+              </div>}
+              {contactCards}
+              <TrackingHelp data={data} />
+            </div>
+          </div>
         )}
       </div>
     </PortalShell>

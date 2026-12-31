@@ -38,7 +38,12 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
           const quick = await page.getByTestId("demo-role-toggle").boundingBox();
           const readButton = inbox.getByRole("button", {name:uiLabel("Mark read", language), exact:true}).first();
           const readBox = await readButton.boundingBox();
-          assert.ok(readBox.x + readBox.width < quick.x, "Scrolling a notification past Quick Switch must leave Mark read tappable");
+          assert.ok(quick.y + quick.height < 130, "Quick Switch belongs in the mobile header");
+          assert.ok(readBox.y >= quick.y + quick.height || readBox.x + readBox.width <= quick.x,
+            "Quick Switch must not cover Mark read");
+          await readButton.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
+          await readButton.click({trial:true});
+          await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
           const toolbar=await inbox.getByRole("region",{name:uiLabel("Notification filters",language)}).locator(':scope > div').first().boundingBox();
           assert.ok(toolbar.height<190,"The inbox controls must stay compact on a phone");
           assert.equal(await page.getByTestId("volunteer-duty-panel").count(),0,"The notifications page should focus on the inbox");
@@ -75,7 +80,11 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
           await page.evaluate(()=>window.dispatchEvent(new Event("sharebite:notification")));
           const toast=page.getByRole("complementary",{name:uiName("New notification"),exact:true});await toast.waitFor();
           await toast.getByRole("heading",{name:fresh.title,exact:true}).waitFor();
-          const toastBox=await toast.boundingBox();assert.ok(toastBox.x>=0&&toastBox.y>=64&&toastBox.x+toastBox.width<=width+1);
+          const toastBox=await toast.boundingBox();
+          const banner=await page.getByRole("banner").boundingBox();
+          assert.ok(toastBox.x>=0 && toastBox.x+toastBox.width<=width+1);
+          assert.ok(toastBox.y>=banner.y && toastBox.y+toastBox.height<=banner.y+banner.height+1,
+            "Compact mobile notice must stay within the header at 80% zoom");
           await toast.screenshot({path:`${artifacts}/toast-${width}.png`});
           await page.setViewportSize({width:1280,height:900});
           await page.waitForFunction(() => {

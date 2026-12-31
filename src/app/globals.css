@@ -179,10 +179,16 @@ html {
   touch-action: manipulation;
 }
 
+/* A modal hides the page scrollbar. Release its gutter for edge-to-edge maps. */
+html:has(dialog[data-fullscreen-map][open]) {
+  scrollbar-gutter: auto;
+}
+
 @media (max-width: 767px) {
   @supports (zoom: 0.8) {
     html {
       zoom: 0.8;
+      scroll-padding-bottom: 100px;
     }
 
     :root {
@@ -190,6 +196,18 @@ html {
       --app-vh: 125vh;
       --app-dvh: 125dvh;
       --app-svh: 125svh;
+    }
+
+    /* Keep secondary copy legible in the compact 80% layout. */
+    :where(main, dialog, footer) :is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\]) {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    input[name="distributedAt"] {
+      padding-inline: 6px;
+      font-family: system-ui, sans-serif;
+      letter-spacing: -0.025em;
     }
 
     .min-h-screen {
@@ -686,4 +704,13 @@ html[data-sb-intro="active"] body::before {
     radial-gradient(520px 320px at 20% 80%, rgb(6 95 70 / 32%), transparent 65%),
     radial-gradient(520px 320px at 84% 20%, rgb(251 191 36 / 14%), transparent 62%),
     linear-gradient(160deg, #010f0b 0%, #022118 50%, #043829 100%);
+}
+
+@media (min-width: 1024px) {
+  [data-portal-shell]:has([data-sidebar-toggle][aria-expanded="false"]) {
+    --sidebar-width: 0px;
+  }
+  [data-portal-shell]:has([data-sidebar-toggle][aria-expanded="false"]) > aside {
+    display: none;
+  }
 }

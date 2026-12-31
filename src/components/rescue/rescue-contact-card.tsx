@@ -9,6 +9,8 @@ export function RescueContactCard({
   contact,
   phone,
   note,
+  avatar,
+  verified,
 }: {
   title: string;
   name: string;
@@ -16,19 +18,31 @@ export function RescueContactCard({
   contact?: string;
   phone?: string;
   note?: string;
+  avatar?: React.ReactNode;
+  verified?: React.ReactNode;
 }) {
   const tx = useUiText();
   return (
     <section className={styles.panel}>
       <div className={styles.panelBody}>
+        {avatar ? (
+          <div className="flex items-center gap-3">
+            {avatar}
+            <div className="min-w-0">
+              <p className={styles.contactTitle}>{tx(title)}{verified}</p>
+              <h3>{name}</h3>
+            </div>
+          </div>
+        ) : <>
         <p className={styles.contactTitle}>
           <MapPin size={16} />
           {tx(title)}
         </p>
         <h3>{name}</h3>
-        <address>
+        </>}
+        {(address || !avatar) && <address>
           {address || tx("Address not available. Coordinate by phone.")}
-        </address>
+        </address>}
         {contact && <p>{contact}</p>}
         {note && <p className={styles.status}>{note}</p>}
         {phone ? (

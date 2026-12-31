@@ -134,3 +134,9 @@
 @media(max-width:374px) { .trigger { width:40px; } }
 @media(max-width:1023px) { .toast { top:76px; bottom:auto; right:14px; } }
 @media(prefers-reduced-motion:reduce) { .page *,.dialog *,.toast,.toast *,.trigger { animation:none!important; transition:none!important; } }
+
+@media (max-width: 767px) {
+  .trigger { width: 55px; height: 55px; }
+}
+
+.tabs { flex-wrap: wrap; max-width: 100%; }

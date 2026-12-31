@@ -1,4 +1,8 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
+import { useClock } from "@/lib/hooks/use-clock";
+import { collectionTime } from "@/lib/pickup-deadline";
+import { pickupUrgency } from "@/lib/selectors/donation-selectors";
 import { NgoSearchPanel } from "./ngo-search-panel";
 import { addressText } from "@/lib/locations";
 import { DemoBadge } from "@/components/ui/demo-badge";
@@ -44,7 +48,6 @@ import { canCancelDonation, canEditDonation } from "@/features/donations/donatio
 import {
   CATEGORY_LABELS_BN,
   DIETARY_LABELS_BN,
-  PRIORITY_LABELS_BN,
   STORAGE_LABELS_BN,
   STATUS_TEXT_BN,
   formatDonationDateTimeBn,
@@ -72,6 +75,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
   const [copiedId, setCopiedId] = useState(false);
   const data = state.data;
   const donation = data?.donation;
+  const now = useClock();
 
   async function editDonation(input: UpdateDonationInput) {
     await donationService.update(donationId, input, viewer);
@@ -154,7 +158,10 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
   const report = data?.incidents.find(item => isOpenReport(item.status)) ?? data?.incidents[0];
   const canReport = Boolean(data?.claim && ["RESERVED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DISPUTED", "DISTRIBUTED"].includes(data.claim.status));
 
-  const isUrgent = donation?.priority === "URGENT" || donation?.priority === "HIGH";
+  const cutoff = donation ? collectionTime(donation) : NaN;
+  const pendingPickup = donation && ["AVAILABLE", "PUBLISHED", "RESERVED", "ASSIGNED"].includes(donation.status);
+  const priority = pendingPickup && now ? pickupUrgency(cutoff, now)?.priority : undefined;
+  const isUrgent = priority === "URGENT" || priority === "HIGH";
   const searching = donation?.status === DonationStatus.AVAILABLE || donation?.status === DonationStatus.PUBLISHED;
 
   return (
@@ -195,7 +202,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
               variant="primary"
               leftIcon={<Navigation className="size-4" />}
               className="font-bold shadow-md shadow-emerald-700/20"
-            ><UiText source={"লাইভ ট্র্যাকিং"} /></ButtonLink>
+            >{data?.claim?.status === "ASSIGNED" ? tx("Open pickup handover") : <UiText source={"লাইভ ট্র্যাকিং"} />}</ButtonLink>
           </div>
         )
       }
@@ -273,7 +280,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                       {isUrgent && (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/90 px-3 py-1 text-xs font-black text-white shadow-sm backdrop-blur-sm">
                           <Flame className="size-3.5" />
-                          {tx(PRIORITY_LABELS_BN[donation.priority])}
+                          {priority === "URGENT" ? tx("Critical") : tx("Very urgent")}
                         </span>
                       )}
                     </div>
@@ -300,7 +307,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 <p className="font-semibold">{formatDonationQuantityBn(donation)} · {donation.pickup.approximateArea}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {tx(CATEGORY_LABELS_BN[donation.category] || donation.category)}
-                  {isUrgent && <span className="font-semibold text-rose-700">{tx(PRIORITY_LABELS_BN[donation.priority])}</span>}
+                  {isUrgent && <span className="font-semibold text-rose-700">{priority === "URGENT" ? tx("Critical") : tx("Very urgent")}</span>}
                   <DemoBadge show={donation.isDemo} />
                 </div>
               </div>}
@@ -376,7 +383,7 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                       <div className="mt-4 rounded-xl border border-line bg-white p-3 text-xs leading-5">
                         <p className="font-bold text-ink-800">{tx("পরিচিত অ্যালার্জেন উপাদান:")}</p>
                         <p className="mt-0.5 text-muted-600">
-                          {donation.allergens.length ? donation.allergens.join(", ") : tx("কোনো অ্যালার্জেন নেই (ঘোষিত)")}
+                          {donation.allergens.length ? donation.allergens.map(item => item === "None known" ? tx("None known") : item).join(", ") : tx("কোনো অ্যালার্জেন নেই (ঘোষিত)")}
                         </p>
                       </div>
                     </section>
@@ -561,7 +568,8 @@ export function DonationDetailSummary({ donationId }: { donationId: string }) {
                 </div>
 
                 <div className="mt-4">
-                  <RescueClock deadline={donation.safePickupDeadline} status={donation.status} />
+                  {pendingPickup && <PickupUrgency cutoff={cutoff} />}
+                  <RescueClock deadline={new Date(cutoff).toISOString()} status={donation.status} />
                 </div>
                 <p className="mt-3 text-[11px] leading-4 text-muted-500">
                   {tx("নির্ধারিত ডেডলাইন অনুদানের খাদ্যমান অক্ষুণ্ন রাখার জন্য নির্ধারিত।")}</p>

@@ -23,9 +23,9 @@ function subscribeToLayout(update: () => void) {
   return () => media.removeEventListener("change", update);
 }
 
-function mobileHost() {
+function switcherHost() {
   return window.matchMedia("(min-width: 1024px)").matches
-    ? null
+    ? document.getElementById("desktop-switch")
     : document.getElementById("portal-mobile-identity");
 }
 
@@ -39,11 +39,8 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const [failed, setFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const host = useSyncExternalStore(subscribeToLayout, mobileHost, () => null);
-  const inline = host && !hideOnMobile && (
-    pathname === "/volunteer/dispatches" || pathname.startsWith("/donor/donations/") ||
-    pathname.startsWith("/ngo/claims/") || pathname.startsWith("/ngo/discover")
-  );
+  const host = useSyncExternalStore(subscribeToLayout, switcherHost, () => null);
+  const inline = host && (host.id === "desktop-switch" || (!hideOnMobile && !pathname.startsWith("/volunteer/missions/")));
   const { session, demoMode } = useMockAuth();
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
   const [lastEvent, setLastEvent] = useState("");

@@ -126,3 +126,14 @@
   bottom: auto;
   max-height: calc(var(--app-dvh) - 126px);
 }
+
+@media (max-width: 767px) {
+  .trigger { width: 55px; }
+  .trigger, .choice { min-height: 55px; font-size: 16px; }
+}
+
+@media (min-width: 1024px) {
+  .switcher[data-inline="true"] .trigger { width: 44px; padding: 0; }
+  .switcher[data-inline="true"] .trigger span { display: none; }
+  .switcher[data-inline="true"] .panel { right: -80px; }
+}

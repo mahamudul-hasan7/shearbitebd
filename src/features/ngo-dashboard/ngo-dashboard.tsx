@@ -1,4 +1,5 @@
 "use client";
+import { deliveryTask } from "@/features/claims/types";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 
 import { useRef, useState } from "react";
@@ -171,6 +172,21 @@ export function NGODashboard() {
           <ReviewQueue items={data.heldClaims.map(({ claim, donation }) => ({
             id: claim.id, title: donation.title, isDemo: donation.isDemo, href: ROUTES.ngo.claim(claim.id),
           }))} />
+          {data.activeClaims.length > 0 && (
+            <nav className="flex flex-wrap gap-2" aria-label={language === "bn" ? "এখনকার কাজ" : "Pending tasks"}>
+              {[
+                ["RECEIPT", "Confirm receipt", "প্রাপ্তি নিশ্চিত করুন"],
+                ["DISTRIBUTION", "Record distribution", "বিতরণ লিখুন"],
+                ["RESERVED", "Awaiting pickup assignment", "সংগ্রহের অপেক্ষায়"],
+              ].map(([status, en, bn]) => {
+                const count = data.activeClaims.filter(({claim}) => claim.status === status || deliveryTask(claim.status, claim) === status).length;
+                return count > 0 && <Link key={status} href={ROUTES.ngo.claims + "?task=" + status}
+                  className="liquid-glass-pill inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">
+                  {language === "bn" ? bn : en} <b>{count.toLocaleString(locale)} →</b>
+                </Link>;
+              })}
+            </nav>
+          )}
           <NearbyFood foods={data.nearbyFood}/>
           {data.activeClaims.length > 0 && <ActiveClaimOverview items={data.activeClaims} stale={state.status === "error"} />}
           <section

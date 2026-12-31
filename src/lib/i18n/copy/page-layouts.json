@@ -1,4 +1,17 @@
 [
+  ["View map", "ম্যাপ দেখুন"],
+  ["Copy donation reference", "অনুদানের নম্বর কপি করুন"],
+  ["Looking for a rider", "রাইডার খোঁজা হচ্ছে"],
+  ["Searching for {0} min", "{0} মিনিট ধরে খোঁজা হচ্ছে"],
+  ["Search just started", "এইমাত্র খোঁজা শুরু হয়েছে"],
+  ["Search radius: {0} km", "খোঁজার পরিধি {0} কিমি"],
+  ["No rider yet. Ask the NGO if they can collect the food themselves.", "এখনও রাইডার পাওয়া যায়নি। এনজিও নিজে খাবার সংগ্রহ করতে পারবে কি না, ফোন করে জেনে নিন।"],
+  ["Plan soon", "শিগগির পরিকল্পনা করুন"],
+  ["Critical", "অতি জরুরি"],
+  ["Urgency rises as the earlier of the pickup window end and the food safety deadline approaches.", "পিকআপের শেষ সময় ও খাবারের নিরাপদ মেয়াদের মধ্যে যেটি আগে, সেটি যত এগিয়ে আসে জরুরি মাত্রা তত বাড়ে।"],
+  ["Food batch expiring soon", "খাবার সংগ্রহের সময় প্রায় শেষ"],
+  ["{0}: about {1} min left before pickup cutoff.", "{0} সংগ্রহের জন্য আর প্রায় {1} মিনিট বাকি।"],
+  ["None known", "জানা নেই"],
   [
     "Post preview",
     "পোস্টের প্রিভিউ"

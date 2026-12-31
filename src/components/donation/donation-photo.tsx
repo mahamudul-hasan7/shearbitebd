@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/lib/i18n/language-context";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import Image, { type ImageProps } from "next/image";
 import { donationImageUrl } from "@/features/donations/donation-presentation";
@@ -16,7 +17,11 @@ export function DonationPhoto({
   "src" | "alt" | "unoptimized"
 >) {
   const tx = useUiText();
-  const src = donationImageUrl(donation);
+  const { language } = useLanguage();
+  const url = donationImageUrl(donation);
+  const src = url === "/images/no-donation-photo.svg" && language === "bn"
+    ? "/images/no-donation-photo-bn.svg"
+    : url;
   const sample = sampleDonationImage(donation.sampleImageId);
   const isSample = Boolean(sample && sample.url === src);
   const compactThumb = hideSampleBadge || /(^|[\s,])(56|72|80|94|96|112)px$/.test(props.sizes ?? "");

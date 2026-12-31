@@ -1,4 +1,5 @@
 "use client";
+import { deliveryTask } from "./types";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -44,6 +45,7 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
   const isBn = language === "bn";
 
   const { claim, donation, donorOrganization, volunteer } = item;
+  const task = deliveryTask(claim.status, item);
   const showRescueClock = [ClaimStatus.RESERVED, ClaimStatus.ASSIGNED].includes(claim.status);
   const showEta = [ClaimStatus.ASSIGNED, ClaimStatus.PICKED_UP].includes(claim.status);
 
@@ -276,7 +278,9 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
                   </div>
                 </div>
               )}
-              {claim.status === ClaimStatus.DELIVERED && (
+              {task === "RECEIPT" && <p className="text-sm font-semibold">{tx("Record delivery receipt")}</p>}
+              {item.distributionBlocked && <p className="text-sm font-semibold text-red-700">{isBn ? "বিতরণ স্থগিত" : "Distribution blocked"}</p>}
+              {task === "DISTRIBUTION" && (
                 <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="size-4 text-emerald-600" />
                   {isBn ? tx("খাবার সফলভাবে পৌঁছেছে · বিতরণ রিপোর্ট দিন") : tx("Delivered to NGO · Ready for distribution record")}
@@ -292,7 +296,7 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
 
             {/* Right side buttons */}
             <div className="flex items-center gap-2">
-              {claim.status === ClaimStatus.DELIVERED && (
+              {task === "DISTRIBUTION" && (
                 <ButtonLink
                   href={ROUTES.ngo.distribution(claim.id)}
                   size="sm"
@@ -301,13 +305,13 @@ export function ClaimCard({ item }: { item: ClaimCoordinationDetails }) {
                   {isBn ? tx("বিতরণ রিপোর্ট দিন") : tx("Record distribution")}
                 </ButtonLink>
               )}
-              {claim.status === ClaimStatus.PICKED_UP && (
+              {task === "RECEIPT" && (
                 <ButtonLink
                   href={ROUTES.ngo.confirmDelivery(claim.id)}
                   size="sm"
                   className="bg-blue-600 text-white hover:bg-blue-700"
                 >
-                  {isBn ? tx("ডেলিভারি নিশ্চিত করুন") : tx("Confirm delivery")}
+                  {tx("Record delivery receipt")}
                 </ButtonLink>
               )}
               <ButtonLink

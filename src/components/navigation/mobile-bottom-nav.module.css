@@ -327,3 +327,7 @@
     color: CanvasText;
   }
 }
+
+@media (max-width: 767px) {
+  .label, .primaryLabel { font-size: 13px; }
+}

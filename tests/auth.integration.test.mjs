@@ -1178,18 +1178,22 @@ test("browser animated rescue progress follows real handovers across donor NGO a
   async function checkScenery(page, running) {
     const scenery = panel(page).getByTestId("journey-scenery");
     await scenery.waitFor();
-    const motion = await scenery.evaluate(node => {
-      const layers = [...node.querySelectorAll("[data-layer]")];
-      const flock = node.querySelectorAll("svg > g:not(:first-child)");
-      const animations = node.getAnimations({ subtree: true });
-      return {
-        layers: layers.length, birds: flock.length,
-        states: [...new Set(animations.map(animation => animation.playState))],
-        count: animations.length,
-      };
+    // The scenery uses requestAnimationFrame to paint SVG attributes, not CSS animations.
+    const frames = await scenery.evaluate(async node => {
+      const snapshot = () => ({
+        layers: [...node.querySelectorAll("[data-layer]")].map(layer => layer.getAttribute("transform")),
+        birds: [...node.querySelectorAll("svg > g > g")].map(bird => bird.getAttribute("transform")),
+        wings: [...node.querySelectorAll("svg > g > g > path:first-child")].map(wing => wing.getAttribute("d")),
+      });
+      const before = snapshot();
+      await new Promise(resolve => setTimeout(resolve, 240));
+      return [before, snapshot()];
     });
-    assert.ok(motion.layers >= 3 && motion.birds >= 2 && motion.count >= motion.layers + motion.birds);
-    assert.deepEqual(motion.states, [running ? "running" : "paused"]);
+    assert.ok(frames[0].layers.length >= 3 && frames[0].birds.length >= 2 && frames[0].wings.length >= 2);
+    for (const key of ["layers", "birds", "wings"]) {
+      if (running) assert.notDeepEqual(frames[0][key], frames[1][key], key + " should move");
+      else assert.deepEqual(frames[0][key], frames[1][key], key + " should stay still");
+    }
   }
   async function phase(page, id, state = "active") {
     await page.locator(`[data-testid="rescue-progress"][data-phase="${id}"][data-state="${state}"]`).waitFor({ timeout: 15_000 });
@@ -4112,4 +4116,17 @@ test("browser page layouts cover sixteen role screens on desktop and mobile", {
     base, prisma, request, login, jsonResult, seedUser, fixturePassword,
     newDonation, assignedRescue, deliveredRescue, saveReceipt,
   });
+});
+
+test("rescue search follows role visibility and uses canonical mission links", async () => {
+  const rescue = await assignedRescue();
+  const other = await login("VOLUNTEER");
+  const search = (cookie, q) => jsonResult("/api/rescue-search?q=" + encodeURIComponent(q), {cookie});
+  const id = rescue.claim.id;
+  assert.equal((await search(rescue.donor, rescue.donation.id))[0].href, "/donor/donations/" + rescue.donation.id);
+  assert.equal((await search(rescue.ngo, id))[0].href, "/ngo/claims/" + id);
+  assert.equal((await search(rescue.volunteer, "mission-" + id))[0].href, "/volunteer/missions/mission-" + id);
+  assert.deepEqual(await search(other.cookie, id), []);
+  assert.deepEqual(await search(rescue.ngo, "x"), []);
+  assert.equal((await request("/api/rescue-search?q=test")).status, 401);
 });

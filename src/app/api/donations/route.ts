@@ -1,3 +1,4 @@
+import { pickupPriority } from "@/lib/selectors/donation-selectors";
 import { notifyRescue } from "@/lib/db/rescue-outreach";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -87,7 +88,7 @@ export async function PATCH(request: Request) {
         const windowEnd = textField(input.pickupWindowEnd, "pickupWindowEnd", 100);
         const errors = validateDonationTimes({ preparationTime: current.preparationTime.toISOString(), safePickupDeadline, pickupWindowStart: windowStart, pickupWindowEnd: windowEnd });
         if (Object.keys(errors).length) throw new ApiError(422, "Check pickup times.", errors as Record<string, string>);
-        await tx.donation.update({ where: { id }, data: { title: textField(input.title, "title", 160), description: textField(input.description, "description", 2000, true), quantityValue: positiveNumber(quantity.value, "quantity"), estimatedMeals: positiveNumber(quantity.estimatedMeals, "estimated meals", true), safePickupDeadline: new Date(safePickupDeadline), windowStart: new Date(windowStart), windowEnd: new Date(windowEnd), specialInstructions: textField(input.specialInstructions, "specialInstructions", 1000, true) } });
+        await tx.donation.update({ where: { id }, data: { title: textField(input.title, "title", 160), description: textField(input.description, "description", 2000, true), quantityValue: positiveNumber(quantity.value, "quantity"), estimatedMeals: positiveNumber(quantity.estimatedMeals, "estimated meals", true), priority: pickupPriority(safePickupDeadline, windowEnd), safePickupDeadline: new Date(safePickupDeadline), windowStart: new Date(windowStart), windowEnd: new Date(windowEnd), specialInstructions: textField(input.specialInstructions, "specialInstructions", 1000, true) } });
       } else if (body.action === "publish") {
         if (current.status !== "DRAFT") throw new ApiError(409, "Only saved drafts can be published.");
         const donor = await tx.donorProfile.findUniqueOrThrow({ where: { id: user.donorProfileId! } });

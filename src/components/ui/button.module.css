@@ -39,7 +39,8 @@
 }
 @media (max-width: 767px) {
   .action {
-    min-height: 44px;
+    min-height: 55px;
+    font-size: 15px;
     height: auto;
     padding-block: 10px;
   }

@@ -89,7 +89,7 @@ function ExpandableMap(props: Props) {
         aria-label={tx("Expand map")}
         aria-haspopup="dialog"
         data-testid="expand-map"
-        className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md lg:hidden"
+        className="absolute right-2 top-2 z-10 grid size-11 max-md:size-[55px] place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md lg:hidden"
         onClick={() => {
           dialog.current?.showModal();
           setExpanded(true);
@@ -101,6 +101,7 @@ function ExpandableMap(props: Props) {
       <dialog
         ref={dialog}
         aria-label={label}
+        data-fullscreen-map
         data-testid="expanded-map"
         className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden overscroll-contain border-0 bg-white p-0 backdrop:bg-slate-950/50"
         onClose={event => {
@@ -117,7 +118,7 @@ function ExpandableMap(props: Props) {
               type="button"
               aria-label={tx("Close map")}
               onClick={() => dialog.current?.close()}
-              className="grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-900/15 bg-white"
+              className="grid size-11 max-md:size-[55px] shrink-0 place-items-center rounded-xl border border-emerald-900/15 bg-white"
             >
               <X size={22} aria-hidden="true" />
             </button>
@@ -462,10 +463,10 @@ function MapSurface({
       if (moved) {
         const el = marker.getElement();
         if (el) {
-          el.classList.add("sharebite-rider-glide");
+          el.classList.add(styles.riderGlide);
           if (riderGlideTimer.current !== null) window.clearTimeout(riderGlideTimer.current);
           riderGlideTimer.current = window.setTimeout(() => {
-            marker.getElement()?.classList.remove("sharebite-rider-glide");
+            marker.getElement()?.classList.remove(styles.riderGlide);
             riderGlideTimer.current = null;
           }, 900);
         }
@@ -483,13 +484,13 @@ function MapSurface({
   }, [ready, riderCoordinates, riderLabel, riderLive, tx]);
 
   return (
-    <div className={expanded ? "relative flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100" : "relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"}>
+    <div className={expanded ? "relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-100" : "relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"}>
       <div
         ref={container}
         role="region"
         aria-label={tx(label)}
         data-testid="location-map"
-        className={`relative z-0 w-full ${className}`}
+        className={`relative z-0 w-full ${styles.mapFrame} ${className}`}
       />
       {showLegend && ready && !error && (points.some((p) => p.id === "pickup" || p.id === "delivery") || riderCoordinates) && (
         <div

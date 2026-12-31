@@ -1,4 +1,5 @@
 "use client";
+import { SidebarToggle } from "@/components/layout/sidebar-toggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -90,6 +91,7 @@ export function AdminShell({
       </aside>
       <div className={s.workspace}>
         <header className={s.header}>
+          <SidebarToggle />
           <span className={s.headerLabel}>
             <ShieldCheck size={17} />
             {tx("Operations workspace")}
@@ -98,8 +100,9 @@ export function AdminShell({
             <Leaf size={22} />
             ShareBite <small>{tx("Admin")}</small>
           </Link>
-          <div className={s.headerActions}>
-            <LanguageSwitch touchFriendly />
+          <div id="portal-mobile-identity" className={s.headerActions}>
+            <div id="desktop-switch" className="hidden lg:block empty:hidden" />
+          <LanguageSwitch touchFriendly />
             <span className={s.headerIdentity}>
               {session?.displayName || tx("Administrator")}
             </span>

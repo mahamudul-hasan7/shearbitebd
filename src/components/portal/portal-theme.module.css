@@ -653,5 +653,15 @@
 }
 
 @media (max-width: 1023px) {
-  .theme[data-portal-role="volunteer"] button:not([data-compact-control="true"]) { min-height: 44px; }
+  :where(.theme[data-portal-role="volunteer"]) button:where(:not([data-compact-control="true"])) { min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .mobileIdentity > span:last-of-type { font-size: 14px; }
+  .header .mobileIdentity { min-height: 57px; }
+  .header :global(.liquid-glass-pill) { min-width: 55px; min-height: 55px; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .riderContainer { padding-top: 8px; }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { matchesClaimFilter } from "./types";
 import { CollectionFilterTabs, CollectionToolbar, collectionToolbarStyles } from "@/components/portal/collection-toolbar";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
@@ -29,7 +30,7 @@ export function ClaimFilters({
   function countFor(value: ClaimFilter) {
     return value === "ALL"
       ? items.length
-      : items.filter((item) => item.claim.status === value).length;
+      : items.filter((item) => matchesClaimFilter(value, item)).length;
   }
 
   return (

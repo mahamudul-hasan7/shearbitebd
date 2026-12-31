@@ -1,4 +1,5 @@
 "use client";
+import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { MissionMapSheet } from "./mission-map-sheet";
 import { MissionChat } from "@/components/mission-chat/mission-chat";
 import { HandoverQrScanner } from "@/components/donation/handover-qr-scanner";
@@ -24,7 +25,7 @@ import { RescueNextAction } from "@/components/rescue/rescue-next-action";
 import { RescueContactCard } from "@/components/rescue/rescue-contact-card";
 import { rescueNextStep } from "@/lib/rescue-next-step";
 import { addressText, navigationUrl } from "@/lib/locations";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WorkspaceSkeleton } from "@/components/ui/skeleton";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -408,6 +409,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
             </span>
             <h2>{delivering ? mission.ngoName : mission.donorName}</h2>
             <p>{destination}</p>
+            {!delivering && deadline && <PickupUrgency cutoff={Date.parse(deadline)} />}
             {deadline && (
               <div className={mobile.deadline}>
                 <Clock3 size={15} aria-hidden="true" />
@@ -418,6 +420,12 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
               </div>
             )}
           </div>
+          <a href="#mission-gps" className="hidden min-h-10 items-center gap-2 rounded-xl bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 lg:flex">
+            <Radio size={16} aria-hidden="true" />
+            {gpsUnavailable ? (language === "bn" ? "জিপিএস পাওয়া যাচ্ছে না" : "GPS unavailable")
+              : gpsSharing ? tx(gpsLive ? "Live rider GPS active" : "Waiting for GPS signal...")
+              : (language === "bn" ? "জিপিএস শেয়ার বন্ধ" : "GPS sharing off")} →
+          </a>
           <div className={mobile.stopActions}>
             {(routeHref || handoverPhone) && (
               <div className={mobile.stopTools}>
@@ -748,7 +756,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
     >
       <div className={styles.workspace}>
         {loading && !mission && (
-          <LoadingSpinner label={tx("Loading assigned mission…")} />
+          <WorkspaceSkeleton label={tx("Loading assigned mission…")} />
         )}
         {!inMap && retryNotice}
         {!loading && !mission && !stale && (
@@ -836,7 +844,7 @@ export function VolunteerMissionCockpit({ missionId }: { missionId: string }) {
                   >
                     {active && (
                       <details className="min-w-0">
-                        <summary className="min-h-11 cursor-pointer py-3 text-[13px] font-bold text-emerald-800 lg:text-sm">
+                        <summary id="mission-gps" className="scroll-mt-24 min-h-11 cursor-pointer py-3 text-[13px] font-bold text-emerald-800 lg:text-sm">
                           {tx("Location sharing")}
                           {gpsSharing && (
                             <span> · {tx(gpsLive ? "Live rider GPS active" : "Waiting for GPS signal...")}</span>
