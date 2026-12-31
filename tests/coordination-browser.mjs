@@ -82,18 +82,11 @@ export async function runCoordinationBrowserChecks({
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`/${role}/dashboard`, { waitUntil: "domcontentloaded" });
       const summary = page.getByTestId("rescue-stage-summary");
-      if (role === "ngo") {
-        await page.getByTestId("ngo-active-work").getByText("Rider assigned", {exact:true}).waitFor();
-        assert.equal(await summary.getAttribute("aria-label"), "Rider assigned");
-        assert.equal(await summary.locator("li").count(), 6);
-        assert.equal(await summary.locator('li:nth-child(3)[aria-current="step"]').innerText(), "Rider");
-      } else {
-        // The rider card includes a desktop-only prefix in its DOM. Check the mobile text as rendered.
-        await summary.getByText("Rider assigned").waitFor();
-        assert.equal((await summary.locator("strong").innerText()).trim(), "Rider assigned");
-        assert.equal(await summary.getAttribute("data-phase"), "rider");
-        assert.match(await summary.innerText(), /Step 3 of 6/);
-      }
+      await summary.getByText("Rider assigned").waitFor();
+      assert.equal((await summary.locator("strong").innerText()).trim(), "Rider assigned");
+      assert.equal(await summary.getAttribute("data-phase"), "rider");
+      assert.match(await summary.innerText(), /Step 3 of 6/);
+      assert.match(await page.getByRole("timer").first().innerText(), /[0-9]{2}:[0-9]{2}:[0-9]{2}/);
       const action = page.getByRole("link", { name: {
         donor: "Open pickup handover", ngo: "Follow the pickup", volunteer: "Open pickup mission",
       }[role], exact: true });

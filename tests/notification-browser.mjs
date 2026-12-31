@@ -38,8 +38,8 @@ export async function runNotificationBrowserChecks({ prisma, base, login }) {
           const quick = await page.getByTestId("demo-role-toggle").boundingBox();
           const readButton = inbox.getByRole("button", {name:uiLabel("Mark read", language), exact:true}).first();
           const readBox = await readButton.boundingBox();
-          assert.ok(quick.y + quick.height < 130, "Quick Switch belongs in the mobile header");
-          assert.ok(readBox.y >= quick.y + quick.height || readBox.x + readBox.width <= quick.x,
+          assert.ok(quick.x > width / 2 && quick.y > 130, "Quick Switch floats on the right");
+          assert.ok(readBox.y + readBox.height <= quick.y || readBox.y >= quick.y + quick.height || readBox.x + readBox.width <= quick.x,
             "Quick Switch must not cover Mark read");
           await readButton.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
           await readButton.click({trial:true});

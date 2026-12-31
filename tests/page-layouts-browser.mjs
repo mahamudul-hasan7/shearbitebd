@@ -114,9 +114,9 @@ export async function pageLayoutChecks(h) {
           const toggle = page.getByTestId("demo-role-toggle");
           if (await toggle.isVisible()) {
             const box = await toggle.boundingBox();
-            assert.ok(box.y + box.height < 130, "Keep the demo switch in the mobile header");
+            assert.ok(box.y > height / 2 && box.x > width / 2, "Quick Switch floats at bottom right");
             await toggle.click();
-            await page.getByRole("group", { name: "Demo roles", exact: true }).waitFor();
+            await page.getByRole("group", { name: "Quick Switch", exact: true }).waitFor();
             await page.keyboard.press("Escape");
             assert.equal(await toggle.getAttribute("aria-expanded"), "false");
           }
@@ -186,8 +186,8 @@ export async function pageLayoutChecks(h) {
       await d.evaluate(() => document.fonts.ready);
       const quick = d.getByTestId("demo-role-toggle");
       if (await quick.isVisible()) {
-        const host = width >= 1024 ? "#desktop-switch" : "#portal-mobile-identity";
-        await d.locator(host).getByTestId("demo-role-toggle").waitFor();
+        const box = await quick.boundingBox();
+        assert.ok(box.x > width / 2 && box.y > 422, "Tracking switch is in the lower right");
         await quick.click();
         await d.keyboard.press("Escape");
       }

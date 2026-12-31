@@ -3446,6 +3446,13 @@ test("browser receipt recovery supports retries, focused errors, one save and da
  const {receiptRecoveryChecks}=await import("./receipt-recovery-browser.mjs");await receiptRecoveryChecks({base,prisma,deliveredRescue});
 });
 
+test("browser all portal routes render at desktop and mobile sizes", {
+  skip: process.env.RUN_PORTAL_ROUTES !== "1", timeout: 600_000,
+}, async () => {
+  const { checkPortalRoutes } = await import("./portal-routes-browser.mjs");
+  await checkPortalRoutes({base, login, prisma, assignedRescue, deliveredRescue, saveReceipt, newDonation, publishedRequest});
+});
+
 test("browser role UI system stays consistent across portal pages with distinct accessible identities",{skip:process.env.RUN_ROLE_UI_BROWSER!=="1",timeout:600_000},async()=>{
  const {runRoleUiChecks}=await import("./role-ui-browser.mjs");
  await runRoleUiChecks({base,request,login,newDonation,deliveredRescue,saveReceipt,distribute,distributionInput});
