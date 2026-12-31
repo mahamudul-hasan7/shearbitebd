@@ -105,3 +105,8 @@
     transition: none;
   }
 }
+
+.sheet[data-food="true"] { height: min(48%, 26rem); }
+@media (max-height: 530px) {
+  .sheet[data-food="true"] { height: 80%; }
+}

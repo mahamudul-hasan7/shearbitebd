@@ -39,3 +39,18 @@ export function claimNextStep(status: ClaimStatus) {
     DISPUTED:{label:"Review the reported issue",description:"This rescue is paused while the issue is reviewed."},
   } as Partial<Record<ClaimStatus,{label:string;description:string}>>)[status] || {label:"View rescue details",description:"Check the saved status before continuing."};
 }
+
+// Several donations can share the same public area pin. Keep their
+// individual links and never group by the private pickup address.
+export function foodPinGroups(foods: DonationView[]) {
+  const groups = new Map<string,DonationView[]>();
+  for (const food of foods) {
+    const point = food.pickup.approximateCoordinates;
+    if (!isCoordinates(point)) continue;
+    const key = point.latitude + "," + point.longitude;
+    const group = groups.get(key);
+    if (group) group.push(food);
+    else groups.set(key, [food]);
+  }
+  return groups;
+}

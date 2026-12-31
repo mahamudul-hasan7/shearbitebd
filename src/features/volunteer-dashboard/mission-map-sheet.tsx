@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { Bike, ChevronDown, ChevronUp } from "lucide-react";
+import { MapPin, Bike, ChevronDown, ChevronUp } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import styles from "./mission-map-sheet.module.css";
 
@@ -12,11 +12,13 @@ export function MissionMapSheet({
   title,
   status,
   stage,
+  foodList,
 }: {
   children: ReactNode;
   title: string;
   status: string;
   stage?: string;
+  foodList?: { show: string; hide: string };
 }) {
   const tx = useUiText();
   const bodyId = useId();
@@ -24,7 +26,9 @@ export function MissionMapSheet({
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!foodList);
+  const Icon=foodList?MapPin:Bike;
+  const hint=foodList ? (open ? foodList.hide : foodList.show) : undefined;
 
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -70,14 +74,14 @@ export function MissionMapSheet({
 
   return (
     <div className={styles.reserve}>
-      <div className={styles.sheet} data-open={open} data-testid="mission-map-sheet" ref={sheet}>
+      <div className={styles.sheet} data-food={!!foodList} data-open={open} data-testid="mission-map-sheet" ref={sheet}>
         <button
           type="button"
           data-testid="mission-sheet-handle"
           className={styles.handle}
           aria-expanded={open}
           aria-controls={bodyId}
-          aria-label={tx(open ? "Hide mission actions" : "Show mission actions") + " · " + status}
+          aria-label={(hint ?? tx(open ? "Hide mission actions" : "Show mission actions")) + " · " + status}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={finish}
@@ -90,13 +94,13 @@ export function MissionMapSheet({
           }}
         >
           <span className={styles.icon}>
-            <Bike size={21} aria-hidden="true" />
+            <Icon size={21} aria-hidden="true" />
           </span>
           <span className={styles.copy}>
             <strong>
               {status} · {title}
             </strong>
-            <span>{tx(open ? "Swipe down for the map" : "Swipe up for mission actions")}</span>
+            <span>{hint ?? tx(open ? "Swipe down for the map" : "Swipe up for mission actions")}</span>
           </span>
           {open ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
         </button>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClaimStatus } from "../src/lib/constants/statuses";
-import { nearbyOverview, orderActiveClaims, claimNextStep } from "../src/features/ngo-dashboard/dashboard-presentation";
+import { foodPinGroups, nearbyOverview, orderActiveClaims, claimNextStep } from "../src/features/ngo-dashboard/dashboard-presentation";
 import type { ProfileBundle } from "../src/services/profile.service";
 import type { DonationView } from "../src/types/domain";
 import type { NGOActiveClaim } from "../src/features/ngo-dashboard/types";
@@ -33,4 +33,9 @@ test("reported issues are separate and delivered work stays ahead of pickup with
 });
 test("delivered and paused jobs have stage-appropriate next actions",()=>{
   assert.match(claimNextStep(ClaimStatus.DELIVERED).label,/receipt and distribution/);assert.match(claimNextStep(ClaimStatus.DISPUTED).description,/paused/);assert.match(claimNextStep(ClaimStatus.RESERVED).description,/rider/);
+});
+
+test("coincident pickup pins keep both offers selectable and skip unmapped posts",()=>{
+ const groups=foodPinGroups([donation("one",origin), donation("two",{...origin}),donation("unknown"),donation("three",{...origin,latitude:23.81})]);
+ assert.deepEqual([...groups.values()].map(items=>items.map(food=>food.id)),[["one","two"],["three"]]);
 });

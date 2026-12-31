@@ -32,6 +32,7 @@ export interface MapLocation {
 }
 
 interface Props {
+  desktopExpand?: boolean;
   expandedPanel?: ReactNode;
   onExpandedChange?: (expanded: boolean) => void;
   points: MapLocation[];
@@ -75,12 +76,12 @@ function ExpandableMap(props: Props) {
   const label = tx(props.label ?? "Location map");
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || props.desktopExpand) return;
     const desktop = window.matchMedia("(min-width: 1024px)");
     const close = () => { if (desktop.matches) dialog.current?.close(); };
     desktop.addEventListener("change", close);
     return () => desktop.removeEventListener("change", close);
-  }, [expanded]);
+  }, [expanded, props.desktopExpand]);
   return (
     <div className="relative min-w-0">
       <MapSurface {...props} />
@@ -89,7 +90,7 @@ function ExpandableMap(props: Props) {
         aria-label={tx("Expand map")}
         aria-haspopup="dialog"
         data-testid="expand-map"
-        className="absolute right-2 top-2 z-10 grid size-11 max-md:size-[55px] place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md lg:hidden"
+        className={"absolute right-2 top-2 z-10 grid size-11 max-md:size-[55px] place-items-center rounded-xl border border-emerald-900/15 bg-white text-emerald-900 shadow-md" + (props.desktopExpand ? "" : " lg:hidden")}
         onClick={() => {
           dialog.current?.showModal();
           setExpanded(true);
