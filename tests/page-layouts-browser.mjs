@@ -186,7 +186,7 @@ export async function pageLayoutChecks(h) {
       await d.evaluate(() => document.fonts.ready);
       const quick = d.getByTestId("demo-role-toggle");
       if (await quick.isVisible()) {
-        const host = width >= 1024 ? "#tracking-desktop-switch" : "#portal-mobile-identity";
+        const host = width >= 1024 ? "#desktop-switch" : "#portal-mobile-identity";
         await d.locator(host).getByTestId("demo-role-toggle").waitFor();
         await quick.click();
         await d.keyboard.press("Escape");
