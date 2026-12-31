@@ -3,7 +3,6 @@ import { pickupDeadline } from "@/lib/pickup-deadline";
 import { PickupEstimate } from "@/features/claims/self-pickup-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useState } from "react";
-import { DemoBadge } from "@/components/ui/demo-badge";
 import Link from "next/link";
 import { ArrowRight, Ban, FileText } from "lucide-react";
 import { CancelDonationDialog } from "@/components/donation/cancel-donation-dialog";
@@ -97,10 +96,7 @@ export function ActiveDonationCard({
         </div>
         <div className={styles.activeTop}>
           <div className={styles.activeCopy}>
-            <h3>
-              {donation.title}
-              <DemoBadge show={donation.isDemo} />
-            </h3>
+            <h3>{donation.title}</h3>
             <p>
               {formatDonationQuantity(donation)} ·{" "}
               {donation.pickup.approximateArea}

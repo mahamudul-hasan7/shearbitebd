@@ -84,16 +84,21 @@ export async function runDonorCompletionChecks(h) {
         await donor.reload({ waitUntil: "domcontentloaded" });
         await checkEvidence(donor, photos, t);
         await donor.goto("/donor/dashboard", { waitUntil: "domcontentloaded" });
-        const reportLink = donor.getByTestId("donor-latest-distribution").getByRole("link", { name: t("View distribution report"), exact: true });
-        assert.equal(await reportLink.getAttribute("href"), path + "/tracking");
+        await donor.getByTestId("donor-contribution").waitFor();
+        assert.equal(await donor.getByTestId("donor-latest-distribution").count(), 0);
+        assert.equal(await donor.getByTestId("donor-active-donation").count(), 0);
+        const history = donor.locator('section[aria-labelledby="donor-posts-heading"]');
+        await history.getByRole("button", {name:new RegExp(t("Distributed"))}).click();
+        const post = history.locator(`a[href="${path}"]`);
+        await post.waitFor();
+        assert.equal(await history.locator(`a[href="/donor/donations/new?repeat=${rescue.donation.id}"]`).count(), 1);
         const impact = await (await request("/api/impact", {cookie: rescue.donor})).json();
         assert.equal(impact.categoryBreakdown.reduce((sum, entry) => sum + entry.meals, 0), impact.mealsRescued, "Category totals use delivered meal counts, not estimates");
-        const completedCard = donor.getByTestId("donor-latest-distribution");
-        assert.ok((await completedCard.locator("h2").innerText()).includes(stored.beneficiariesServed.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")));
-        assert.equal(await completedCard.locator('a[href*="?repeat="]').getAttribute("href"), "/donor/donations/new?repeat=" + rescue.donation.id);
         assert.equal(await donor.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await donor.screenshot({ path: `${artifacts}/${width}-${language}-dashboard.png` });
-        await reportLink.click();
+        await post.click();
+        await donor.waitForURL(base + path);
+        await donor.locator(`a[href="${path}/tracking"]:visible`).first().click();
         await donor.waitForURL(base + path + "/tracking");
         await checkEvidence(donor, photos, t);
         assert.ok(await donor.getByTestId("distribution-evidence").evaluate(report =>

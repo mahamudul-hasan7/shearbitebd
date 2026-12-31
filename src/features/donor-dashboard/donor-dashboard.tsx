@@ -1,7 +1,6 @@
 "use client";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 
-import { DemoBadge } from "@/components/ui/demo-badge";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -145,16 +144,6 @@ export function DonorDashboard() {
   const held =
     data?.donations.filter((post) => post.status === DonationStatus.DISPUTED) ??
     [];
-  const latestDistribution = completed.toSorted(
-    (a, b) =>
-      Date.parse(b.latestClaim?.distributedAt ?? b.updatedAt) -
-      Date.parse(a.latestClaim?.distributedAt ?? a.updatedAt),
-  )[0];
-  const record = latestDistribution?.latestClaim?.id
-    ? data?.impactRecords.find(
-        (r) => r.claimId === latestDistribution.latestClaim?.id,
-      )
-    : undefined;
   const expired =
     data?.donations.filter((d) => d.status === DonationStatus.EXPIRED) ?? [];
   const listings = (
@@ -256,134 +245,84 @@ export function DonorDashboard() {
           {data.activeDonation && state.status !== "error" && (
             <PickupNotice post={data.activeDonation} />
           )}
-          <div className={selectedActive ? styles.spotlight : "grid gap-4"}>
-            {selectedActive &&
-              data.activeDonation &&
-              (() => {
-                const totalActive = data.activeDonations.length;
-                const activeIndex = Math.max(
-                  0,
-                  data.activeDonations.findIndex(
-                    (item) => item.id === selectedActive.id,
-                  ),
-                );
-                const stepActive = (delta: number) => {
-                  const nextIndex =
-                    (activeIndex + delta + totalActive) % totalActive;
-                  const next = data.activeDonations[nextIndex];
-                  if (next && data.activeDonation)
-                    setSelection({ id: next.id, head: data.activeDonation.id });
-                };
-                return (
-                  <section
-                    className={styles.featurePanel}
-                    aria-labelledby="donor-active-heading"
-                  >
-                    <DashboardSectionHeading
-                      id="donor-active-heading"
-                      title="Your active rescue"
-                      count={totalActive}
-                      linkLabel="View status"
-                      href={ROUTES.donor.donationTracking(selectedActive.id)}
-                      controls={
-                        totalActive > 1 ? (
-                          <div
-                            className={styles.activePager}
-                            data-testid="donor-active-switcher"
-                          >
-                            <button
-                              type="button"
-                              aria-label={tx("Previous active post")}
-                              onClick={() => stepActive(-1)}
-                              className={styles.activePagerButton}
-                            >
-                              <ChevronLeft size={16} aria-hidden="true" />
-                            </button>
-                            <span className={styles.activePagerCount}>
-                              {number(activeIndex + 1)} / {number(totalActive)}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={tx("Next active post")}
-                              onClick={() => stepActive(1)}
-                              className={styles.activePagerButton}
-                            >
-                              <ChevronRight size={16} aria-hidden="true" />
-                            </button>
-                          </div>
-                        ) : undefined
-                      }
-                    />
-                    <ActiveDonationCard
-                      donation={selectedActive}
-                      stale={state.status === "error"}
-                      onCancelled={(cancelled) => {
-                        setCancelledTitle(cancelled.title);
-                        setSelection((current) =>
-                          current?.id === cancelled.id ? null : current,
-                        );
-                        retry();
-                      }}
-                    />
-                  </section>
-                );
-              })()}
-
-            {!data.activeDonation && !held.length && latestDistribution && (
-              <section
-                data-testid="donor-latest-distribution"
-                className={styles.finished}
-              >
-                <div className={styles.finishedPhoto}>
-                  <DonationPhoto
-                    donation={latestDistribution}
-                    fill
-                    sizes="(min-width: 768px) 32vw, 95vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
-                  <p className="text-sm font-semibold text-emerald-800">
-                    {tx("Latest completed distribution")}
-                    <DemoBadge show={latestDistribution.isDemo} />
-                  </p>
-                  <h2 className="text-xl font-bold text-emerald-900 sm:text-2xl">
-                    {record?.beneficiariesServed
-                      ? bn
-                        ? `আপনার খাবার ${number(record.beneficiariesServed)} জনের কাছে পৌঁছেছে`
-                        : `Your food reached ${number(record.beneficiariesServed)} people`
-                      : tx("Distributed")}
-                  </h2>
-                  <p>
-                    {latestDistribution.title} ·{" "}
-                    {latestDistribution.pickup.approximateArea}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Link
-                      href={ROUTES.donor.donationTracking(
-                        latestDistribution.id,
-                      )}
-                      className={ui.workAction}
+          {hasDonations && (
+            <div className={styles.spotlight}>
+              {selectedActive &&
+                data.activeDonation &&
+                (() => {
+                  const totalActive = data.activeDonations.length;
+                  const activeIndex = Math.max(
+                    0,
+                    data.activeDonations.findIndex(
+                      (item) => item.id === selectedActive.id,
+                    ),
+                  );
+                  const stepActive = (delta: number) => {
+                    const nextIndex =
+                      (activeIndex + delta + totalActive) % totalActive;
+                    const next = data.activeDonations[nextIndex];
+                    if (next && data.activeDonation)
+                      setSelection({
+                        id: next.id,
+                        head: data.activeDonation.id,
+                      });
+                  };
+                  return (
+                    <section
+                      className={styles.featurePanel}
+                      aria-labelledby="donor-active-heading"
                     >
-                      {tx("View distribution report")}{" "}
-                      <ArrowRight size={15} aria-hidden />
-                    </Link>
-                    <Link
-                      className={styles.repeatLink}
-                      href={
-                        ROUTES.donor.newDonation +
-                        "?repeat=" +
-                        encodeURIComponent(latestDistribution.id)
-                      }
-                    >
-                      {tx("Donate again")} <Plus size={15} />
-                    </Link>
-                  </div>
-                </div>
-              </section>
-            )}
+                      <DashboardSectionHeading
+                        id="donor-active-heading"
+                        title="Your active rescue"
+                        count={totalActive}
+                        linkLabel="View status"
+                        href={ROUTES.donor.donationTracking(selectedActive.id)}
+                        controls={
+                          totalActive > 1 ? (
+                            <div
+                              className={styles.activePager}
+                              data-testid="donor-active-switcher"
+                            >
+                              <button
+                                type="button"
+                                aria-label={tx("Previous active post")}
+                                onClick={() => stepActive(-1)}
+                                className={styles.activePagerButton}
+                              >
+                                <ChevronLeft size={16} aria-hidden="true" />
+                              </button>
+                              <span className={styles.activePagerCount}>
+                                {number(activeIndex + 1)} /{" "}
+                                {number(totalActive)}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={tx("Next active post")}
+                                onClick={() => stepActive(1)}
+                                className={styles.activePagerButton}
+                              >
+                                <ChevronRight size={16} aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : undefined
+                        }
+                      />
+                      <ActiveDonationCard
+                        donation={selectedActive}
+                        stale={state.status === "error"}
+                        onCancelled={(cancelled) => {
+                          setCancelledTitle(cancelled.title);
+                          setSelection((current) =>
+                            current?.id === cancelled.id ? null : current,
+                          );
+                          retry();
+                        }}
+                      />
+                    </section>
+                  );
+                })()}
 
-            {hasDonations && (
               <section
                 className={styles.impactPanel}
                 aria-label={tx("Your contribution")}
@@ -391,8 +330,8 @@ export function DonorDashboard() {
               >
                 <DonorImpactGrid stats={data.stats} />
               </section>
-            )}
-          </div>
+            </div>
+          )}
 
           {hasDonations ? (
             <>
@@ -454,10 +393,7 @@ export function DonorDashboard() {
                                 />
                               </span>
                               <span className={styles.listCopy}>
-                                <strong>
-                                  {donation.title}
-                                  <DemoBadge show={donation.isDemo} />
-                                </strong>
+                                <strong>{donation.title}</strong>
                                 <span>
                                   {formatDonationQuantity(donation)} ·{" "}
                                   {donation.pickup.approximateArea}
