@@ -9,6 +9,10 @@
 .accent svg { position: absolute; right: 2%; bottom: -10%; width: 51%; height: 16%; color: #f4b34b; }
 :global(html[lang="bn"]) .slogan { line-height: 1.22; letter-spacing: 0; }
 .intro { color: #36544d; font-size: clamp(16px,1.2vw,18px); line-height: 1.65; max-width: min(46vw, 52ch); margin: 24px 0 18px; text-wrap: pretty; }
+@media (min-width: 1024px) {
+  .slogan { font-size: clamp(46px, 4.25vw, 66px); }
+  .intro { font-size: clamp(15px, 1.1vw, 16px); }
+}
 @media (max-width:1023px) {
   .intro { max-width: 46ch; font-size: 16px; margin: 18px 0 14px; }
 }

@@ -1,5 +1,6 @@
 "use client";
 import { RescueLinks } from "@/components/layout/rescue-links";
+import { SearchHint } from "./search-hint";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
 import { MobileNotificationSlot } from "./real-notification-toast";
 import { RoleBadge } from "@/components/portal/role-badge";
@@ -65,6 +66,7 @@ export function AppHeader({
   const [drawerClosing, setDrawerClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -221,7 +223,7 @@ export function AppHeader({
           <div ref={container} className="relative hidden min-w-0 sm:block">
             <label className="relative block">
               <span className="sr-only">{tx("Find a page")}</span>
-              <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-3.5 z-10 size-4 text-slate-400" />
               <input
                 ref={input}
                 value={query}
@@ -229,11 +231,18 @@ export function AppHeader({
                   setQuery(event.target.value);
                   setSearchOpen(true);
                 }}
-                onFocus={() => setSearchOpen(true)}
-                placeholder={isBn ? "পেজ বা রেসকিউ আইডি" : "Find a page or rescue ID"}
+                onFocus={() => {
+                  setSearchFocused(true);
+                  setSearchOpen(true);
+                }}
+                onBlur={() => setSearchFocused(false)}
+                placeholder={searchFocused ? (isBn ? "খুঁজুন" : "Search") : undefined}
                 title={tx("Find a page (Ctrl+K)")}
                 className="liquid-glass-control h-11 w-32 rounded-xl border border-white/80 ring-1 ring-slate-200/70 pl-9 pr-3 text-xs md:w-44 lg:w-44 xl:w-64 outline-none focus:border-brand-500"
               />
+              {!searchFocused && !query && (
+                <SearchHint key={language} bn={isBn} />
+              )}
             </label>
             {searchOpen && (
               <nav
