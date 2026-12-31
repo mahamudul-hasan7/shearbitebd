@@ -26,6 +26,7 @@ import { LanguageSwitch } from "@/components/ui/language-switch";
 import { NotificationPopover } from "@/components/layout/notification-popover";
 import { ProfilePopover } from "@/components/layout/profile-popover";
 import { getNavigation, type DesktopNavItem } from "@/lib/navigation";
+import { ROUTES } from "@/lib/routes";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { PortalRole } from "@/types/navigation";
 import { LiveIcon } from "@/components/motion/live-icon";
@@ -58,6 +59,7 @@ export function AppHeader({
 }) {
   const tx = useUiText();
   const pathname = usePathname();
+  const dashboard = pathname === ROUTES[role].dashboard;
   const { dutyMissionId } = useVolunteerStore();
   const { session } = useMockAuth();
   const { language } = useLanguage();
@@ -152,7 +154,10 @@ export function AppHeader({
     const previous = document.documentElement.style.overflow;
     const dialog = drawer.current;
     const opener = menuButton.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    }
     document.documentElement.style.overflow = "hidden";
     const desktop = window.matchMedia("(min-width: 1024px)");
     const onResize = () => {
@@ -213,13 +218,11 @@ export function AppHeader({
               )}
             />
           </button>
-          <div className="lg:hidden">
+          <div className={cn("lg:hidden", !dashboard && "max-[374px]:hidden")}>
             <BrandLogo compact />
           </div>
           <SidebarToggle />
-          <div className={theme.headerRole}>
-            <RoleBadge role={role} />
-          </div>
+          {!dashboard && <RoleBadge role={role} />}
           <div ref={container} className="relative hidden min-w-0 sm:block">
             <label className="relative block">
               <span className="sr-only">{tx("Find a page")}</span>
@@ -281,7 +284,6 @@ export function AppHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5 sm:gap-2">
-          <div id="desktop-switch" className="hidden lg:block empty:hidden" />
           <LanguageSwitch touchFriendly />
           {notificationHref && (
             <NotificationPopover
@@ -297,11 +299,7 @@ export function AppHeader({
           />
         </div>
       </div>
-      <div id="portal-mobile-identity" className={theme.mobileIdentity}>
-        <MobileNotificationSlot />
-        <RoleBadge role={role} />
-        <span>{session?.displayName || profileName || tx("My account")}</span>
-      </div>
+      <MobileNotificationSlot />
       {drawerOpen &&
         createPortal(
           <dialog
@@ -360,7 +358,7 @@ export function AppHeader({
                     className={cn(
                       theme.drawerLink,
                       theme.mobileDrawerItem,
-                      "flex items-center gap-3 rounded-xl border border-transparent p-3 text-sm font-semibold hover:bg-white/65",
+                      "flex min-h-11 max-md:min-h-[55px] items-center gap-3 rounded-xl border border-transparent p-3 text-sm font-semibold hover:bg-white/65",
                     )}
                   >
                     <LiveIcon
@@ -368,11 +366,14 @@ export function AppHeader({
                       motion={selected === item.href ? "once" : "interaction"}
                       className="size-5 shrink-0"
                     />
-                    <span className="truncate">{tx(item.label)}</span>
+                    <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{tx(item.label)}</span>
                     <NavigationFeedback />
                   </Link>
                 ))}
               </nav>
+              <div className="mt-auto flex shrink-0 items-center gap-2 border-t border-emerald-900/10 px-2 pt-3 text-sm font-semibold text-emerald-950">
+                <span className="truncate">{session?.displayName || profileName || tx("My account")}</span>
+              </div>
             </aside>
           </dialog>,
           document.body,

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { focusedPortalPath } from "@/components/navigation/navigation-state";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRightLeft, Bike, Building2, HandHeart, ShieldCheck } from "lucide-react";
 import { useMockAuth, getRoleLandingRoute } from "@/features/auth/mock-auth";
@@ -16,19 +16,6 @@ const ROLES = process.env.NEXT_PUBLIC_DEMO_BUILD === "true" ? [
   { label: "Admin", icon: ShieldCheck, role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const : [];
 
-// Keep the demo shortcut out of the way of handover and form actions.
-function subscribeToLayout(update: () => void) {
-  const media = window.matchMedia("(min-width: 1024px)");
-  media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
-}
-
-function switcherHost() {
-  return window.matchMedia("(min-width: 1024px)").matches
-    ? document.getElementById("desktop-switch")
-    : document.getElementById("portal-mobile-identity");
-}
-
 export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const tx = useUiText();
   const panelId = useId();
@@ -39,11 +26,52 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const [failed, setFailed] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const host = useSyncExternalStore(subscribeToLayout, switcherHost, () => null);
-  const inline = host && (host.id === "desktop-switch" || (!hideOnMobile && !pathname.startsWith("/volunteer/missions/")));
   const { session, demoMode } = useMockAuth();
   const [liveStatus, setLiveStatus] = useState<"connecting" | "live">("connecting");
   const [lastEvent, setLastEvent] = useState("");
+
+  // Keep the shortcut near its corner, clearing nearby buttons and counters.
+  // Reposition after scrolling stops so the hit target stays still during a gesture.
+  useEffect(() => {
+    const button = trigger.current;
+    const root = container.current;
+    if (!button || !root || open) return;
+    let pending: number;
+    function position() {
+      if (!button || !root || !button.offsetWidth || root.matches(":hover")) return;
+      const box = button.getBoundingClientRect();
+      const zoom = box.height / button.offsetHeight;
+      const base = box.bottom + (parseFloat(root.style.getPropertyValue("--lift")) || 0) * zoom;
+      const floor = Math.max(window.innerHeight / 2 + box.height, base - 140);
+      const obstacles = Array.from(document.querySelectorAll(
+        "main :is(button, a, input, select, textarea, summary, time, strong, [role=button], [role=timer])"
+      ), node => node.getBoundingClientRect()).filter(r =>
+        r.right > box.left - 4 && r.left < box.right && r.top < base + 4 && r.bottom > floor - box.height
+      ).sort((a,b) => b.bottom - a.bottom);
+      let bottom = base;
+      for (const r of obstacles) {
+        if (r.bottom <= bottom - box.height - 4 || r.top > bottom + 4) continue;
+        if (r.top - 6 < floor) break;
+        bottom = r.top - 6;
+      }
+      root.style.setProperty("--lift", (base - bottom) / zoom + "px");
+    }
+    function schedule() {
+      clearTimeout(pending);
+      pending = window.setTimeout(position, 100);
+    }
+    const resize = new ResizeObserver(schedule);
+    resize.observe(document.body);
+    resize.observe(button);
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    return () => {
+      clearTimeout(pending);
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pathname, demoMode, open]);
 
   // Keep live updates connected even when focused mobile tasks hide the control.
   useEffect(() => {
@@ -122,12 +150,11 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
     }
   }
 
-  if (!demoMode || !ROLES.length) return null;
-  const content = (
+  if (!demoMode || !ROLES.length || focusedPortalPath(pathname)) return null;
+  return (
     <div
       ref={container}
       data-testid="demo-role-switcher"
-      data-inline={Boolean(inline)}
       className={styles.switcher}
       data-hide-mobile={hideOnMobile || pathname.startsWith("/volunteer/missions/")}
     >
@@ -149,8 +176,8 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
         <span className="hidden lg:inline">{tx("Quick Switch")}</span>
       </button>
       {open && (
-        <div id={panelId} role="group" aria-label={tx("Demo roles")} className={styles.panel}>
-          <p className="mb-2 px-1 text-sm font-bold text-ink-900">{tx("Demo roles")}</p>
+        <div id={panelId} role="group" aria-label={tx("Quick Switch")} className={styles.panel}>
+          <p className="mb-2 px-1 text-sm font-bold text-ink-900">{tx("Quick Switch")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             {ROLES.map((item) => (
               <button
@@ -178,5 +205,4 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
       )}
     </div>
   );
-  return inline && host ? createPortal(content, host) : content;
 }

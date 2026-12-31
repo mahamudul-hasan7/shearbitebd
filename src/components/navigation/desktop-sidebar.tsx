@@ -79,7 +79,7 @@ export function DesktopSidebar({
                 motion={active ? "once" : "interaction"}
                 className="size-4.5 shrink-0"
               />
-              <span className="flex-1 truncate">{tx(item.label)}</span>
+              <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{tx(item.label)}</span>
               {item.href.endsWith("/notifications") && unread > 0 && (
                 <span
                   aria-label={tx("{0} unread notifications", unread)}

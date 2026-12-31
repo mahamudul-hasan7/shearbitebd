@@ -85,8 +85,7 @@
 .popupFooter a { display:flex; min-height:44px; align-items:center; justify-content:center; gap:8px; color:var(--role-ink, #2d7850); font-size:12px; font-weight:600; transition:color 150ms; }
 .popupFooter a:hover { color:var(--role-accent, #164a2c); }
 .mobileSlot:empty { display:none; }
-.mobileSlot:not(:empty) { position:absolute; inset:0; z-index:1; }
-.mobileSlot:not(:empty) ~ * { visibility:hidden; }
+.mobileSlot:not(:empty) { position:absolute; inset:0; z-index:12; }
 .headerNotice { height:100%; padding-inline:12px 6px; color:var(--role-ink, #124f40); background:var(--role-soft, #eaf3ec); }
 .headerNotice .toastTop { height:100%; align-items:center; gap:8px; }
 .headerNotice .noticeIcon { width:26px; height:26px; }
@@ -140,3 +139,9 @@
 }
 
 .tabs { flex-wrap: wrap; max-width: 100%; }
+
+@media (max-width: 767px) {
+  .counter { min-width: 21px; height: 21px; font-size: 12px; top: -4px; }
+  .headerNoticeLink, .headerNotice .iconButton { min-height: 55px; }
+  .headerNotice .iconButton { width: 55px; }
+}

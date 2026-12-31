@@ -1,10 +1,10 @@
 .switcher {
-  /* Float 10px above the 76px dock on phones. */
-  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 86px);
+  /* Clear the bottom dock including the safe area. */
+  --offset: calc(max(12px, env(safe-area-inset-bottom)) + 94px);
   position: fixed;
   z-index: 40;
   right: max(12px, env(safe-area-inset-right));
-  bottom: var(--offset);
+  bottom: calc(var(--offset) + var(--lift, 0px));
 }
 
 .trigger,
@@ -42,7 +42,7 @@
   right: 0;
   bottom: calc(100% + 10px);
   width: min(248px, calc(var(--app-vw) - 24px));
-  max-height: calc(var(--app-dvh) - var(--offset) - 66px);
+  max-height: calc(var(--app-dvh) - var(--offset) - var(--lift, 0px) - 72px);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--role-border, #badfce);
@@ -113,27 +113,16 @@
   }
 }
 
-.switcher[data-inline="true"] {
-  position: relative;
-  margin-left: auto;
-  flex: none;
-  bottom: auto;
-  right: auto;
-  margin-block: -6px;
-}
-.switcher[data-inline="true"] .panel {
-  top: calc(100% + 6px);
-  bottom: auto;
-  max-height: calc(var(--app-dvh) - 126px);
-}
-
 @media (max-width: 767px) {
   .trigger { width: 55px; }
   .trigger, .choice { min-height: 55px; font-size: 16px; }
 }
 
-@media (min-width: 1024px) {
-  .switcher[data-inline="true"] .trigger { width: 44px; padding: 0; }
-  .switcher[data-inline="true"] .trigger span { display: none; }
-  .switcher[data-inline="true"] .panel { right: -80px; }
+
+:global(body:has(dialog[open], [aria-modal="true"], [data-sticky-actions])) .switcher,
+:global(html[data-keyboard-open="true"]) .switcher {
+  display: none;
+}
+@media (min-width: 660px) and (max-width: 1023px) and (max-height: 480px) {
+  .switcher { --offset: max(12px, env(safe-area-inset-bottom)); }
 }

@@ -390,7 +390,7 @@ export function MobileBottomNavigation({
                 {/* Live Unread Notification Dot/Badge */}
                 {item.isNotification && unreadNotifications > 0 && (
                   <span className={styles.badge}>
-                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                    {Math.min(9, unreadNotifications).toLocaleString(language === "bn" ? "bn-BD" : "en-BD")}{unreadNotifications > 9 ? "+" : ""}
                   </span>
                 )}
               </div>

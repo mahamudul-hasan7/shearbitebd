@@ -14,6 +14,7 @@ import { DesktopSidebar } from "@/components/navigation/desktop-sidebar";
 import { MobileBottomNavigation } from "@/components/navigation/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 import type { PortalRole } from "@/types/navigation";
+import { RoleBadge } from "@/components/portal/role-badge";
 import { PortalTheme } from "@/components/portal/portal-theme";
 import { DemoRoleSwitcher } from "@/components/portal/demo-role-switcher";
 import theme from "@/components/portal/portal-theme.module.css";
@@ -88,10 +89,13 @@ export function PortalShell({
   const shouldHideMobileNav =
     hideMobileNav || focusedPortalPath(pathname);
 
+  const dashboard = pathname === ROUTES[role].dashboard;
+  const PageHeading = dashboard ? "header" : "div";
   const content = (
     <PageContainer
       className={cn(
-        "flex-1 pt-4 sm:pt-8",
+        "flex-1",
+        dashboard ? "pt-0 lg:pt-5" : "pt-4 sm:pt-8",
         pathname.startsWith("/volunteer/") && theme.riderContainer,
         shouldHideMobileNav
           ? "pb-8 sm:pb-12"
@@ -119,8 +123,9 @@ export function PortalShell({
           </div>
         )}
 
-        <div
+        <PageHeading
           className={cn(
+            dashboard && theme.dashboardHeader,
             compactHeader
               ? "mb-4 flex flex-col gap-2.5 sm:mb-8 sm:gap-4"
               : "mb-8 flex flex-col gap-4",
@@ -129,30 +134,20 @@ export function PortalShell({
           )}
         >
           <div className="min-w-0 flex-1">
-            <div
-              className={cn(
-                "items-center gap-2",
-                compactHeader ? "hidden sm:flex" : "flex",
-              )}
-            >
-              <span className={theme.workspaceLabel}>
-                <span className="size-1.5 rounded-full bg-current" />
-                {role === "donor"
-                  ? tx("দাতা ওয়ার্কস্পেস · বাংলাদেশ")
-                  : role === "volunteer"
-                    ? tx("ভলান্টিয়ার স্কোয়াড · বাংলাদেশ")
-                    : tx("এনজিও ওয়ার্কস্পেস · বাংলাদেশ")}
-              </span>
-            </div>
             <h1
               className={cn(
                 compactHeader
-                  ? "mt-0 text-xl font-black tracking-tight text-ink-900 sm:mt-2 sm:text-3xl lg:text-4xl"
-                  : "mt-2 text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
+                  ? "mt-0 text-xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl"
+                  : "text-2xl font-black tracking-tight text-ink-900 sm:text-3xl lg:text-4xl",
                 titleClassName,
               )}
             >
-              {title}
+              {dashboard ? (
+                <>
+                  <RoleBadge role={role} />
+                  <span className="truncate" title={title}>{title}</span>
+                </>
+              ) : title}
             </h1>
             {description && (
               <p
@@ -175,7 +170,7 @@ export function PortalShell({
               {actions}
             </div>
           )}
-        </div>
+        </PageHeading>
         {children}
       </main>
     </PageContainer>

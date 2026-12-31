@@ -70,6 +70,13 @@ export function useNavigationSelection(
         delete nav.dataset.selectionReady;
         return;
       }
+      // Reveal the current link inside its own scroll area without moving the page.
+      if (nav.scrollHeight > nav.clientHeight && nav.closest("aside")) {
+        const bounds = nav.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.top < bounds.top) nav.scrollTop -= bounds.top - item.top + 8;
+        else if (item.bottom > bounds.bottom) nav.scrollTop += item.bottom - bounds.bottom + 8;
+      }
       const rect = link.getBoundingClientRect(),
         bounds = nav.getBoundingClientRect();
       const next = {

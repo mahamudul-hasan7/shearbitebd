@@ -331,3 +331,7 @@
 @media (max-width: 767px) {
   .label, .primaryLabel { font-size: 13px; }
 }
+
+@media (max-width: 767px) {
+  .badge { min-width: 21px; height: 20px; font-size: 12px; top: -5px; right: -9px; }
+}
