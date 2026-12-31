@@ -3399,6 +3399,13 @@ test("claim coordination reports saved receipt and distribution metadata without
   assert.equal(mission.mission.pickupOtp,'');assert.equal(mission.mission.dropoffOtp,'');
 });
 
+test("browser NGO claim map opens both stops and preserves the self-pickup handover", {
+  skip: process.env.RUN_CLAIM_MAP_BROWSER !== "1", timeout: 120_000,
+}, async () => {
+  const { checkClaimMap } = await import("./claim-map-browser.mjs");
+  await checkClaimMap({base, prisma, login, newDonation, jsonResult, issue, assignedRescue});
+});
+
 test("browser rescue coordination supports responsive guidance, code safety and the complete handover journey", {skip:process.env.RUN_COORDINATION_BROWSER!=="1",timeout:180_000}, async () => {
   const {runCoordinationBrowserChecks}=await import('./coordination-browser.mjs');
   await runCoordinationBrowserChecks({base,prisma,request,login,assignedRescue,issue,handover,saveReceipt,distribute,distributionInput,reportIncident});

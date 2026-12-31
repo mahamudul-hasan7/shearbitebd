@@ -82,11 +82,18 @@ export async function runCoordinationBrowserChecks({
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`/${role}/dashboard`, { waitUntil: "domcontentloaded" });
       const summary = page.getByTestId("rescue-stage-summary");
-      // The rider card includes a desktop-only prefix in its DOM. Check the mobile text as rendered.
-      await summary.getByText("Rider assigned").waitFor();
-      assert.equal((await summary.locator("strong").innerText()).trim(), "Rider assigned");
-      assert.equal(await summary.getAttribute("data-phase"), "rider");
-      assert.match(await summary.innerText(), /Step 3 of 6/);
+      if (role === "ngo") {
+        await page.getByTestId("ngo-active-work").getByText("Rider assigned", {exact:true}).waitFor();
+        assert.equal(await summary.getAttribute("aria-label"), "Rider assigned");
+        assert.equal(await summary.locator("li").count(), 6);
+        assert.equal(await summary.locator('li:nth-child(3)[aria-current="step"]').innerText(), "Rider");
+      } else {
+        // The rider card includes a desktop-only prefix in its DOM. Check the mobile text as rendered.
+        await summary.getByText("Rider assigned").waitFor();
+        assert.equal((await summary.locator("strong").innerText()).trim(), "Rider assigned");
+        assert.equal(await summary.getAttribute("data-phase"), "rider");
+        assert.match(await summary.innerText(), /Step 3 of 6/);
+      }
       const action = page.getByRole("link", { name: {
         donor: "Open pickup handover", ngo: "Follow the pickup", volunteer: "Open pickup mission",
       }[role], exact: true });
@@ -118,11 +125,10 @@ export async function runCoordinationBrowserChecks({
       await notice.waitFor({ state: "hidden" });
       if (role === "donor") assert.equal(await page.getByTestId("rescue-next-action").count(), 0);
       const map = page.getByTestId("rescue-journey-map");
-      if (role !== "ngo") {
-        await map.locator("details[open]").first().waitFor();
-        await map.locator("summary").first().click();
-        await page.getByTestId("location-map").waitFor({state:"detached"});
-      }
+      // Once a rider is assigned, all three participants see the map immediately.
+      await map.locator("details[open]").first().waitFor();
+      await map.locator("summary").first().click();
+      await page.getByTestId("location-map").waitFor({state:"detached"});
       assert.equal(await page.getByTestId("location-map").count(), 0, "Closed rescue maps must not mount or request tiles");
       if (process.env.RUN_LAN_BROWSER === "1") {
         await page.route("https://tile.openstreetmap.org/**", route => route.abort());
@@ -335,7 +341,10 @@ export async function runCoordinationBrowserChecks({
       .click();
     await phase(rider, "pickup");
     await rider.getByTestId("rescue-progress").getByRole("heading", { name: "Travelling to NGO", exact: true }).waitFor();
-    const routeState = await (await request("/api/missions", { cookie: rescue.volunteer })).json();
+    const missionResponse = await request("/api/missions", { cookie: rescue.volunteer });
+    const routeState = await missionResponse.json();
+    assert.equal(missionResponse.status, 200, routeState.error || "Load the rider's mission");
+    assert.ok(routeState.activeMission, "Delivery requires an active rider mission");
     assert.equal(routeState.activeMission.dropoffCoordinates?.latitude, 23.79, "The claimed NGO destination must remain available during delivery");
     assert.equal(await rider.getByRole("link", { name: "Call the receiving NGO", exact: true }).getAttribute("href"), `tel:${routeState.activeMission.ngoPhone}`);
     await rider.screenshot({ path: artifacts + "/delivery-route.png", fullPage: true });

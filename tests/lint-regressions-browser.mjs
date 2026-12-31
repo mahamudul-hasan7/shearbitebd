@@ -77,7 +77,7 @@ export async function runLintRegressionChecks(h) {
       await route.fulfill({ json: { routes: [{ distance: 3200, duration: 480, geometry: { coordinates: [[90.421, 23.781], [90.422, 23.785], [90.42, 23.79]] } }] } }).catch(() => {});
     });
     await n.goto("/ngo/claims/" + mapped.claim.id, { waitUntil: "domcontentloaded" });
-    await n.getByText("Map & saved handover locations", { exact: true }).click();
+    await n.getByTestId("rescue-journey-map").locator("details[open]").first().waitFor();
     const map = n.getByRole("region", { name: uiName("Rescue locations"), exact: true });
     await map.getByText(uiName("Road route (OSRM)"), { exact: false }).waitFor();
     await prisma.donation.update({ where: { id: mapped.donation.id }, data: { pickupLatitude: 23.78 } });
