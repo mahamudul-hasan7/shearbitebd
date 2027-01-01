@@ -3500,6 +3500,13 @@ test("browser receipt recovery supports retries, focused errors, one save and da
  const {receiptRecoveryChecks}=await import("./receipt-recovery-browser.mjs");await receiptRecoveryChecks({base,prisma,deliveredRescue});
 });
 
+test("browser interaction motion and deliberate confirmations", {
+  skip: process.env.RUN_INTERACTIONS_BROWSER !== "1", timeout: 240_000,
+}, async () => {
+  const { checkInteractions } = await import("./interactions-browser.mjs");
+  await checkInteractions({base, login, newDonation, assignedRescue, prisma});
+});
+
 test("browser all portal routes render at desktop and mobile sizes", {
   skip: process.env.RUN_PORTAL_ROUTES !== "1", timeout: 600_000,
 }, async () => {

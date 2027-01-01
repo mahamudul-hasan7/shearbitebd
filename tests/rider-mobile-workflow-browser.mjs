@@ -164,7 +164,7 @@ export async function runRiderMobileWorkflowChecks(h) {
         }
         if (width === 430) {
           await release.click();
-          await confirm.getByRole("button", { name: t("Confirm release"), exact: true }).click();
+          await confirm.getByRole("button", { name: t("Confirm release"), exact: true }).click({ delay: 950 });
           await page.waitForURL("**/volunteer/dispatches");
           assert.equal((await prisma.claim.findUniqueOrThrow({ where: { id: rescue.claim.id } })).volunteerProfileId, null);
         }
