@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { missionDeadline } from "@/lib/pickup-deadline";
 import { addressText } from "@/lib/locations";
 import Link from "next/link";
@@ -222,9 +223,10 @@ export function VolunteerDashboard() {
 
         {/* Command View Switcher */}
         <div className="flex flex-col items-start gap-3 border-b border-white/55 pb-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
-          <div className={cn(mobile.commandTabs, "liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto lg:flex-wrap lg:overflow-visible")}>
+          <GlideTabs tone="filter" className={cn(mobile.commandTabs, "liquid-glass-pill flex min-w-0 w-full items-center gap-1.5 rounded-2xl p-1.5 overflow-x-auto max-w-full scrollbar-none snap-x sm:w-auto lg:flex-wrap lg:overflow-visible")}>
             <button
               type="button"
+              aria-pressed={activeTab === "all"}
               onClick={() => setActiveTab("all")}
               className={cn(
                 "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
@@ -242,6 +244,7 @@ export function VolunteerDashboard() {
             )}
             <button
               type="button"
+              aria-pressed={activeTab === "active"}
               onClick={() => setActiveTab("active")}
               className={cn(
                 "hidden lg:block shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
@@ -253,6 +256,7 @@ export function VolunteerDashboard() {
               {tx(isDisputedHold ? "Under review" : "Mission progress")}</button>
             <button
               type="button"
+              aria-pressed={activeTab === "available"}
               onClick={() => setActiveTab("available")}
               className={cn(
                 "shrink-0 snap-start flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
@@ -268,6 +272,7 @@ export function VolunteerDashboard() {
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === "comms"}
               onClick={() => setActiveTab("comms")}
               className={cn(
                 "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
@@ -279,6 +284,7 @@ export function VolunteerDashboard() {
               {tx("ওয়াকি-টকি ও রেডিও")}</button>
             <button
               type="button"
+              aria-pressed={activeTab === "badges"}
               onClick={() => setActiveTab("badges")}
               className={cn(
                 "shrink-0 snap-start rounded-xl px-3.5 py-2 text-xs font-bold transition-all select-none touch-manipulation",
@@ -288,7 +294,7 @@ export function VolunteerDashboard() {
               )}
             >
               {tx("Rescue achievements")}</button>
-          </div>
+          </GlideTabs>
 
           <div className="flex items-center gap-2 lg:hidden xl:flex">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--role-ink)]">

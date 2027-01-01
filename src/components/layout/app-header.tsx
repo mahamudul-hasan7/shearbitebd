@@ -1,4 +1,5 @@
 "use client";
+import { anchorMenu } from "@/components/motion/menu-origin";
 import { RescueLinks } from "@/components/layout/rescue-links";
 import { SearchHint } from "./search-hint";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
@@ -156,6 +157,7 @@ export function AppHeader({
     const opener = menuButton.current;
     if (dialog && !dialog.open) {
       dialog.showModal();
+      anchorMenu(opener, dialog.querySelector("aside"));
       dialog.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
     }
     document.documentElement.style.overflow = "hidden";

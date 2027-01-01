@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import styles from "./interactions.module.css";
 
 const heart =
@@ -52,5 +53,28 @@ export function LiquidHeart({
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// Momentary feedback for save commands. Only favourites retain a filled heart.
+export function SaveButton({
+  onClick,
+  ...props
+}: Omit<ButtonProps, "leftIcon">) {
+  const [pulse, setPulse] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return (
+    <Button
+      {...props}
+      leftIcon={<LiquidHeart saved={pulse} size={17} />}
+      onClick={(event) => {
+        window.clearTimeout(timer.current);
+        setPulse(true);
+        timer.current = window.setTimeout(() => setPulse(false), 620);
+        onClick?.(event);
+      }}
+    />
   );
 }

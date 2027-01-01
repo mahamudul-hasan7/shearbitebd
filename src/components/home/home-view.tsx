@@ -1,4 +1,5 @@
 "use client";
+import { useMenuOrigin } from "@/components/motion/menu-origin";
 import mobile from "./home-mobile.module.css";
 import layout from "./home-layout.module.css";
 import responsive from "./home-responsive.module.css";
@@ -62,6 +63,8 @@ export function HomeView() {
   const [activeNav, setActiveNav] = useState<string>("hero");
   const [videoTrigger, setVideoTrigger] = useState<HTMLButtonElement | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuPanel = useMenuOrigin(isMobileMenuOpen, menuTrigger);
   const [isScrolled, setIsScrolled] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
@@ -289,9 +292,8 @@ export function HomeView() {
                 aria-hidden="true"
                 style={{
                   transform: lang === "bn" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)",
-                  transition: "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
-                className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-white shadow-xs ring-1 ring-emerald-200/70 will-change-transform"
+                className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-white shadow-xs ring-1 ring-emerald-200/70 will-change-transform motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.22,1,.32,1)]"
               />
               <button
                 type="button"
@@ -334,6 +336,7 @@ export function HomeView() {
             {/* Mobile Hamburger Menu Button - Prominent, never pushed off-screen */}
             <button
               type="button"
+              ref={menuTrigger}
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               className={cn(
                 "grid place-items-center rounded-xl border border-slate-300/80 bg-white text-slate-800 shadow-xs lg:hidden hover:bg-slate-50 active:scale-90 cursor-pointer transition-all duration-200 touch-manipulation shrink-0",
@@ -349,7 +352,7 @@ export function HomeView() {
 
         {/* Mobile Slide-down Drawer */}
         {isMobileMenuOpen && (
-          <div className={cn("border-t border-slate-200/60 bg-white/98 backdrop-blur-2xl px-4 py-5 shadow-2xl lg:hidden animate-in slide-in-from-top duration-200 overflow-y-auto overscroll-contain touch-pan-y", isScrolled ? "max-h-[calc(var(--app-dvh)-3.75rem)]" : "max-h-[calc(var(--app-dvh)-4.75rem)] sm:max-h-[calc(var(--app-dvh)-5.25rem)]")}>
+          <div ref={menuPanel} className={cn("origin-panel border-t border-slate-200/60 bg-white/98 backdrop-blur-2xl px-4 py-5 shadow-2xl lg:hidden overflow-y-auto overscroll-contain touch-pan-y", isScrolled ? "max-h-[calc(var(--app-dvh)-3.75rem)]" : "max-h-[calc(var(--app-dvh)-4.75rem)] sm:max-h-[calc(var(--app-dvh)-5.25rem)]")}>
             <nav className="grid gap-1.5">
               {navLinks.map((item) => (
                 <a

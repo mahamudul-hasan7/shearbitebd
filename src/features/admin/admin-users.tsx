@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import Link from "next/link";
 import { useState } from "react";
 import { Search, ShieldCheck, Users, ArrowUpRight } from "lucide-react";
@@ -27,7 +28,7 @@ export function UserControlLinks({
 }) {
   const tx = useUiText();
   return (
-    <nav className={s.userTabs} aria-label={tx("User control")}>
+    <GlideTabs as="nav" tone="access" className={s.userTabs} aria-label={tx("User control")}>
       <Link
         href={ROUTES.admin.verifications}
         aria-current={current === "verifications" ? "page" : undefined}
@@ -48,7 +49,7 @@ export function UserControlLinks({
           <small>{tx("Manage account access")}</small>
         </span>
       </Link>
-    </nav>
+    </GlideTabs>
   );
 }
 export function AdminUsers() {

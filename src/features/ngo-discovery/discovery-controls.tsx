@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useState } from "react";
 import Link from "next/link";
 import { LayoutList, Map, Search, SlidersHorizontal, X } from "lucide-react";
@@ -128,7 +129,7 @@ export function DiscoveryControls({
           <span className={styles.filterText}>{tx("Filters")}</span>
           {activeFilterCount ? ` (${number(activeFilterCount)})` : ""}
         </button>
-        <nav className={styles.viewToggle} aria-label={tx("Discovery view")}>
+        <GlideTabs as="nav" tone="paper" className={styles.viewToggle} aria-label={tx("Discovery view")}>
           <Link
             href={ROUTES.ngo.discover + query}
             aria-label={tx("List view")}
@@ -145,10 +146,10 @@ export function DiscoveryControls({
             <Map size={18} />
             <span>{tx("Map")}</span>
           </Link>
-        </nav>
+        </GlideTabs>
       </div>
       <div className={styles.quickRow}>
-        <div className={styles.chips} aria-label={tx("Quick food categories")}>
+        <GlideTabs tone="filter" className={styles.chips} aria-label={tx("Quick food categories")}>
           {(
             [
               { value: "ALL", text: "All food" },
@@ -167,7 +168,7 @@ export function DiscoveryControls({
               {tx(category.text)}
             </button>
           ))}
-        </div>
+        </GlideTabs>
         <div className={styles.controlFooter}>
           <p role="status" aria-live="polite" aria-atomic="true">
             <strong>{tx("{0} donations found", number(resultCount))}</strong>

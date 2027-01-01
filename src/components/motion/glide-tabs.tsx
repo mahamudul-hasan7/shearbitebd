@@ -5,21 +5,37 @@ import { cn } from "@/lib/utils";
 import styles from "./interactions.module.css";
 
 type Props = ComponentPropsWithoutRef<"div"> & {
-  tone: "soft" | "paper" | "brand" | "map" | "filter";
+  as?: "div" | "nav";
+  tone: "soft" | "paper" | "brand" | "map" | "filter" | "landing" |
+    "login" | "admin" | "preset" | "chart" | "access";
 };
 
-export function GlideTabs({ tone, children, className, ...props }: Props) {
+// Next may remount a link group when switching routes. Remember only the
+// last local navigation, and measure both links in the new layout.
+let navigation: { from: string; to: string; time: number } | undefined;
+
+export function GlideTabs({
+  as: Group = "div", tone, children, className, ...props
+}: Props) {
   const group = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLElement>(null);
-  const previous = useRef<HTMLButtonElement | null>(null);
+  const previous = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     const root = group.current;
     const ink = pill.current;
     if (!root || !ink) return;
-    const selected = root.querySelector<HTMLButtonElement>(
-      ':scope > button:is([aria-pressed="true"],[aria-selected="true"])',
+    const selected = root.querySelector<HTMLElement>(
+      ':scope > :is(button[aria-pressed="true"], button[aria-selected="true"], a[aria-current="page"])',
     );
+    const pending = navigation;
+    const from = selected instanceof HTMLAnchorElement && pending &&
+      pending.to === selected.href && performance.now() - pending.time < 2500
+      ? Array.from(root.querySelectorAll<HTMLAnchorElement>(":scope > a"))
+          .find((link) => link.href === pending.from)
+      : undefined;
+    if (from) navigation = undefined;
+
     function align(glide = false) {
       if (!root || !ink) return;
       if (!selected?.offsetWidth) {
@@ -28,7 +44,8 @@ export function GlideTabs({ tone, children, className, ...props }: Props) {
         return;
       }
       // Offset coordinates already use the same CSS pixels as the 80% mobile layout.
-      const before = ink.getBoundingClientRect();
+      const origin = previous.current ?? from;
+      const before = previous.current ? ink.getBoundingClientRect() : from?.getBoundingClientRect();
       const x = selected.offsetLeft;
       const y = selected.offsetTop;
       ink.style.transform = `translate(${x}px,${y}px)`;
@@ -39,9 +56,9 @@ export function GlideTabs({ tone, children, className, ...props }: Props) {
       root.dataset.aligned = "true";
       if (
         glide &&
-        previous.current &&
-        previous.current !== selected &&
-        before.width &&
+        origin &&
+        origin !== selected &&
+        before?.width &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         ink.getAnimations().forEach((a) => a.cancel());
@@ -76,7 +93,7 @@ export function GlideTabs({ tone, children, className, ...props }: Props) {
     const observer = new ResizeObserver(() => align());
     observer.observe(root);
     root
-      .querySelectorAll(":scope > button")
+      .querySelectorAll(":scope > :is(button,a)")
       .forEach((button) => observer.observe(button));
     return () => {
       observer.disconnect();
@@ -85,14 +102,24 @@ export function GlideTabs({ tone, children, className, ...props }: Props) {
   }, [children]);
 
   return (
-    <div
+    <Group
       {...props}
       ref={group}
+      onClickCapture={(event) => {
+        props.onClickCapture?.(event);
+        if (Group !== "nav" || event.defaultPrevented || event.metaKey ||
+            event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element ? event.target.closest("a") : null;
+        const active = event.currentTarget.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+        if (link && active && link !== active) {
+          navigation = { from: active.href, to: link.href, time: performance.now() };
+        }
+      }}
       className={cn(className, styles.tabs)}
       data-glide={tone}
     >
       <i ref={pill} className={styles.pill} aria-hidden="true" />
       {children}
-    </div>
+    </Group>
   );
 }

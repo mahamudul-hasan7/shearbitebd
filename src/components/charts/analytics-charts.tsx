@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useId, useState, useSyncExternalStore } from "react";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { getUiLocale } from "@/lib/i18n/locale";
@@ -129,7 +130,7 @@ export function AnalyticsTrendChart({
             </span>
           )}
         </div>
-        <div className="inline-flex rounded-lg border border-emerald-200 bg-white/90 p-0.5">
+        <GlideTabs tone="chart" className="inline-flex rounded-lg border border-emerald-200 bg-white/90 p-0.5">
           <button
             type="button"
             onClick={() => setMode("area")}
@@ -152,7 +153,7 @@ export function AnalyticsTrendChart({
             <BarChart3 className="size-3" />
             {tx("Bars")}
           </button>
-        </div>
+        </GlideTabs>
       </div>
 
       <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full overflow-visible select-none">

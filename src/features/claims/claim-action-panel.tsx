@@ -1,6 +1,7 @@
 "use client";
+import { HoldConfirm } from "@/components/motion/hold-confirm";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import type { Claim } from "@/types/domain";
 import styles from "@/components/rescue/rescue-coordination.module.css";
@@ -32,9 +33,9 @@ export function ClaimActionPanel({
                 "Releasing closes this claim and lets another NGO reserve food while its collection window remains open.",
               )}
             </p>
-            <Button disabled={busy} variant="outline" onClick={onRelease}>
+            <HoldConfirm disabled={busy} variant="danger" onClick={onRelease}>
               {tx("Release claim")}
-            </Button>
+            </HoldConfirm>
           </details>
         )}
       </div>

@@ -1,8 +1,9 @@
 "use client";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { useEffect, useRef, useState } from "react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { QrCode, Copy, Check, Download } from "lucide-react";
+import { QrCode, Copy, Check } from "lucide-react";
 import { QrMatrix } from "@/components/donation/qr-matrix";
 import { Button } from "@/components/ui/button";
 import {
@@ -212,7 +213,7 @@ export function HandoverCodePanel({
                     <QrCode className="size-3.5 shrink-0" />
                     <span>{tx("QR + 6-Digit Handover Proof")}</span>
                   </div>
-                  <Button type="button" variant="outline" size="sm" className="whitespace-nowrap" leftIcon={<Download size={16} />} onClick={async () => {
+                  <SaveButton type="button" variant="outline" size="sm" className="whitespace-nowrap" onClick={async () => {
                     try {
                       const { toDataURL } = await import("qrcode");
                       const link = document.createElement("a");
@@ -221,7 +222,7 @@ export function HandoverCodePanel({
                       link.click();
                       setDownloadError(false);
                     } catch { setDownloadError(true); }
-                  }}>{tx("Save QR image")}</Button>
+                  }}>{tx("Save QR image")}</SaveButton>
                   {downloadError && <p role="alert">{tx("QR image could not be saved. Try again or use the six-digit code.")}</p>}
                   <div className="flex flex-wrap items-center justify-center gap-2.5 @[460px]:justify-start">
                     <p

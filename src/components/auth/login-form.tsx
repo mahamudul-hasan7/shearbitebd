@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -222,7 +223,7 @@ export function LoginForm() {
             {tx("1-click fill")}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <GlideTabs tone="login" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             ...DEMO_ACCOUNTS.map((account) => ({
               key: account.role,
@@ -259,7 +260,7 @@ export function LoginForm() {
               </button>
             );
           })}
-        </div>
+        </GlideTabs>
       </div>}
     </form>
   );

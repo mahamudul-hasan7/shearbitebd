@@ -1,9 +1,10 @@
 "use client";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { isNoKnownAllergens } from "@/lib/i18n/food-input";
 
-import { ArrowLeft, ArrowRight, ChevronDown, Save, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DonationConfirmation } from "@/components/donation/donation-confirmation";
 import { DonationSummaryPanel } from "@/components/donation/donation-summary-panel";
@@ -449,14 +450,13 @@ function DonationEditor({ draftStorageKey, campusDemo, repeat }: { repeat?: stri
                       >
                         {tx("পূর্ববর্তী")}</Button>
                     )}
-                    <Button
+                    <SaveButton
                       type="button"
                       variant="outline"
-                      leftIcon={<Save className="size-4 text-emerald-600 animate-icon-breathe" />}
                       onClick={persistDraft}
                       className="flex-1 sm:flex-initial justify-center text-xs sm:text-sm border-slate-300 bg-slate-50/70 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
                     >
-                      {tx("খসড়া")}</Button>
+                      {tx("খসড়া")}</SaveButton>
                   </div>
 
                   {/* Right Side: Forward Navigation (Primary Mobile Thumb Target) */}

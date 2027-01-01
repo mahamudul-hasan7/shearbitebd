@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveButton } from "@/components/motion/liquid-heart";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   Bell,
   Bike,
   Car,
-  Check,
   ChevronRight,
   Clock3,
   Edit3,
@@ -290,14 +290,13 @@ export function VolunteerIdCardView() {
                           />
                         </div>
                         <div className="flex items-center gap-2">
-                          <Button
+                          <SaveButton
                             type="submit"
                             size="sm"
                             disabled={nameSaving}
-                            leftIcon={<Check className="size-4" />}
                           >
                             {nameSaving ? tx("Saving...") : tx("Save")}
-                          </Button>
+                          </SaveButton>
                           <Button
                             type="button"
                             size="sm"

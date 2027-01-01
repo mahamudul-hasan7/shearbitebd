@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldConfirm } from "@/components/motion/hold-confirm";
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, PauseCircle, Trash2 } from "lucide-react";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -193,9 +194,9 @@ function Review({ action, security, role, close }: {
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={close} disabled={busy}>{tx("Cancel")}</Button>
           {work && !blocked && (verified || security.hasPassword) && (
-            <Button type="submit" variant={remove ? "danger" : "primary"} disabled={!canConfirm || busy}>
+            <HoldConfirm type="submit" variant={remove ? "danger" : "primary"} disabled={!canConfirm || busy}>
               {tx(busy ? "Please wait…" : remove ? "Delete permanently" : "Deactivate account")}
-            </Button>
+            </HoldConfirm>
           )}
         </div>
       </form>

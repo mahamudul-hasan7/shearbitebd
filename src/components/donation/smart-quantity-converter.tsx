@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { QuantityUnit } from "@/lib/constants/domain";
 import styles from "./donation-form.module.css";
@@ -17,9 +18,9 @@ export function SmartQuantityConverter({ quantity, quantityUnit, onSelectPreset,
   return <div className={className ? styles.amounts + " " + className : styles.amounts}>
     {onSelectPreset && presets.length > 0 && <div>
       <p className="mb-2">{tx("Quick amounts")}</p>
-      <div className={styles.presets}>{presets.map((value) => <button type="button" key={value}
+      <GlideTabs tone="preset" className={styles.presets}>{presets.map((value) => <button type="button" key={value}
         aria-label={tx("Use {0} {1}", value, tx(quantityUnit))} aria-pressed={count === value}
-        onClick={() => onSelectPreset(String(value), quantityUnit)}>{value} {tx(quantityUnit)}</button>)}</div>
+        onClick={() => onSelectPreset(String(value), quantityUnit)}>{value} {tx(quantityUnit)}</button>)}</GlideTabs>
     </div>}
     {Number.isFinite(count) && count > 0 && <div><p>{tx("Estimated servings: {0}", estimate)}</p><small>{tx("An estimate only. Actual meals are recorded after distribution.")}</small></div>}
   </div>;

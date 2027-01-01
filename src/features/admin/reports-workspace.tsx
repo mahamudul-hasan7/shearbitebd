@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -25,7 +26,7 @@ export function ReportsWorkspace({ activeTab }: { activeTab: "reports" | "suppor
   const tx = useUiText();
   return (
     <>
-      <nav aria-label={tx("Reports and support")} className="mb-4 inline-grid grid-cols-3 rounded-2xl border border-white bg-white/80 p-1">
+      <GlideTabs as="nav" tone="admin" aria-label={tx("Reports and support")} className="mb-4 inline-grid grid-cols-3 rounded-2xl border border-white bg-white/80 p-1">
         <Link className={tabClass(activeTab === "reports")} aria-current={activeTab === "reports" ? "page" : undefined} href={ROUTES.admin.reports}>
           {tx("Rescue reports")}
         </Link>
@@ -35,7 +36,7 @@ export function ReportsWorkspace({ activeTab }: { activeTab: "reports" | "suppor
         <Link className={tabClass(activeTab === "analytics")} aria-current={activeTab === "analytics" ? "page" : undefined} href={`${ROUTES.admin.reports}?tab=analytics`}>
           {tx("Analytics")}
         </Link>
-      </nav>
+      </GlideTabs>
       {activeTab === "support" ? <SupportInbox /> : activeTab === "analytics" ? <AnalyticsPanel /> : <AdminListView kind="reports" />}
     </>
   );
@@ -88,8 +89,8 @@ function SupportInbox() {
   return (
     <section className={styles.panel} aria-label={tx("Support requests")}>
       <div className="flex flex-wrap items-center justify-between gap-2 p-4">
-        <button type="button" disabled={busy} aria-pressed={recovery} className={tabClass(recovery)} onClick={()=>{clearEditor();setPage(1);setRecovery(value=>!value);}}>{tx("Recovery only")}</button>
-        <div className="flex gap-1">
+        <button type="button" disabled={busy} data-squash="" aria-pressed={recovery} className={tabClass(recovery)} onClick={()=>{clearEditor();setPage(1);setRecovery(value=>!value);}}>{tx("Recovery only")}</button>
+        <GlideTabs tone="admin" className="flex gap-1">
           {[false, true].map((value) => (
             <button key={String(value)} type="button" aria-pressed={resolved === value}
               className={tabClass(resolved === value)} disabled={busy}
@@ -97,7 +98,7 @@ function SupportInbox() {
               {tx(value ? "Resolved" : "Pending")}
             </button>
           ))}
-        </div>
+        </GlideTabs>
       </div>
       <Feedback query={query} />
       {saved && <p role="status" className="px-4 pb-3 text-sm font-semibold text-emerald-800">{tx("Reply sent · {0}", saved)}</p>}

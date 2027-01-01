@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -35,7 +36,7 @@ export function DiscoveryFilterFields({
     <div className={styles.filterFields}>
       <fieldset>
         <legend>{tx("Distance radius")}</legend>
-        <div className={styles.radii}>
+        <GlideTabs tone="filter" className={styles.radii}>
           {[0, 3, 5, 10, 15, 25].map((km) => (
             <button
               type="button"
@@ -47,7 +48,7 @@ export function DiscoveryFilterFields({
               {km ? `${number(km)} ${tx("km")}` : tx("All distances")}
             </button>
           ))}
-        </div>
+        </GlideTabs>
       </fieldset>
       <p>
         {tx(

@@ -1,4 +1,6 @@
 "use client";
+import { HoldConfirm } from "@/components/motion/hold-confirm";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { createRequestId } from "@/lib/request-id";
 import Link from "next/link";
 import { useState } from "react";
@@ -79,6 +81,7 @@ export function UserAccessDialog({
       setBusy(false);
     }
   }
+  const AccessButton = action === "UNBAN" ? Button : HoldConfirm;
   return (
     <Dialog
       title={user?.access === "DELETED" ? tx("Deleted account") : user?.displayName || tx("Manage user")}
@@ -136,7 +139,7 @@ export function UserAccessDialog({
                   {tx("Review verification separately")} →
                 </Link>
               )}
-              <div
+              <GlideTabs tone="access"
                 className={s.accessChoices}
                 role="group"
                 aria-label={tx("Choose an account action")}
@@ -170,7 +173,7 @@ export function UserAccessDialog({
                 </button>
                 <button
                   type="button"
-                  data-danger="true"
+                  data-danger="true" data-tone="danger"
                   aria-pressed={action === "DELETE"}
                   disabled={busy}
                   onClick={() => {
@@ -182,7 +185,7 @@ export function UserAccessDialog({
                   <strong>{tx("Delete account")}</strong>
                   <small>{tx("Permanently remove account access")}</small>
                 </button>
-              </div>
+              </GlideTabs>
               {action && (
                 <form className={s.reviewForm} onSubmit={submit}>
                   <h3>
@@ -261,7 +264,7 @@ export function UserAccessDialog({
                     >
                       {tx("Cancel")}
                     </Button>
-                    <Button
+                    <AccessButton key={action}
                       type="submit"
                       variant={action === "UNBAN" ? "primary" : "danger"}
                       disabled={
@@ -280,7 +283,7 @@ export function UserAccessDialog({
                               ? "Confirm ban"
                               : "Confirm unban",
                       )}
-                    </Button>
+                    </AccessButton>
                   </div>
                 </form>
               )}

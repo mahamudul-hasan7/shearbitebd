@@ -2,15 +2,15 @@
   position: relative;
   isolation: isolate;
 }
-.tabs > button {
+.tabs > :is(button, a) {
   position: relative;
   z-index: 1;
 }
-.tabs[data-aligned] > button:is([aria-pressed="true"], [aria-selected="true"]) {
+.tabs[data-aligned] > :is(button[aria-pressed="true"], button[aria-selected="true"], a[aria-current="page"]) {
   background: transparent !important;
   box-shadow: none !important;
 }
-.tabs[data-aligned] > button {
+.tabs[data-aligned] > :is(button, a) {
   transition-property: color, border-color;
 }
 .pill {
@@ -38,6 +38,27 @@
 }
 .tabs[data-glide="map"] .pill {
   background: #006850;
+}
+.tabs[data-glide="landing"] > .pill {
+  background: #00634f;
+}
+.tabs[data-glide="login"] > .pill {
+  background: linear-gradient(to right, #022c22, #047857, #059669);
+}
+.tabs[data-glide="admin"] > .pill {
+  background: var(--color-emerald-800, #065f46);
+}
+.tabs[data-glide="chart"] > .pill {
+  background: var(--color-emerald-600, #059669);
+}
+.tabs[data-glide="preset"] > .pill {
+  background: #e8f5ed;
+}
+.tabs[data-glide="access"] > .pill {
+  background: var(--brand-50);
+}
+.tabs[data-glide="access"] > .pill[data-tone="danger"] {
+  background: var(--danger-soft);
 }
 .tabs .pill[data-tone="danger"] {
   background: #e11d48;
@@ -73,6 +94,9 @@
 }
 svg.heart[data-saved="true"] {
   color: #e11d48;
+}
+button[data-variant="primary"] svg.heart[data-saved="true"] {
+  color: #ffe0e8;
 }
 .level {
   transform: translateY(25px);

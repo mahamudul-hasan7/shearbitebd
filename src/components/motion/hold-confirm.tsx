@@ -12,6 +12,8 @@ export function HoldConfirm({
   children,
   onClick,
   disabled,
+  className,
+  style,
   ...props
 }: Omit<ButtonProps, "children"> & { children: string }) {
   const { language } = useLanguage();
@@ -89,11 +91,11 @@ export function HoldConfirm({
     <Button
       {...props}
       disabled={disabled}
-      className={styles.hold}
+      className={[styles.hold, className].filter(Boolean).join(" ")}
       aria-label={children}
       aria-describedby={hint}
       data-hold={state}
-      style={{ "--hold-time": duration + "ms" } as React.CSSProperties}
+      style={{ ...style, "--hold-time": duration + "ms" } as React.CSSProperties}
       onPointerDown={start}
       onPointerUp={release}
       onPointerMove={(e) => {

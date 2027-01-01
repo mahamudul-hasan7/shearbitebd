@@ -1,4 +1,5 @@
 "use client";
+import { anchorMenu } from "@/components/motion/menu-origin";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { X } from "lucide-react";
@@ -28,7 +29,10 @@ export function Drawer({
 
   return (
     <>
-      <Button variant="outline" onClick={() => dialogRef.current?.showModal()}>{triggerLabel}</Button>
+      <Button variant="outline" onClick={(event) => {
+        dialogRef.current?.showModal();
+        anchorMenu(event.currentTarget, dialogRef.current);
+      }}>{triggerLabel}</Button>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -36,7 +40,7 @@ export function Drawer({
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        className="ml-auto mr-0 h-full max-h-none w-[min(100%,28rem)] overscroll-contain border-0 border-l border-line bg-white p-0 shadow-dialog"
+        className="origin-dialog ml-auto mr-0 h-full max-h-none w-[min(100%,28rem)] overscroll-contain border-0 border-l border-line bg-white p-0 shadow-dialog"
       >
         <div className="flex min-h-full flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">

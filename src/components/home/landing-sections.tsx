@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -123,7 +124,7 @@ function Journey({ bn }: { bn: boolean }) {
         <em>{bn ? "একবেলা খাবার" : "a shared meal"}</em>
       </Heading>
       <div className="split">
-        <div className="steps">
+        <GlideTabs tone="paper" className="steps">
           {steps.map(([icon, title, copy], i) => (
             <button
               className={step === i ? "step active" : "step"}
@@ -139,7 +140,7 @@ function Journey({ bn }: { bn: boolean }) {
               {step === i && <ArrowRight size={18} />}
             </button>
           ))}
-        </div>
+        </GlideTabs>
         <div className="feature">
           <Photo index={step + 1} />
           <div className="caption" aria-live="polite">
@@ -296,7 +297,7 @@ function Showcase({ bn, onVideo }: { bn: boolean; onVideo: Video }) {
           {bn ? "খাবার এখন " : "Where is "}
           <em>{bn ? "কোথায়?" : "the food?"}</em>
         </Heading>
-        <div className="tools">
+        <GlideTabs tone="landing" className="tools">
           {previews.map(([Mark, b, e], i) => (
             <button
               key={i}
@@ -308,7 +309,7 @@ function Showcase({ bn, onVideo }: { bn: boolean; onVideo: Video }) {
               {bn ? b : e}
             </button>
           ))}
-        </div>
+        </GlideTabs>
         <button
           className="btn"
           aria-haspopup="dialog"
@@ -621,7 +622,7 @@ function Questions({ bn, support }: { bn: boolean; support: string }) {
         <Image src="/journey-dhaka.svg" width={600} height={125} alt="" />
       </div>
       <div>
-        <div className="tools">
+        <GlideTabs tone="landing" className="tools">
           {labels.map((title, i) => (
             <button
               key={i}
@@ -635,7 +636,7 @@ function Questions({ bn, support }: { bn: boolean; support: string }) {
               {title}
             </button>
           ))}
-        </div>
+        </GlideTabs>
         {questions
           .filter(([role], i) => (group ? role === group : i < 5))
           .map(([, q, a, en, answer], i) => (

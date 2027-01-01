@@ -1,4 +1,7 @@
 "use client";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { ConfirmAction } from "@/components/motion/confirm-action";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { addressText } from "@/lib/locations";
 import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -20,6 +23,7 @@ import { ROUTES } from "@/lib/routes";
 function localDateTime(value: string) { const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); }
 export function NGORequestDetail({ requestId }: { requestId: string }) {
   const tx = useUiText();
+  const bn = useLanguage().language === "bn";
   const { session } = useMockAuth();
   const { state, busy, message, actionError, retry, update, cancel } = useNgoRequest(requestId);
   const [editing, setEditing] = useState(false);
@@ -50,7 +54,12 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
           {request.requestType === "RECURRING" && <p className="text-xs text-muted-600">{tx("Recurring program intent: এই request শুধু উল্লেখিত occurrence-এর জন্য। Future occurrence আলাদাভাবে তৈরি করুন।")}</p>}
           <div className="flex flex-wrap gap-3">
             {canEdit && <Button variant="outline" onClick={() => { setForm({ title: request.title, purpose: request.purpose, peopleToServe: String(request.peopleToServe), mealsNeeded: String(request.mealsNeeded), neededBy: localDateTime(request.neededBy), notes: request.notes || "" }); setEditing(true); }}>{tx("Edit request")}</Button>}
-            {canCancel && <Button variant="danger" disabled={busy} onClick={() => { if (window.confirm("Cancel the remaining food need? Existing distribution history will be retained.")) void cancel(); }}>{tx("Cancel request")}</Button>}
+            {canCancel && <ConfirmAction label={tx("Cancel request")} disabled={busy} onConfirm={() => void cancel()}
+              description={bn
+                ? "বাকি খাবারের অনুরোধ বাতিল করবেন? আগের বিতরণের তথ্য সেভ থাকবে।"
+                : "Cancel the remaining food need? Existing distribution history will be retained."}>
+              {(open) => <Button variant="danger" disabled={busy} aria-haspopup="dialog" onClick={open}>{tx("Cancel request")}</Button>}
+            </ConfirmAction>}
           </div>
         </CardContent></Card>
         {editing && <form onSubmit={save}><Card><CardHeader title={tx("Edit request")} /><CardContent className="grid gap-4 sm:grid-cols-2">
@@ -60,7 +69,7 @@ export function NGORequestDetail({ requestId }: { requestId: string }) {
           <Input label={tx("Meals needed")} type="number" min="1" step="1" required value={form.mealsNeeded} onChange={(e) => setForm((old) => ({ ...old, mealsNeeded: e.target.value }))} />
           <Input label={tx("Needed by")} type="datetime-local" required value={form.neededBy} onChange={(e) => setForm((old) => ({ ...old, neededBy: e.target.value }))} />
           <Textarea label={tx("Notes")} value={form.notes} onChange={(e) => setForm((old) => ({ ...old, notes: e.target.value }))} />
-          <Button type="submit" disabled={busy}>{tx("Save changes")}</Button><Button variant="outline" type="button" onClick={() => setEditing(false)}>{tx("Discard")}</Button>
+          <SaveButton type="submit" disabled={busy}>{tx("Save changes")}</SaveButton><Button variant="outline" type="button" onClick={() => setEditing(false)}>{tx("Discard")}</Button>
         </CardContent></Card></form>}
         <div className="grid gap-5 lg:grid-cols-2">
           <Card><CardHeader title={tx("Food requirements")} /><CardContent className="grid gap-3 text-sm"><p>{request.categories.map((c) => FOOD_CATEGORY_LABELS[c]).join(", ")}</p><p>{request.dietaryTypes.map((d) => DIETARY_TYPE_LABELS[d]).join(", ")}</p><p>{tx("Restrictions:")}{" "}{request.allergensOrRestrictions.join(", ") || "None stated"}</p><p>{request.specificPreferences}</p></CardContent></Card>

@@ -545,6 +545,12 @@
     transform: rotate(360deg);
   }
 }
+@media (max-width: 767px) {
+  /* The portal renders at 80% on mobile. Keep a 44px touch target. */
+  .panel :is(.viewButton, .refresh, .reviewFile, .progressArea > button) {
+    min-height: 55px;
+  }
+}
 @media (max-width: 639px) {
   .panel {
     border-radius: 18px;

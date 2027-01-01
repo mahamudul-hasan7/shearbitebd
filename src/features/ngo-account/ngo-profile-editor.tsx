@@ -1,7 +1,8 @@
 "use client";
 
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -252,20 +253,13 @@ export function NGOProfileEditor() {
             >
               {tx("Cancel")}
             </ButtonLink>
-            <Button
+            <SaveButton
               type="submit"
               disabled={saving}
               className="justify-center"
-              leftIcon={
-                saved ? (
-                  <CheckCircle2 className="size-4" />
-                ) : (
-                  <Save className="size-4" />
-                )
-              }
             >
               {saving ? tx("Saving…") : tx("Save changes")}
-            </Button>
+            </SaveButton>
           </div>
         </form>
       )}

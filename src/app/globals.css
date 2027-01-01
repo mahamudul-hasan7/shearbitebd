@@ -1,6 +1,7 @@
 @import "./fonts.css";
 @import "leaflet/dist/leaflet.css";
 @import "tailwindcss";
+@import "../components/motion/controls.css";
 
 @theme inline {
   --color-brand-50: var(--brand-50);

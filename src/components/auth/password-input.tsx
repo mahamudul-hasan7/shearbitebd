@@ -36,7 +36,7 @@ export function PasswordInput({
           onClick={() => setVisible((value) => !value)}
           className="grid size-11 place-items-center rounded-lg text-muted-600 transition hover:bg-brand-50 hover:text-brand-700"
           aria-label={visible ? tx("Hide password") : tx("Show password")}
-          aria-pressed={visible}
+          data-squash="" aria-pressed={visible}
           aria-controls={props.id ?? name}
         >
           {visible ? <EyeOff size={20} /> : <Eye size={20} />}

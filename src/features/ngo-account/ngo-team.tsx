@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmAction } from "@/components/motion/confirm-action";
 import { useEffect, useState, type FormEvent } from "react";
 import { ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -175,15 +176,17 @@ export function NGOTeam() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="info">{tx(member.role.replace("_", " "))}</Badge>
                       <Badge tone="neutral">{tx(member.linked ? member.status : "Invite again to connect this account")}</Badge>
-                      <button
+                      <ConfirmAction label={tx("Remove")} description={member.name} disabled={busy} onConfirm={() => void removeMember(member.id)}>
+                      {(open) => <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void removeMember(member.id)}
+                        aria-haspopup="dialog" onClick={open}
                         aria-label={`${tx("Remove")} ${member.name}`}
                         className="grid size-9 place-items-center rounded-xl border border-line text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 transition cursor-pointer"
                       >
                         <Trash2 className="size-4" />
-                      </button>
+                      </button>}
+                      </ConfirmAction>
                     </div>
                   </div>
                 ))}

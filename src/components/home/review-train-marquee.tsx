@@ -55,7 +55,7 @@ export function ReviewTrainMarquee({ lang = "bn", compact = false }: { lang?: "b
   return <div className={`${styles.root} ${compact ? styles.compact : ""}`} data-paused={paused} data-testid="demo-reviews">
     <div className={styles.controls}>
       <p>{tx("Fictional profiles and comments for the demo.")}</p>
-      <button className={styles.pauseButton} type="button" aria-label={paused ? tx("Resume reviews") : tx("Pause reviews")} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
+      <button className={styles.pauseButton} type="button" aria-label={paused ? tx("Resume reviews") : tx("Pause reviews")} data-squash="" aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
         {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}<span>{paused ? tx("Resume reviews") : tx("Pause reviews")}</span>
       </button>
     </div>

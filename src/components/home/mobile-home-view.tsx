@@ -1,5 +1,6 @@
 "use client";
 
+import { anchorMenu } from "@/components/motion/menu-origin";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -92,12 +93,13 @@ export function MobileHomeView({ onOpenVideo, children }: { children: React.Reac
     const previous = document.documentElement.style.overflow;
     closing.current = false;
     current?.showModal();
+    anchorMenu(trigger.current, menuPanel.current);
     document.documentElement.style.overflow = "hidden";
     const panel = menuPanel.current;
     const backdrop = menuBackdrop.current;
     if (panel && backdrop && typeof panel.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       menuAnimations.current = [
-        panel.animate([{ opacity: 0, transform: "translateY(-16px) scale(.98)" }, { opacity: 1, transform: "translateY(0) scale(1)" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }),
+        panel.animate([{ opacity: 0, transform: "translateY(-10px) scale(.92)" }, { opacity: 1, transform: "translateY(0) scale(1)" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }),
         backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out", fill: "both" }),
       ];
     }

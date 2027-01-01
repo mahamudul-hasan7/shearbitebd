@@ -1,4 +1,5 @@
 "use client";
+import { anchorMenu } from "@/components/motion/menu-origin";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -23,7 +24,9 @@ export function DiscoveryDialog({
     const dialog = ref.current,
       previous = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
+    const opener = document.activeElement;
     dialog?.showModal();
+    if (opener instanceof HTMLButtonElement) anchorMenu(opener, dialog);
     return () => {
       dialog?.close();
       document.documentElement.style.overflow = previous;
@@ -33,7 +36,7 @@ export function DiscoveryDialog({
     <dialog
       ref={ref}
       aria-labelledby={id}
-      className={styles.dialog}
+      className={styles.dialog + " origin-dialog"}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();

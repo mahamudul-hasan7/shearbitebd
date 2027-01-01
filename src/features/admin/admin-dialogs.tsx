@@ -1,10 +1,12 @@
 "use client";
+import { SaveButton } from "@/components/motion/liquid-heart";
+import { HoldConfirm } from "@/components/motion/hold-confirm";
 import { useClock } from "@/lib/hooks/use-clock";
 import { createRequestId } from "@/lib/request-id";
 import { useEffect, useRef, useState } from "react";
 import { RescueProgress } from "@/components/progress/rescue-progress";
 import { apiRequest } from "@/services/http";
-import { Check, ExternalLink, ShieldCheck } from "lucide-react";
+import { ExternalLink, ShieldCheck } from "lucide-react";
 import {
   DocumentFileCard,
   DocumentPreview,
@@ -173,6 +175,7 @@ export function AccountDialog({
       setBusy(false);
     }
   }
+  const ReviewButton = effectiveAction === "REJECT" ? HoldConfirm : SaveButton;
   return (
     <Dialog
       docked={docked}
@@ -332,7 +335,7 @@ export function AccountDialog({
                 >
                   {tx("Reload details")}
                 </Button>
-                <Button
+                <ReviewButton
                   type="submit"
                   variant={effectiveAction === "REJECT" ? "danger" : "primary"}
                   disabled={
@@ -340,10 +343,9 @@ export function AccountDialog({
                     note.trim().length < 12 ||
                     (effectiveAction === "APPROVE" && missingDocument)
                   }
-                  leftIcon={<Check size={16} />}
                 >
                   {tx(busy ? "Saving…" : "Save review")}
-                </Button>
+                </ReviewButton>
               </div>
             </form>
           ) : account.status === "VERIFIED" ? (
@@ -478,6 +480,7 @@ export function ReportDialog({
       setBusy(false);
     }
   }
+  const ReviewButton = choice === "REJECT_FOOD" ? HoldConfirm : SaveButton;
   return (
     <Dialog
       docked={docked}
@@ -583,13 +586,13 @@ export function ReportDialog({
                 >
                   {tx("Reload details")}
                 </Button>
-                <Button
+                <ReviewButton
                   type="submit"
                   variant={choice === "REJECT_FOOD" ? "danger" : "primary"}
                   disabled={busy || note.trim().length < 12}
                 >
                   {tx(busy ? "Saving…" : "Save review")}
-                </Button>
+                </ReviewButton>
               </div>
             </form>
           )}
@@ -781,13 +784,13 @@ export function RescueDialog({
             </p>
           )}
           <div className={s.formActions}>
-            <Button
+            <HoldConfirm
               type="submit"
               variant="danger"
               disabled={busy || stale || note.trim().length < 12}
             >
               {tx(busy ? "Closing…" : "Discard and close rescue")}
-            </Button>
+            </HoldConfirm>
           </div>
         </form>
       )}

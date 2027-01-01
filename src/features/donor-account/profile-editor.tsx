@@ -1,9 +1,10 @@
 "use client";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, RefreshCw, Save, ShieldCheck, ArrowLeft } from "lucide-react";
+import { RefreshCw, ShieldCheck, ArrowLeft } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -201,14 +202,13 @@ export function ProfileEditor() {
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             <ButtonLink href={ROUTES.donor.profile} variant="ghost" size="md" className="justify-center">
               {tx("বাতিল করুন")}</ButtonLink>
-            <Button
+            <SaveButton
               type="submit"
               disabled={saving}
               className="justify-center"
-              leftIcon={saved ? <CheckCircle2 className="size-4" /> : <Save className="size-4" />}
             >
               {saving ? tx("সংরক্ষণ করা হচ্ছে…") : tx("পরিবর্তনগুলো সংরক্ষণ করুন")}
-            </Button>
+            </SaveButton>
           </div>
         </form>
       )}

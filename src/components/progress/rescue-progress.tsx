@@ -120,7 +120,7 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
           </button>
         )}
         {moving && (
-          <button type="button" className={styles.motion} aria-pressed={paused}
+          <button type="button" className={styles.motion} data-squash="" aria-pressed={paused}
             title={tx(paused ? "Play animation" : "Pause animation")}
             aria-label={tx(paused ? "Play animation" : "Pause animation")} onClick={() => setPaused(value => !value)}>
             {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}

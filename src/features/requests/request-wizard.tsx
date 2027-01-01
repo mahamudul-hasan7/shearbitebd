@@ -1,11 +1,13 @@
 "use client";
+import { ConfirmAction } from "@/components/motion/confirm-action";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { createRequestId } from "@/lib/request-id";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { formatUiNumber, formatUiTime, getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { isNoKnownAllergens } from "@/lib/i18n/food-input";
 
-import { ArrowLeft, ArrowRight, ClipboardList, RotateCcw, Save, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList, RotateCcw, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { RequestFoodDetailsStep, RequestInfoStep, RequestLocationStep, RequestQuantityTimeStep, RequestReviewStep } from "@/components/request/request-form-steps";
@@ -143,7 +145,6 @@ export function FoodRequestWizard() {
   }
 
   function resetDraft() {
-    if (!window.confirm(tx("Clear this food request draft and start again?"))) return;
     try { window.sessionStorage.removeItem(draftStorageKey); } catch { /* Reset the form even when storage is unavailable. */ }
     setDraft((current) => ({ ...createInitialFoodRequestDraft(), deliveryAddressId: current.deliveryAddressId, addressLine: current.addressLine, area: current.area, city: current.city, landmark: current.landmark }));
     setCurrentStep(1);
@@ -252,8 +253,8 @@ export function FoodRequestWizard() {
                       <Button type="button" variant="outline" size="sm" className="sm:h-11 sm:px-5 sm:text-sm" leftIcon={<ArrowLeft className="size-4" />} onClick={goBack}>
                         {tx("Back")}</Button>
                     )}
-                    <Button type="button" variant="ghost" size="sm" className="sm:h-11 sm:px-4 sm:text-sm" leftIcon={<Save className="size-4" />} onClick={saveDraft}>
-                      {tx("Save draft")}</Button>
+                    <SaveButton type="button" variant="ghost" size="sm" className="sm:h-11 sm:px-4 sm:text-sm" onClick={saveDraft}>
+                      {tx("Save draft")}</SaveButton>
                   </div>
                   <div className="flex w-full items-center sm:w-auto">
                     {currentStep < 5 ? (
@@ -291,7 +292,9 @@ export function FoodRequestWizard() {
                   </div>
                 </div>
                 <p className="leading-6 text-muted-600">{tx("A request asks the network to find a match. It does not reserve an existing donation or create a claim.")}</p>
-                <Button type="button" size="sm" variant="ghost" leftIcon={<RotateCcw className="size-4" />} onClick={resetDraft}>{tx("Clear saved draft")}</Button>
+                <ConfirmAction label={tx("Clear saved draft")} description={tx("Clear this food request draft and start again?")} onConfirm={resetDraft}>
+              {(open) => <Button type="button" size="sm" variant="ghost" leftIcon={<RotateCcw className="size-4" />} aria-haspopup="dialog" onClick={open}>{tx("Clear saved draft")}</Button>}
+            </ConfirmAction>
               </CardContent>
             </Card>
           </aside>

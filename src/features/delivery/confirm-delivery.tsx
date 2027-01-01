@@ -1,4 +1,5 @@
 "use client";
+import { SaveButton } from "@/components/motion/liquid-heart";
 import { useClock } from "@/lib/hooks/use-clock";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -378,9 +379,9 @@ function ReceiptForm({ claimId }: { claimId: string }) {
                       onBusyChange={setUploading}
                       disabled={busy}
                     />
-                    <Button fullWidth type="submit" disabled={busy || uploading}>
+                    <SaveButton fullWidth type="submit" disabled={busy || uploading}>
                       {busy ? tx("Saving…") : tx("Save receipt")}
-                    </Button>
+                    </SaveButton>
                   </CardContent>
                 </Card>
               </form>

@@ -1,0 +1,60 @@
+/* Preserve native keyboard, form and touch behavior. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(input:is([type="checkbox"], [type="radio"]), button[data-squash]) {
+    transition: scale 240ms cubic-bezier(.25, 1.65, .45, 1);
+  }
+  input:is([type="checkbox"], [type="radio"]):enabled:active,
+  label:active input:is([type="checkbox"], [type="radio"]):enabled,
+  button[data-squash]:enabled:active {
+    scale: 1.18 .8;
+  }
+  .origin-panel, dialog.origin-dialog[open] {
+    animation: control-open 210ms cubic-bezier(.22, 1, .32, 1);
+  }
+  details[open]:not(:has(> .origin-panel))::details-content {
+    transform-origin: top left;
+    animation: control-open 190ms cubic-bezier(.22, 1, .32, 1);
+  }
+}
+
+/* Keep the OS picker on touch screens and browsers without customizable select. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    select:not([multiple], [size]) {
+      align-items: center;
+      min-inline-size: 0;
+    }
+    select:not([multiple], [size]),
+    select:not([multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+    select:not([multiple], [size])::picker(select) {
+      max-block-size: min(42dvh, 22rem);
+      margin-block: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid #cfe5df;
+      background: white;
+      color: #173833;
+      box-shadow: 0 12px 28px -12px #00372940;
+      transform-origin: center top;
+    }
+    select:not([multiple], [size]):open::picker(select) {
+      animation: control-open 190ms cubic-bezier(.22, 1, .32, 1);
+    }
+    select:not([multiple], [size]) option {
+      padding: .5rem .75rem;
+      border-radius: 8px;
+      white-space: normal;
+    }
+    select:not([multiple], [size]) option:is(:checked, :hover, :focus) {
+      background: #e2f6ee;
+      color: #005343;
+    }
+  }
+}
+
+@keyframes control-open {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
