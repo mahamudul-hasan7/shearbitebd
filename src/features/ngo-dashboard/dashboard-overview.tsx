@@ -19,10 +19,11 @@ export function Capacity({ used, limit }: { used?: number; limit: number }) {
   const n = (v: number) => v.toLocaleString(bn ? "bn-BD" : "en-BD");
   const known = used !== undefined && limit > 0;
   const ratio = known ? Math.round((used / limit) * 100) : 0;
+  const remaining = known ? Math.max(0, limit - used) : undefined;
   return (
     <section className="panel cap" data-testid="ngo-daily-capacity">
       <div className="bar">
-        <h2>{bn ? "আজকের ধারণক্ষমতা" : "Today’s capacity"}</h2>
+        <h2>{bn ? "দৈনিক খাবার সংগ্রহ" : "Daily Food Collection"}</h2>
         <ChartPie size={18} />
       </div>
       <div className="meter">
@@ -40,14 +41,26 @@ export function Capacity({ used, limit }: { used?: number; limit: number }) {
             <small>{bn ? "ব্যবহৃত" : "Used"}</small>
           </div>
         </div>
-        <div className="captext">
-          <strong>{known ? n(Math.max(0, limit - used)) : "—"}</strong>
-          <p>
-            {bn
-              ? "বেলার খাবার নেওয়ার জায়গা বাকি"
-              : "meals left in today’s plan"}
-          </p>
-        </div>
+        <p className="captext">
+          {remaining === undefined ? (
+            bn
+              ? "আজকের হিসাব পাওয়া যাচ্ছে না।"
+              : "Today’s estimate is unavailable."
+          ) : remaining === 0 ? (
+            bn
+              ? "আজকের সংগ্রহের লক্ষ্য পূরণ হয়েছে।"
+              : "Today’s collection target is met."
+          ) : bn ? (
+            <>
+              আজ আরও <strong>{n(remaining)} জনের</strong> খাবার সংগ্রহ করতে পারবেন।
+            </>
+          ) : (
+            <>
+              You can collect <strong>{n(remaining)}</strong> more{" "}
+              {remaining === 1 ? "meal" : "meals"} today
+            </>
+          )}
+        </p>
       </div>
       <div className="totals">
         <div className="bar">
