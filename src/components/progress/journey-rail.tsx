@@ -26,26 +26,19 @@ const FLOCK = [
 ] as const;
 
 // Decorative only. The ordered list (or the dashboard summary) carries the accessible status.
-export function JourneyRail({ model, moving, scenic = false, small = false, travelling = false }: {
+export function JourneyRail({ model, moving, scenic = false, small = false, travelling = false, selfPickup = false }: {
   model: ReturnType<typeof buildRescueProgress>;
   moving: boolean;
   scenic?: boolean;
   small?: boolean;
   travelling?: boolean;
+  selfPickup?: boolean;
 }) {
   const { steps, state, index } = model;
   const stopIcon = state === "cancelled" ? Ban : state === "expired" ? Clock3 : state === "paused" ? ShieldAlert : null;
-  const onBike = ["rider", "pickup", "assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "at_dropoff"].includes(steps[index].id);
+  const onBike = !selfPickup && ["rider", "pickup", "assigned", "en_route_pickup", "at_pickup", "cargo_loaded", "en_route_dropoff", "at_dropoff"].includes(steps[index].id);
   const Marker = stopIcon ?? (state === "complete" ? Check : stepIcons[steps[index].icon]);
-  const isTravelling = travelling && onBike && !stopIcon;
-  const isRidingActive = moving && state === "active" && isTravelling;
-  const showDashedRoute = state === "active" && index < steps.length - 1 && (onBike || steps[index].id === "claimed");
-  const stepSpan = steps.length > 1 ? 100 / (steps.length - 1) : 0;
-  // During active travel on the 6-step donor/NGO rail, position the decorative bike midway toward the next milestone.
-  const vehiclePosition = model.scope !== "rider" && isTravelling && index < steps.length - 1
-    ? Math.min(100, model.position + stepSpan * 0.46)
-    : model.position;
-  const routeWidth = Math.max(0, Math.min(stepSpan, 100 - model.position));
+  const animate = moving && state === "active";
 
   return (
     <div
@@ -57,23 +50,20 @@ export function JourneyRail({ model, moving, scenic = false, small = false, trav
       aria-hidden="true"
       style={{
         "--position": model.position + "%",
-        "--vehicle-position": vehiclePosition + "%",
-        "--route-width": routeWidth + "%",
         "--step-count": steps.length,
       } as CSSProperties}
     >
       {scenic && (
         <JourneyScene
-          activeRide={isRidingActive}
+          animate={animate}
+          riding={travelling && onBike && !stopIcon}
           showBike={onBike && !stopIcon}
-          showWind={isRidingActive}
           markerKey={`${state}-${steps[index].id}`}
           Marker={Marker}
         />
       )}
       <div className={styles.line}>
         <div className={styles.fill} />
-        {showDashedRoute && <div className={styles.route} data-testid="journey-route-dashed" />}
       </div>
       {steps.map((step) => {
         const Icon = step.current ? Marker : step.done ? Check : stepIcons[step.icon];
@@ -88,15 +78,15 @@ export function JourneyRail({ model, moving, scenic = false, small = false, trav
 }
 
 function JourneyScene({
-  activeRide,
+  animate,
+  riding,
   showBike,
-  showWind,
   markerKey,
   Marker,
 }: {
-  activeRide: boolean;
+  animate: boolean;
+  riding: boolean;
   showBike: boolean;
-  showWind: boolean;
   markerKey: string;
   Marker: typeof Check;
 }) {
@@ -119,7 +109,7 @@ function JourneyScene({
   const leg1Ref = useRef<SVGPathElement>(null);
   const shoe0Ref = useRef<SVGPathElement>(null);
   const shoe1Ref = useRef<SVGPathElement>(null);
-  const clockRef = useRef(0);
+  const clockRef = useRef({ sky: 0, ride: 0 });
 
   // Keep the sun circular as the skyline stretches across desktop and mobile widths.
   useEffect(() => {
@@ -137,12 +127,16 @@ function JourneyScene({
     return () => observer.disconnect();
   }, []);
 
-  // Exact 1:1 requestAnimationFrame parallax, wing-morphing birds, road lane, and IK pedaling engine.
+  // Only the sky and the rider's breathing continue while waiting at a checkpoint.
   useEffect(() => {
-    const paint = (t: number) => {
-      SCENERY_RATES.forEach(([, rate], i) => {
+    const clock = clockRef.current;
+    const paint = (initial = false) => {
+      const { sky: t, ride } = clock;
+      SCENERY_RATES.forEach(([id, rate], i) => {
+        if (!initial && !riding && id !== "clouds") return;
+        const elapsed = id === "clouds" ? t : ride;
         const layer = layerRefs.current[i];
-        if (layer) layer.setAttribute("transform", `translate(${(-(t * rate % 600)).toFixed(3)} 15)`);
+        if (layer) layer.setAttribute("transform", `translate(${(-(elapsed * rate % 600)).toFixed(3)} 15)`);
       });
 
       FLOCK.forEach((cfg, i) => {
@@ -168,15 +162,17 @@ function JourneyScene({
         );
       });
 
-      const a = t * 5.65;
+      if (!showBike) return;
+      const a = ride * 5.65;
+      const bob = riding ? Math.sin(2 * a) * 0.65 : Math.sin(t * 1.9) * 1.4;
+      upperRef.current?.setAttribute("transform", `translate(0 ${bob})`);
+      if (!initial && !riding) return;
+
       const rotation = (a * 1.55 * 180) / Math.PI % 360;
       frontWheelRef.current?.setAttribute("transform", `rotate(${rotation})`);
       backWheelRef.current?.setAttribute("transform", `rotate(${rotation})`);
-
-      const bob = Math.sin(2 * a) * 0.65;
-      upperRef.current?.setAttribute("transform", `translate(0 ${bob})`);
       windRef.current?.setAttribute("opacity", String(0.63 + 0.32 * Math.cos(a)));
-      sceneRef.current?.style.setProperty("--lane", `${-(t * 100 % 26)}px`);
+      sceneRef.current?.style.setProperty("--lane", `${-(ride * 100 % 26)}px`);
 
       for (let i = 0; i < 2; i++) {
         const r = a + i * Math.PI;
@@ -200,43 +196,39 @@ function JourneyScene({
       }
     };
 
-    paint(clockRef.current);
-
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!activeRide || media.matches) return;
+    paint(true);
+    if (!animate) return;
 
     let raf = 0;
     let last = 0;
     const tick = (now: number) => {
-      if (document.hidden) {
-        last = 0;
-      } else {
-        if (last) clockRef.current += Math.min(50, now - last) / 1000;
+      if (!last) last = now;
+      const elapsed = now - last;
+      // The slower idle scene needs fewer repaints on mobile.
+      if (riding || elapsed >= 1000 / 30) {
+        const seconds = Math.min(80, elapsed) / 1000;
+        clock.sky += seconds;
+        if (riding) clock.ride += seconds;
         last = now;
-        paint(clockRef.current);
+        paint();
       }
-      raf = window.requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
-    const onMotionChange = () => {
-      if (media.matches) {
-        window.cancelAnimationFrame(raf);
-        raf = 0;
-      } else if (!raf) {
-        last = 0;
-        raf = window.requestAnimationFrame(tick);
-      }
+    const syncVisibility = () => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!document.hidden) raf = requestAnimationFrame(tick);
     };
-    media.addEventListener("change", onMotionChange);
-    raf = window.requestAnimationFrame(tick);
-
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
     return () => {
-      window.cancelAnimationFrame(raf);
-      media.removeEventListener("change", onMotionChange);
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", syncVisibility);
     };
-  }, [activeRide, showBike]);
+  }, [animate, riding, showBike]);
 
   return (
-    <div ref={sceneRef} className={styles.scene} data-travelling={activeRide}>
+    <div ref={sceneRef} className={styles.scene} data-travelling={animate && riding}>
       <div className={styles.scenery} data-testid="journey-scenery">
         <svg ref={svgRef} className={styles.dhaka} viewBox="0 0 600 125" preserveAspectRatio="none" fill="none" focusable="false">
           <defs>
@@ -263,6 +255,7 @@ function JourneyScene({
           <g>
             {FLOCK.map((cfg, i) => (
               <g
+                data-bird=""
                 key={i}
                 ref={(el) => { birdRefs.current[i] = el; }}
                 fill={cfg.fill}
@@ -289,7 +282,7 @@ function JourneyScene({
               </g>
             </defs>
             <ellipse cx="59" cy="88" rx="53" ry="3" fill="#0d4b3a" opacity="0.18" />
-            <g ref={windRef} stroke="#248564" strokeWidth="2.2" style={{ display: showWind ? undefined : "none" }}>
+            <g ref={windRef} stroke="#248564" strokeWidth="2.2" style={{ display: riding ? undefined : "none" }}>
               <path d="M4 31H19M10 38H22M1 45H13" />
             </g>
             <g transform="translate(27 68)"><use ref={backWheelRef} href={`#${rimId}`} /></g>
@@ -303,7 +296,7 @@ function JourneyScene({
             <path ref={pedalsRef} d="M64 68L46 68" stroke="#123b34" strokeWidth="3" />
             <path ref={leg1Ref} d="M44 39 60 54 48 69" strokeWidth="8.5" stroke="#142e3b" />
             <path ref={shoe1Ref} d="M44 68l8 1" strokeWidth="5" stroke="#09382e" />
-            <g ref={upperRef}>
+            <g ref={upperRef} data-rider-body="">
               <path d="m44 36 8-16q5-7 13-2l6 8-17 18-10-3Z" fill="#0b7759" stroke="#084d40" strokeWidth="2" />
               <path d="M52 22 43 36l9 3 7-9" fill="#079369" />
               <g transform="rotate(10 34 22)">

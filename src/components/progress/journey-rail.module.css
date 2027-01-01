@@ -11,7 +11,7 @@
   align-items: center;
   padding-top: var(--sky);
 }
-.rail[data-scenic="true"] { --sky: clamp(102px, 26cqi, 163px); }
+.rail[data-scenic="true"] { --sky: clamp(64px, 17cqi, 103px); }
 .rail[data-small="true"] { --diameter: 20px; }
 .rail[data-state="complete"] { --accent: #087957; }
 .rail[data-state="paused"], .rail[data-state="expired"] { --accent: #915708; --pale: #fff5d8; }
@@ -35,14 +35,6 @@
   width: var(--position);
   background: #09805b;
 }
-.route {
-  position: absolute;
-  left: var(--position);
-  top: 0;
-  height: 100%;
-  width: var(--route-width, 20%);
-  background: repeating-linear-gradient(to right, var(--accent) 0 5px, transparent 5px 9px);
-}
 .scene {
   height: var(--sky);
   top: 0;
@@ -50,7 +42,7 @@
 }
 .scenery {
   position: absolute;
-  inset: 0 -6% 0;
+  inset: 0 -10% 0;
   overflow: hidden;
   background: linear-gradient(#ffffff00, #ebf9f657 35%, #deefe7 90%, #ebf8f5);
   border-radius: 15px 15px 6px 6px;
@@ -61,9 +53,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 7px;
+  bottom: 4px;
   width: 100%;
-  height: 95%;
+  height: calc(100% - 4px);
   display: block;
 }
 .road {
@@ -71,7 +63,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 9px;
+  height: 5px;
   border-top: 1px solid #80b7a7;
   background: #c7e4db;
   overflow: hidden;
@@ -79,17 +71,17 @@
 .road::after {
   content: "";
   position: absolute;
-  top: 4px;
+  top: 2px;
   left: 0;
   width: 110%;
-  height: 2px;
+  height: 1px;
   background: repeating-linear-gradient(to right, #fff 0 12px, transparent 12px 26px);
   transform: translateX(var(--lane, 0px));
 }
 .traveller {
   position: absolute;
-  left: var(--vehicle-position, var(--position));
-  bottom: 4px;
+  left: var(--position);
+  bottom: 1px;
   transform: translateX(-50%);
   display: flex;
   align-items: flex-end;
@@ -97,14 +89,14 @@
   filter: drop-shadow(0 1px 2px #fff);
 }
 .bike {
-  width: clamp(75px, 19cqi, 115px);
+  width: clamp(57px, 14cqi, 80px);
   height: auto;
   display: block;
 }
 .pin {
   display: grid;
   place-items: center;
-  width: clamp(40px, 11cqi, 56px);
+  width: 36px;
   aspect-ratio: 1;
   color: white;
   background: var(--accent);
@@ -127,19 +119,13 @@
   color: #58716b;
   background: white;
 }
-.rail[data-scenic="true"] .point {
-  margin-top: 11px;
-}
-.rail[data-scenic="true"] .line {
-  top: calc(var(--sky) + 11px + var(--diameter) / 2 - 1.5px);
-}
 .point svg { width: 58%; height: 58%; }
 .point[data-done="true"] { color: white; background: #087957; border-color: #087957; }
 .point[data-current="true"] {
-  color: var(--accent);
-  background: white;
-  border: 2px solid var(--accent);
-  box-shadow: 0 0 0 4px var(--pale);
+  color: white;
+  background: var(--accent);
+  border-color: white;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--pale);
 }
 .rail[data-state="complete"] .point[data-current="true"] {
   color: white;
@@ -154,7 +140,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .rail[data-moving="true"] .fill { transition: width 0.74s ease; }
-  .rail[data-moving="true"] .route { transition: left 0.74s ease, width 0.74s ease; }
   .rail[data-moving="true"] .traveller { transition: left 0.8s cubic-bezier(0.3, 0.05, 0.2, 1); }
   .rail[data-state="active"][data-moving="true"] .point[data-current="true"]::before {
     content: "";

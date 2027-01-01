@@ -1,12 +1,19 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { buildRescueProgress, type RescueProgressInput } from "@/lib/rescue-progress";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { JourneyRail, stepIcons } from "./journey-rail";
 import styles from "./rescue-progress.module.css";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeToMotion(notify: () => void) {
+  const preference = window.matchMedia(motionQuery);
+  preference.addEventListener("change", notify);
+  return () => preference.removeEventListener("change", notify);
+}
 
 const badges = { active: "Ongoing", complete: "Completed", paused: "Under review", cancelled: "Cancelled", expired: "Expired", draft: "Draft" };
 const labels: Record<string, [string, string]> = {
@@ -38,7 +45,12 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
   const model = buildRescueProgress(input);
   const { state, steps, index } = model;
   const stopped = state === "paused" || state === "cancelled" || state === "expired";
-  const moving = state === "active" && !stale;
+  const reducedMotion = useSyncExternalStore(
+    subscribeToMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => true,
+  );
+  const moving = state === "active" && !stale && !reducedMotion;
   const travelling = input.routeStage === "en_route_pickup" || input.routeStage === "en_route_dropoff";
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   const number = (n: number) => n.toLocaleString(locale);
@@ -65,8 +77,13 @@ export function RescueProgress({ label = "Rescue progress", stale = false, compa
           </div>
         )}
       </div>
-      <JourneyRail model={model} scenic={journey && !compact} travelling={travelling}
-        moving={!paused && !stale && (moving || state === "complete")} />
+      <JourneyRail
+        model={model}
+        scenic={journey && !compact}
+        selfPickup={input.selfPickup}
+        travelling={travelling}
+        moving={!paused && !stale && !reducedMotion && (moving || state === "complete")}
+      />
       <ol id={stepsId} className={styles.steps} style={{ "--step-count": steps.length } as CSSProperties} aria-label={tx("Confirmed rescue steps")}>
         {steps.map((step) => {
           const Icon = stepIcons[step.icon];
