@@ -58,10 +58,13 @@
   flex-shrink: 0;
 }
 .sidebar {
-  background: var(--role-sidebar);
+  /* Keep the fixed sidebar independent of the scrolling backdrop. */
+  background: linear-gradient(180deg, #103b32, #21634f);
   color: #ffffff;
   border-color: var(--role-sidebar-border);
-  box-shadow: 4px 0 28px rgb(2 44 34 / 12%);
+  box-shadow:
+    inset -1px 0 0 rgb(255 255 255 / 20%),
+    8px 0 36px rgb(2 44 34 / 24%);
 }
 .sidebarSectionLabel {
   padding: 0 14px;
@@ -451,14 +454,6 @@
   width: 320px;
   height: 320px;
   background: radial-gradient(circle, rgb(251 191 36 / 28%), rgb(245 158 11 / 10%) 72%, transparent);
-}
-
-.theme .sidebar {
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  box-shadow:
-    inset -1px 0 0 rgb(255 255 255 / 20%),
-    8px 0 36px rgb(2 44 34 / 24%);
 }
 
 .theme .header {
