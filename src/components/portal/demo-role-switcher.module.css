@@ -88,6 +88,17 @@
     --offset: 16px;
     right: 16px;
   }
+  /* The rider's full-width timeline reaches the right edge of the workspace. */
+  :global(body:has([data-view="trip"])) .switcher {
+    right: max(5px, env(safe-area-inset-right));
+  }
+  :global(body:has([data-view="trip"])) .trigger {
+    width: 44px;
+    padding: 0;
+  }
+  :global(body:has([data-view="trip"])) .trigger > span {
+    display: none;
+  }
   [data-portal-shell]:has([data-sticky-actions]) .switcher {
     --offset: 110px;
   }

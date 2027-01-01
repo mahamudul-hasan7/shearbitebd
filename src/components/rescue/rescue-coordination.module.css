@@ -584,7 +584,11 @@
 }
 
 @media (min-width: 1024px) and (min-height: 720px) {
+  /* Keep the task pinned only within the map row, above the progress panel. */
   .journey[data-view="trip"] .journeyAction {
+    align-self: stretch;
+  }
+  .journey[data-view="trip"] .journeyAction > :only-child {
     position: sticky;
     top: 76px;
     align-self: start;
