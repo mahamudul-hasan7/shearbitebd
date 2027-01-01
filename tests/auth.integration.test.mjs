@@ -1189,25 +1189,71 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     return page;
   }
   const panel = (page) => page.getByTestId("rescue-progress");
-  async function checkScenery(page, running) {
+  async function checkScenery(page, mode) {
     const scenery = panel(page).getByTestId("journey-scenery");
     await scenery.waitFor();
-    // The scenery uses requestAnimationFrame to paint SVG attributes, not CSS animations.
     const frames = await scenery.evaluate(async node => {
+      const scene = node.parentElement;
+      const values = (selector, key) => [...scene.querySelectorAll(selector)].map(el => el.getAttribute(key));
       const snapshot = () => ({
-        layers: [...node.querySelectorAll("[data-layer]")].map(layer => layer.getAttribute("transform")),
-        birds: [...node.querySelectorAll("svg > g > g")].map(bird => bird.getAttribute("transform")),
-        wings: [...node.querySelectorAll("svg > g > g > path:first-child")].map(wing => wing.getAttribute("d")),
+        clouds: values('[data-layer="clouds"]', "transform"),
+        layers: values('[data-layer]:not([data-layer="clouds"])', "transform"),
+        birds: values("[data-bird]", "transform"),
+        wings: values("[data-bird] > path:first-child", "d"),
+        body: values("[data-rider-body]", "transform"),
+        wheels: values('use[href^="#"]', "transform"),
+        lane: scene.style.getPropertyValue("--lane"),
       });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const before = snapshot();
-      await new Promise(resolve => setTimeout(resolve, 240));
+      await new Promise(resolve => setTimeout(resolve, 320));
       return [before, snapshot()];
     });
     assert.ok(frames[0].layers.length >= 3 && frames[0].birds.length >= 2 && frames[0].wings.length >= 2);
-    for (const key of ["layers", "birds", "wings"]) {
-      if (running) assert.notDeepEqual(frames[0][key], frames[1][key], key + " should move");
-      else assert.deepEqual(frames[0][key], frames[1][key], key + " should stay still");
+    if (mode !== "stopped") assert.equal(frames[0].wheels.length, 2);
+    for (const key of Object.keys(frames[0])) {
+      const moves = mode === "riding" || (mode === "idle" && ["clouds", "birds", "wings", "body"].includes(key));
+      const message = page.url() + " " + mode + " " + key;
+      if (moves) assert.notDeepEqual(frames[0][key], frames[1][key], message + " should move");
+      else assert.deepEqual(frames[0][key], frames[1][key], message + " should stay still");
     }
+  }
+  async function checkRoles(roles, mode) {
+    for (const width of [390, 1280]) {
+      for (const [role, page] of Object.entries(roles)) {
+        await page.setViewportSize({ width, height: 900 });
+        await panel(page).scrollIntoViewIfNeeded();
+        await checkScenery(page, mode);
+        const metrics = await panel(page).evaluate(root => {
+          const scene = root.querySelector("[data-travelling]");
+          const bike = scene.querySelector("[data-rider-body]").ownerSVGElement.getBoundingClientRect();
+          const point = root.querySelector('[data-current="true"]').getBoundingClientRect();
+          return {
+            offset: Math.abs((bike.left + bike.right - point.left - point.right) / 2),
+            height: scene.offsetHeight,
+            zoom: Number(getComputedStyle(document.documentElement).zoom),
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        const label = role + " " + mode + " " + width + " " + JSON.stringify(metrics);
+        assert.ok(metrics.offset < 2 && metrics.height >= 64 && metrics.height <= 103, label);
+        assert.ok(metrics.overflow <= 1, label);
+        assert.equal(metrics.zoom, width < 768 ? 0.8 : 1, label);
+        assert.equal(await panel(page).locator("li").count(), 6);
+        assert.equal(await panel(page).getByTestId("journey-route-dashed").count(), 0);
+        if (role === "rider" && width >= 1024) {
+          const task = await page.getByTestId("rider-current-task").boundingBox();
+          const progress = await panel(page).boundingBox();
+          assert.ok(task.y + task.height <= progress.y, "Mission actions stay above progress");
+          const toggle = await page.getByTestId("demo-role-toggle").boundingBox();
+          const last = await panel(page).locator("li").last().boundingBox();
+          if (toggle) assert.ok(toggle.x >= last.x + last.width || toggle.y >= last.y + last.height ||
+            toggle.y + toggle.height <= last.y, "Switch clears the final checkpoint");
+        }
+        await panel(page).screenshot({ path: `${artifacts}/${role}-${mode}-${width}.png` });
+      }
+    }
+    console.log("Checked all four roles at 390 and 1280px:", mode);
   }
   async function phase(page, id, state = "active") {
     await page.locator(`[data-testid="rescue-progress"][data-phase="${id}"][data-state="${state}"]`).waitFor({ timeout: 15_000 });
@@ -1232,28 +1278,32 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     await ngo.goto(`/ngo/claims/${r.claim.id}`);
     await rider.goto(`/volunteer/missions/mission-${r.claim.id}`);
     await Promise.all([phase(donor, "rider"), phase(ngo, "rider"), phase(rider, "rider")]);
-    for (const page of [donor, ngo, rider]) {
+    const roles = { donor, ngo, rider, admin };
+    await checkRoles(roles, "idle");
+    for (const page of Object.values(roles)) {
       await panel(page).getByRole("button", { name: uiName("Pause animation"), exact: true }).click();
       assert.equal(await panel(page).getAttribute("data-motion"), "paused");
+      await checkScenery(page, "stopped");
       await panel(page).getByRole("button", { name: uiName("Play animation"), exact: true }).click();
       assert.equal(await panel(page).getAttribute("data-motion"), "running");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     }
-    await checkScenery(rider, false);
+    await rider.setViewportSize({ width: 390, height: 900 });
     // Use the real rider action. Other devices must update without reload.
     await rider.getByRole("button", { name: uiName("Start pickup trip"), exact: true }).click();
     await phase(rider, "rider");
     await panel(rider).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor();
     await Promise.all([donor, ngo].map((page) => panel(page).getByRole("heading", { name: uiName("Travelling to pickup"), exact: true }).waitFor({ timeout: 15_000 })));
-    await checkScenery(rider, true);
+    await checkRoles(roles, "riding");
+    await rider.setViewportSize({ width: 390, height: 900 });
     await panel(rider).getByRole("button", { name: uiName("Pause animation"), exact: true }).click();
-    await checkScenery(rider, false);
+    await checkScenery(rider, "stopped");
     await panel(rider).getByRole("button", { name: uiName("Play animation"), exact: true }).click();
-    await checkScenery(rider, true);
+    await checkScenery(rider, "riding");
     await rider.getByRole("button", { name: uiName("I have arrived at pickup"), exact: true }).click();
     await phase(rider, "rider");
     await panel(rider).getByRole("heading", { name: uiName("At donor location"), exact: true }).waitFor();
-    await checkScenery(rider, false);
+    await checkScenery(rider, "idle");
     const pickupCode = await issue(r, "PICKUP");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(pickupCode);
     await rider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).click();
@@ -1292,10 +1342,12 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     await rider.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await panel(rider).getByRole("button", { name: uiName("Pause animation"), exact: true }).isVisible(), false);
     assert.equal(await panel(rider).evaluate((root) => [...root.querySelectorAll("*")].some((node) => getComputedStyle(node).animationName !== "none")), false);
+    await checkScenery(rider, "stopped");
     await rider.emulateMedia({ reducedMotion: "no-preference" });
+    await checkScenery(rider, "riding");
     await rider.getByRole("button", { name: uiName("I have arrived at the NGO"), exact: true }).click();
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).waitFor();
-    await checkScenery(rider, false);
+    await checkScenery(rider, "idle");
     const deliveryCode = await issue(r, "DELIVERY");
     await rider.getByLabel(uiName("Six-digit handover code"), { exact: true }).fill(deliveryCode);
     await rider.getByRole("button", { name: uiName("Confirm delivery"), exact: true }).click();
@@ -1305,6 +1357,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     await saveReceipt(r);
     assert.equal((await distribute(r, await distributionInput(r))).status, 201);
     await Promise.all([phase(donor, "distributed", "complete"), phase(ngo, "distributed", "complete"), phase(admin, "distributed", "complete")]);
+    await checkScenery(admin, "stopped");
     assert.equal(await panel(admin).locator("li time").count(), 6);
     assert.equal(await panel(admin).locator("li[data-done=true]").count(), 6);
     await panel(admin).screenshot({ path: `${artifacts}/admin-distributed.png` });
@@ -1323,6 +1376,7 @@ test("browser animated rescue progress follows real handovers across donor NGO a
     assert.equal((await reportIncident(paused, paused.ngo)).status, 201);
     await heldRider.goto(`/volunteer/missions/mission-${paused.claim.id}`);
     await phase(heldRider, "rider", "paused");
+    await checkScenery(heldRider, "stopped");
     assert.equal(await panel(heldRider).getAttribute("data-motion"), "paused");
     assert.equal(await heldRider.getByRole("button", { name: uiName("Confirm pickup"), exact: true }).count(), 0);
     await panel(heldRider).screenshot({ path: `${artifacts}/rider-incident-paused.png` });
