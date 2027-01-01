@@ -1,4 +1,5 @@
 "use client";
+import { useMenuOrigin } from "@/components/motion/menu-origin";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import { VolunteerDutySwitch } from "@/features/volunteer-dashboard/volunteer-duty-switch";
@@ -41,6 +42,8 @@ export function ProfilePopover({
   const container = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
 
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useMenuOrigin(open, trigger);
   const isExpanded = open && !closing;
 
   const closeImmediate = useCallback(() => {
@@ -151,6 +154,7 @@ export function ProfilePopover({
   return (
     <div className="relative" ref={container}>
       <button
+        ref={trigger}
         type="button"
         aria-label={tx("Open account menu")}
         aria-expanded={isExpanded}
@@ -178,6 +182,7 @@ export function ProfilePopover({
       </button>
       {open && (
         <div
+          ref={panel}
           role="dialog"
           aria-label={tx("User Account Settings")}
           data-closing={closing ? "true" : undefined}

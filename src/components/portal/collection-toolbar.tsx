@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -87,7 +88,7 @@ export function CollectionFilterTabs<T extends string>({
           <ChevronDown size={16} aria-hidden="true" />
         </span>
       </button>
-      <div id={listId} className={styles.tabs} data-expanded={expanded}>
+      <GlideTabs tone="filter" id={listId} className={styles.tabs} data-expanded={expanded}>
         {options.map((option) => {
           const active = value === option.id;
           return (
@@ -107,7 +108,7 @@ export function CollectionFilterTabs<T extends string>({
             </button>
           );
         })}
-      </div>
+      </GlideTabs>
     </div>
   );
 }

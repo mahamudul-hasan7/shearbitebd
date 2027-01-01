@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { ReviewQueue } from "@/components/dashboard/review-queue";
 
 import { useState } from "react";
@@ -343,7 +344,7 @@ export function DonorDashboard() {
                     title="Your donations"
                     href={ROUTES.donor.donations}
                   />
-                  <div
+                  <GlideTabs tone="soft"
                     className={styles.filters}
                     role="group"
                     aria-label={tx("Donation list filters")}
@@ -372,7 +373,7 @@ export function DonorDashboard() {
                       {tx("Expired")}
                       <span>{number(expired.length)}</span>
                     </button>
-                  </div>
+                  </GlideTabs>
                   {listings.length ? (
                     <ul key={activeTab} className={styles.postGrid}>
                       {listings.map((donation) => {

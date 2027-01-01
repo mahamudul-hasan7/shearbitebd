@@ -1,8 +1,8 @@
 "use client";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import {
   ArrowUpRight,
-  Bookmark,
   Check,
   ChevronDown,
   Clock3,
@@ -106,7 +106,7 @@ export function DonationDiscoveryCard({
               aria-pressed={saved}
               onClick={onToggleSaved}
             >
-              <Bookmark size={19} fill={saved ? "currentColor" : "none"} />
+              <LiquidHeart saved={saved} size={19} />
             </button>
           </div>
           <h3>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMenuOrigin } from "@/components/motion/menu-origin";
 import { useEffect, useId, useRef, useState } from "react";
 import { focusedPortalPath } from "@/components/navigation/navigation-state";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const panel = useMenuOrigin(open, trigger);
   const [busyRole, setBusyRole] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
@@ -176,7 +178,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
         <span className="hidden lg:inline">{tx("Quick Switch")}</span>
       </button>
       {open && (
-        <div id={panelId} role="group" aria-label={tx("Quick Switch")} className={styles.panel}>
+        <div ref={panel} id={panelId} role="group" aria-label={tx("Quick Switch")} className={styles.panel}>
           <p className="mb-2 px-1 text-sm font-bold text-ink-900">{tx("Quick Switch")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             {ROLES.map((item) => (

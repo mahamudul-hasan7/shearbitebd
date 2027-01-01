@@ -1,5 +1,6 @@
 "use client";
 
+import { anchorMenu } from "@/components/motion/menu-origin";
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ export function NotificationPopover({ notificationHref, className }: { role: Por
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const starts = elements.map(e => ({ opacity: getComputedStyle(e).opacity, transform: getComputedStyle(e).transform }));
       motions.current.forEach(a => a.cancel());
-      motions.current = elements.map((e,index) => e.animate([starts[index], { opacity:0, transform:index === 1 ? "translateY(-8px) scale(.985)" : "none" }], { duration:160, easing:"ease-in", fill:"forwards" }));
+      motions.current = elements.map((e,index) => e.animate([starts[index], { opacity:0, transform:index === 1 ? "translateY(-6px) scale(.88)" : "none" }], { duration:160, easing:"ease-in", fill:"forwards" }));
       await Promise.allSettled(motions.current.map(a => a.finished));
     }
     if (dialog.current !== current || !current.open) return false;
@@ -66,12 +67,14 @@ export function NotificationPopover({ notificationHref, className }: { role: Por
       const bottom = box ? box.bottom / zoom : 64;
       current?.style.setProperty("--notice-right", `${Math.max(12, vw - right)}px`);
       current?.style.setProperty("--notice-top", `${Math.min(bottom + 12, vh - 140)}px`);
+      if (current?.open) anchorMenu(opener, panel.current);
     };
     document.documentElement.style.overflow = "hidden";
     position();
     current?.showModal();
+    anchorMenu(opener, panel.current);
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (panel.current) motions.current.push(panel.current.animate([{ opacity:0, transform:"translateY(-10px) scale(.985)" },{ opacity:1, transform:"translateY(0) scale(1)" }], { duration:200, easing:"cubic-bezier(.16,1,.3,1)", fill:"both" }));
+      if (panel.current) motions.current.push(panel.current.animate([{ opacity:0, transform:"translateY(-8px) scale(.84)" },{ opacity:1, transform:"translateY(0) scale(1)" }], { duration:200, easing:"cubic-bezier(.16,1,.3,1)", fill:"both" }));
       if (backdrop.current) motions.current.push(backdrop.current.animate([{opacity:0},{opacity:1}],{duration:180,fill:"both"}));
     }
     window.addEventListener("resize", position);

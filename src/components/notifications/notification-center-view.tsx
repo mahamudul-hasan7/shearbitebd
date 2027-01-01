@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useState } from "react";
 import { CheckCheck, RefreshCw } from "lucide-react";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -80,7 +81,7 @@ export function NotificationCenterView({ role, title = "Notifications", descript
             </div>
           </div>
           <div className={styles.filters}>
-            <div className={styles.tabs} role="group" aria-label={tx("Notification filters")}>
+            <GlideTabs tone="paper" className={styles.tabs} role="group" aria-label={tx("Notification filters")}>
               <button type="button" aria-label={tx("All")} aria-pressed={tab === "all"} onClick={() => setTab("all")}>
                 {tx("All")}
                 <span aria-hidden="true">{feed.notifications.length.toLocaleString(locale)}</span>
@@ -93,7 +94,7 @@ export function NotificationCenterView({ role, title = "Notifications", descript
                 {language === "bn" ? "নজর দিন" : "Needs attention"}
                 <span aria-hidden="true">{actionable.length.toLocaleString(locale)}</span>
               </button>
-            </div>
+            </GlideTabs>
             <span className={styles.resultCount} role="status">
               {!feed.loading && tx("{0} updates", items.length.toLocaleString(locale))}
             </span>

@@ -68,10 +68,9 @@ export function LanguageSwitch({
         aria-hidden="true"
         style={{
           transform: language === "bn" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)",
-          transition: "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={cn(
-          "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-lg will-change-transform",
+          "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.22,1,.32,1)]",
           isDark ? "bg-emerald-800 shadow-xs" : "bg-white shadow-2xs",
         )}
       />

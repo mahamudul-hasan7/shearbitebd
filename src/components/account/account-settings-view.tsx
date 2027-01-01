@@ -1,5 +1,6 @@
 "use client";
 
+import { SwitchThumb } from "@/components/motion/switch-thumb";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -269,12 +270,7 @@ export function AccountSettingsView({ role }: { role: "donor" | "ngo" }) {
                             checked ? "bg-emerald-600" : "bg-slate-300",
                           )}
                         >
-                          <span
-                            className={cn(
-                              "absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition-transform duration-200",
-                              checked && "translate-x-5",
-                            )}
-                          />
+                          <SwitchThumb checked={checked} />
                         </span>
                       </button>
                     </div>

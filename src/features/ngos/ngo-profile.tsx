@@ -1,4 +1,5 @@
 "use client";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -6,7 +7,6 @@ import { getUiLocale } from "@/lib/i18n/locale";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 
 import {
-  Bookmark,
   CalendarDays,
   CheckCircle2,
   HeartHandshake,
@@ -345,6 +345,7 @@ export function DonorNGOProfile({ ngoId }: { ngoId: string }) {
               {/* Save / Bookmark Button */}
               <button
                 type="button"
+                aria-pressed={saved}
                 onClick={() => toggleSaved(profile.id)}
                 className={cn(
                   "w-full inline-flex items-center justify-center gap-2 rounded-xl border py-2.5 px-4 text-xs font-bold transition-all shadow-2xs font-heading cursor-pointer",
@@ -353,7 +354,7 @@ export function DonorNGOProfile({ ngoId }: { ngoId: string }) {
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 )}
               >
-                <Bookmark className={cn("size-4", saved ? "fill-amber-600 text-amber-600" : "fill-none text-slate-400")} />
+                <LiquidHeart saved={saved} size={17} />
                 <span>{saved ? tx("ব্রাউজারে সংরক্ষিত হয়েছে") : tx("এনজিও বুকমার্ক করুন")}</span>
               </button>
 

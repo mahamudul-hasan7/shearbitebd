@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldConfirm } from "@/components/motion/hold-confirm";
 import { Ban, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -77,7 +78,7 @@ function CancelDonationDialogInner({
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
             {tx("ফিরে যান")}
           </Button>
-          <Button
+          <HoldConfirm
             type="submit"
             form={formId}
             variant="danger"
@@ -85,7 +86,7 @@ function CancelDonationDialogInner({
             disabled={busy}
           >
             {busy ? tx("সংরক্ষণ করা হচ্ছে...") : tx("বাতিল নিশ্চিত করুন")}
-          </Button>
+          </HoldConfirm>
         </>
       }
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { SwitchThumb } from "@/components/motion/switch-thumb";
 import { useEffect, useId, useState } from "react";
 import { Lock } from "lucide-react";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -61,7 +62,7 @@ export function VolunteerDutySwitch({
       className="grid h-11 w-14 shrink-0 place-items-center rounded-xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span aria-hidden="true" className={cn("relative block h-7 w-12 rounded-full motion-safe:transition-colors", on ? "bg-emerald-600" : "bg-slate-400")}>
-        <span className={cn("absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm motion-safe:transition-transform", on && "translate-x-5")} />
+        <SwitchThumb checked={on} />
       </span>
     </button>
   );

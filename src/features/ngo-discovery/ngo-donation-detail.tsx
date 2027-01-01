@@ -1,4 +1,5 @@
 "use client";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { PickupUrgency } from "@/components/donation/pickup-urgency";
 import { LiveIcon } from "@/components/motion/live-icon";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -21,7 +22,6 @@ import { DonationPhoto } from "@/components/donation/donation-photo";
 import { PhotoGallery } from "@/components/ui/photo-gallery";
 import {
   AlertTriangle,
-  Bookmark,
   CheckCircle2,
   Clock3,
   MapPin,
@@ -634,10 +634,9 @@ export function NGODonationDetail({ donationId }: { donationId: string }) {
             <Button
               variant="outline"
               leftIcon={
-                <Bookmark
-                  className={`size-4 ${saved ? "fill-amber-500 text-amber-600" : ""}`}
-                />
+                <LiquidHeart saved={saved} size={17} />
               }
+              aria-pressed={saved}
               onClick={() => toggleSaved(donationId)}
             >
               {saved

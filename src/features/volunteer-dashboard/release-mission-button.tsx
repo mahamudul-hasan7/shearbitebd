@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldConfirm } from "@/components/motion/hold-confirm";
 import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useUiText } from "@/lib/i18n/use-ui-text";
@@ -29,10 +30,10 @@ export function ReleaseMissionButton({ title, disabled, onConfirm }: {
         </div>
         <div className="grid gap-2">
           <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>{tx("Keep mission")}</Button>
-          <Button type="button" variant="danger" disabled={disabled} onClick={() => {
+          <HoldConfirm type="button" variant="danger" disabled={disabled} onClick={() => {
             dialog.current?.close();
             void onConfirm();
-          }}>{tx("Confirm release")}</Button>
+          }}>{tx("Confirm release")}</HoldConfirm>
         </div>
       </dialog>
     </>

@@ -1,4 +1,5 @@
 "use client";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -159,7 +160,7 @@ export function NearbyFood({
           </b>
         </h2>
         {points.length > 0 && (
-          <div className="tabs row">
+          <GlideTabs tone="map" className="tabs row">
             <button
               className="row"
               type="button"
@@ -178,7 +179,7 @@ export function NearbyFood({
               <MapIcon size={16} />
               {bn ? "ম্যাপ" : "Map"}
             </button>
-          </div>
+          </GlideTabs>
         )}
         <div className="row sort">
           {hasLocation ? (

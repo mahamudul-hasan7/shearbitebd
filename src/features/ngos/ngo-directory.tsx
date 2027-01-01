@@ -1,4 +1,5 @@
 "use client";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 import { UiText } from "@/lib/i18n/ui-text-node";
@@ -339,6 +340,7 @@ export function NGODirectory() {
 
                           <button
                             type="button"
+                            aria-pressed={saved}
                             onClick={() => toggleSaved(profile.id)}
                             className={cn(
                               "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all shadow-xs backdrop-blur-md cursor-pointer font-heading",
@@ -347,7 +349,7 @@ export function NGODirectory() {
                                 : "bg-black/50 text-white hover:bg-black/70 ring-1 ring-white/20"
                             )}
                           >
-                            <Bookmark className={cn("size-3.5", saved ? "fill-slate-950" : "fill-none")} />
+                            <LiquidHeart saved={saved} size={16} />
                             <span>{saved ? tx("সংরক্ষিত") : tx("সেভ করুন")}</span>
                           </button>
                         </div>

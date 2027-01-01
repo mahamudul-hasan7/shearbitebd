@@ -114,12 +114,12 @@
     transition: background-color 160ms ease, color 160ms ease;
   }
   .panel {
-    animation: openPanel 150ms ease-out;
+    animation: openPanel 240ms cubic-bezier(.22,1,.32,1);
   }
   @keyframes openPanel {
     from {
       opacity: 0;
-      transform: translateY(5px);
+      transform: translateY(8px) scale(0.82);
     }
   }
 }

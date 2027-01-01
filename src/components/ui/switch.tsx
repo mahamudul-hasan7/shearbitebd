@@ -1,5 +1,6 @@
 "use client";
 
+import { SwitchThumb } from "@/components/motion/switch-thumb";
 import { UiText } from "@/lib/i18n/ui-text-node";
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -47,7 +48,7 @@ export function Switch({
         onClick={toggle}
         className={cn("relative h-7 w-12 shrink-0 rounded-full transition", isChecked ? "bg-brand-600" : "bg-muted-400")}
       >
-        <span className={cn("absolute top-1 size-5 rounded-full bg-white shadow-sm transition", isChecked ? "left-6" : "left-1")} />
+        <SwitchThumb checked={isChecked} />
       </button>
     </div>
   );
