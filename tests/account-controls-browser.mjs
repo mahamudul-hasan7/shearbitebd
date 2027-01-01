@@ -20,6 +20,12 @@ export async function runAccountControls(helpers) {
         page.on("pageerror", (err) => errors.push(err.message));
         page.setDefaultTimeout(20000);
         await page.addInitScript((locale) => localStorage.setItem("sharebite_preferred_lang", locale), lang);
+        if (role === "VOLUNTEER") {
+          // Earlier scenarios can leave a live offer above the controls.
+          await page.addLocatorHandler(page.getByTestId("rider-incoming-offer"), async () => {
+            await page.keyboard.press("Escape");
+          });
+        }
         await page.goto(route);
         const controls = page.locator("#account-controls");
         await controls.waitFor();
@@ -40,6 +46,9 @@ export async function runAccountControls(helpers) {
         await page.getByTestId(deleting ? "account-delete" : "account-deactivate").click();
         if (deleting) await dialog.locator("input[name=confirmation]").fill("DELETE");
         await dialog.locator("input[name=verifyPassword]").fill(f.fixturePassword);
+        await submit.click();
+        assert.equal(await submit.getAttribute("data-hold"), "again");
+        assert.equal(await dialog.isVisible(), true);
         await submit.click();
         await page.waitForURL(deleting ? "**/login?account=deleted" : "**/login?account=deactivated");
         assert.equal((await f.request("/api/profile", { cookie })).status, 401);

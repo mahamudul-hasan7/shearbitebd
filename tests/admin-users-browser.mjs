@@ -159,7 +159,7 @@ export async function runAdminUsersBrowserChecks(h) {
       .fill("Account temporarily blocked for an admin review.");
     await dialog
       .getByRole("button", { name: "Confirm ban", exact: true })
-      .click();
+      .click({ delay: 950 });
     await dialog.waitFor({ state: "hidden" });
     assert.equal(
       (await f.request("/api/profile", { cookie: ownerCookie })).status,
@@ -208,6 +208,8 @@ export async function runAdminUsersBrowserChecks(h) {
       path: artifacts + "/delete-confirmation-mobile.png",
       animations: "disabled",
     });
+    await remove.click();
+    assert.equal(await remove.getAttribute("data-hold"), "again");
     await remove.click();
     await dialog.waitFor({ state: "hidden" });
     await page

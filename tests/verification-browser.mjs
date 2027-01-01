@@ -248,7 +248,7 @@ export async function runVerificationBrowserChecks({ prisma, login, base }) {
         .fill("Please submit a clearer sample image.");
       await review
         .getByRole("button", { name: "Save review", exact: true })
-        .click();
+        .click({ delay: 950 });
       await review.waitFor({ state: "hidden" });
       await panel
         .getByRole("button", {

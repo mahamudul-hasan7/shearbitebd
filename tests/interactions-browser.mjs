@@ -41,9 +41,9 @@ export async function checkInteractions({
     await page.locator('html[lang="en"]').waitFor();
     await page.evaluate(() => document.fonts.ready);
   }
-  async function glide(tone, width) {
-    const group = page.locator('[data-glide="' + tone + '"]').first();
-    const button = group.locator("button").nth(1);
+  async function glide(tone, width, tag = "") {
+    const group = page.locator(tag + '[data-glide="' + tone + '"]:visible').first();
+    const button = group.locator("button:visible").nth(1);
     await button.click();
     await group.locator(":scope > i").evaluate(async (el) => {
       await new Promise((r) =>
@@ -147,6 +147,19 @@ export async function checkInteractions({
       await heart.screenshot({ path: out + "/heart" + width + ".png" });
       await heart.click();
       await heart.locator('svg[data-saved="false"]').waitFor();
+      await visit("/ngo/discover");
+      await glide("filter", width);
+      await visit("/ngo/requests/new");
+      const save = page.getByRole("button", { name: "Save draft", exact: true });
+      await save.click();
+      await save.locator('svg[data-saved="true"]').waitFor();
+      await save.locator('svg[data-saved="false"]').waitFor();
+      await page.getByRole("button", { name: "Clear saved draft", exact: true }).click();
+      const clear = page.locator("dialog[open] button[data-hold]");
+      await clear.click();
+      assert.equal(await clear.getAttribute("data-hold"), "again");
+      await page.keyboard.press("Escape");
+      await clear.waitFor({ state: "hidden" });
       await visit("/ngo/impact");
       await glide("brand", width);
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -178,8 +191,14 @@ export async function checkInteractions({
         );
         await page.keyboard.press("Escape");
       }
+      await visit("/admin/reports?tab=support");
+      await glide("admin", width, "div");
       await page.context().close();
       const rescue = await assignedRescue();
+      // Check the dashboard while assigned, before release creates a fresh job offer.
+      await open(rescue.volunteer, width, "/volunteer/dashboard");
+      await glide("filter", width);
+      await page.context().close();
       await open(
         rescue.volunteer,
         width,

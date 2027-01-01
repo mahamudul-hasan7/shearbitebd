@@ -65,6 +65,10 @@ export async function runTeamRecoveryChecks({ base, prisma, request, login, seco
         assert.equal(row.recordedByUserId, "second-NGO");
       }
       await button(owner, "Remove Team member").click();
+      const remove = owner.locator("dialog[open] button[data-hold]");
+      await remove.click();
+      assert.equal(await remove.getAttribute("data-hold"), "again");
+      await remove.click();
       await owner.getByText(memberEmail, { exact: true }).waitFor({ state: "hidden" });
       console.log(role + " invitation, scoped actions and removal passed.");
     }

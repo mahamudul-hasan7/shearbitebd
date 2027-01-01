@@ -124,7 +124,7 @@ export async function runAdminBrowserChecks(helpers) {
       .fill("Registration number requires correction before approval.");
     await dialog
       .getByRole("button", { name: "Save review", exact: true })
-      .click();
+      .click({ delay: 950 });
     await dialog.waitFor({ state: "hidden" });
     assert.equal(
       (
