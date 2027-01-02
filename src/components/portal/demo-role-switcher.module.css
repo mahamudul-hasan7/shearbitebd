@@ -7,6 +7,22 @@
   bottom: calc(var(--offset) + var(--lift, 0px));
 }
 
+.switcher:not([data-header]) .trigger {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.switcher[data-dragging="true"] {
+  transition: none;
+}
+
+.switcher[data-dragging="true"] .trigger {
+  cursor: grabbing;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 28%);
+}
+
 .trigger,
 .choice {
   display: inline-flex;
@@ -88,38 +104,46 @@
     --offset: 16px;
     right: 16px;
   }
-  /* The rider's full-width timeline reaches the right edge of the workspace. */
-  :global(body:has([data-view="trip"])) .switcher {
-    right: max(5px, env(safe-area-inset-right));
-  }
-  :global(body:has([data-view="trip"])) .trigger {
-    width: 44px;
-    padding: 0;
-  }
-  :global(body:has([data-view="trip"])) .trigger > span {
-    display: none;
-  }
   [data-portal-shell]:has([data-sticky-actions]) .switcher {
     --offset: 110px;
   }
-  .trigger {
-    width: auto;
-    padding-inline: 16px;
-  }
+}
+
+.switcher[data-custom-pos="true"] .panel {
+  max-height: var(--panel-max-h, min(360px, calc(var(--app-dvh) - 88px)));
+}
+
+.switcher[data-panel-x="left"] .panel {
+  left: 0;
+  right: auto;
+}
+
+.switcher[data-panel-y="down"] .panel {
+  top: calc(100% + 10px);
+  bottom: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .trigger,
   .choice {
-    transition: background-color 160ms ease, color 160ms ease;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
   }
   .panel {
     animation: openPanel 240ms cubic-bezier(.22,1,.32,1);
+  }
+  .switcher[data-panel-y="down"] .panel {
+    animation-name: openPanelDown;
   }
   @keyframes openPanel {
     from {
       opacity: 0;
       transform: translateY(8px) scale(0.82);
+    }
+  }
+  @keyframes openPanelDown {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.82);
     }
   }
 }
