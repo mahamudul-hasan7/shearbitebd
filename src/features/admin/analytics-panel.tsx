@@ -15,6 +15,12 @@ import styles from "./admin.module.css";
 
 interface AnalyticsPayload {
   truncated: boolean;
+  avgStageMinutes?: {
+    reservation: number | null;
+    assignment: number | null;
+    pickup: number | null;
+    delivery: number | null;
+  };
   trend: Array<{ start: string; donations: number; distributed: number }>;
   summary: {
     totalDonations: number;
@@ -191,7 +197,7 @@ export function AnalyticsPanel() {
           </div>
           <div className={styles.liveGrid}>
             <section className={styles.panel + " p-5"}>
-              <h2 className="font-bold mb-2">{tx(days ? "Posting trend" : "Last 6 months trend")}</h2>
+              <h2 className="font-bold mb-2">{tx(days ? "Meal trends" : "Last 6 months trend")}</h2>
               <AnalyticsTrendChart
                 primaryLabel={tx("Posted")}
                 secondaryLabel={tx("Distributed")}
@@ -217,7 +223,7 @@ export function AnalyticsPanel() {
               />
             </section>
             <section className={styles.panel + " p-5"}>
-              <h2 className="font-bold">{tx("Post outcomes")}</h2>
+              <h2 className="font-bold">{tx("Rescue outcomes")}</h2>
               <div className={styles.outcomes}>
                 <div
                   className={styles.ring}
@@ -281,6 +287,31 @@ export function AnalyticsPanel() {
             <section className={`${styles.panel} p-5`}>
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-950">
                 <Clock3 className="size-4 text-emerald-700" />
+                {tx("Time to complete")}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">{tx("Average time per stage")}</p>
+              <div className="mt-4 divide-y divide-slate-100">
+                {[
+                  { label: "NGO reservation", value: query.data.avgStageMinutes?.reservation ?? null },
+                  { label: "Rider assignment", value: query.data.avgStageMinutes?.assignment ?? null },
+                  { label: "Food pickup", value: query.data.avgStageMinutes?.pickup ?? null },
+                  { label: "Delivery to NGO", value: query.data.avgStageMinutes?.delivery ?? null },
+                ].map((stage) => (
+                  <div key={stage.label} className="flex items-center justify-between gap-3 py-3 text-sm">
+                    <span className="font-medium text-slate-700">{tx(stage.label)}</span>
+                    <strong className="tabular-nums text-emerald-800">
+                      {stage.value !== null ? tx("{0} min", num(stage.value)) : "—"}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className={`${styles.panel} p-5`}>
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-950">
+                <Clock3 className="size-4 text-emerald-700" />
                 {tx("Peak posting hours (Dhaka time)")}
               </h2>
               <div className="mt-4 grid h-36 grid-cols-24 items-end gap-1">
@@ -307,36 +338,36 @@ export function AnalyticsPanel() {
                 <span>23:00</span>
               </div>
             </section>
-          </div>
 
-          <section className={`${styles.panel} p-5`}>
-            <h2 className="text-base font-bold text-slate-950">
-              {tx(days ? "Monthly breakdown" : "Last 6 months trend")}
-            </h2>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {query.data.monthlyTrend
-                .filter((m) => !days || m.donations)
-                .map((m) => (
-                  <div key={m.month} className="rounded-xl border border-slate-200/80 bg-white/80 p-3">
-                    <p className="text-xs font-bold text-slate-700 tabular-nums">{m.month}</p>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-teal-600"
-                        style={{
-                          width: `${m.mealsRescued > 0 ? Math.max(8, Math.round((m.mealsRescued / maxMonthMeals) * 100)) : 0}%`,
-                        }}
-                      />
+            <section className={`${styles.panel} p-5`}>
+              <h2 className="text-base font-bold text-slate-950">
+                {tx(days ? "Monthly breakdown" : "Last 6 months trend")}
+              </h2>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {query.data.monthlyTrend
+                  .filter((m) => !days || m.donations)
+                  .map((m) => (
+                    <div key={m.month} className="rounded-xl border border-slate-200/80 bg-white/80 p-3">
+                      <p className="text-xs font-bold text-slate-700 tabular-nums">{m.month}</p>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-teal-600"
+                          style={{
+                            width: `${m.mealsRescued > 0 ? Math.max(8, Math.round((m.mealsRescued / maxMonthMeals) * 100)) : 0}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="mt-2 text-lg font-extrabold text-emerald-800 tabular-nums">
+                        {m.mealsRescued}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {m.distributed} {tx("done")} · {m.expired} {tx("expired")}
+                      </p>
                     </div>
-                    <p className="mt-2 text-lg font-extrabold text-emerald-800 tabular-nums">
-                      {m.mealsRescued}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {m.distributed} {tx("done")} · {m.expired} {tx("expired")}
-                    </p>
-                  </div>
-                ))}
-            </div>
-          </section>
+                  ))}
+              </div>
+            </section>
+          </div>
 
           <section className={`${styles.panel} flex flex-wrap items-center justify-between gap-3 p-5`}>
             <div className="space-y-1">

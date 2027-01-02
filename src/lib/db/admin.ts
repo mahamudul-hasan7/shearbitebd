@@ -156,6 +156,7 @@ const rescueSelect = {
       cancellationReason: true,
       contactName: true,
       contactPhone: true,
+      photos: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 },
       pickupAddress: { select: { addressLine: true, city: true, latitude: true, longitude: true } },
       donor: {
         select: {
@@ -195,6 +196,7 @@ function rescueDto(
     cancellationReason: row.status === "CANCELLED" ? row.donation.cancellationReason ?? undefined : undefined,
     createdAt: row.createdAt.toISOString(),
     title: row.donation.title,
+    photoUrl: row.donation.photos[0] ? `/api/photos/${row.donation.photos[0].id}` : null,
     isDemo: isDemoAccount(row.donation.donor.user.email),
     meals: row.donation.estimatedMeals,
     deadline: row.donation.safePickupDeadline.toISOString(),
@@ -224,7 +226,16 @@ const reportSelect = {
   decision: true,
   createdAt: true,
   reportedByUser: { select: { displayName: true, role: true } },
-  claim: { select: { donation: { select: { title: true } } } },
+  claim: {
+    select: {
+      donation: {
+        select: {
+          title: true,
+          photos: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 },
+        },
+      },
+    },
+  },
   reviews: {
     select: {
       id: true,
@@ -253,6 +264,7 @@ function reportDto(
     decision: row.decision,
     createdAt: row.createdAt.toISOString(),
     title: row.claim.donation.title,
+    photoUrl: row.claim.donation.photos[0] ? `/api/photos/${row.claim.donation.photos[0].id}` : null,
     reporter: row.reportedByUser.displayName,
     reporterRole: row.reportedByUser.role,
     reviews: row.reviews.map((r) => ({
@@ -320,20 +332,22 @@ export async function adminAccounts(params: URLSearchParams) {
         }
       : {}),
   };
-  const [total, rows] = await prisma.$transaction(
+  const sortDir = params.get("sort") === "oldest" ? "asc" : "desc";
+  const [total, rows, statusCounts] = await prisma.$transaction(
     [
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
         select: accountSelect,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        orderBy: [{ createdAt: sortDir }, { id: sortDir }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
+      prisma.user.count({ where: pendingWhere }),
     ],
     { isolationLevel: "RepeatableRead" },
   );
-  return { items: rows.map(accountDto), total, page, pageSize };
+  return { items: rows.map(accountDto), total, page, pageSize, pendingCount: statusCounts };
 }
 export async function adminAccount(id: string) {
   const row = await prisma.user.findFirst({
@@ -535,7 +549,7 @@ export async function adminRescues(params: URLSearchParams) {
       prisma.donation.findMany({
         where: { status:"AVAILABLE", ...(q ? {title:{contains:q,mode:"insensitive"}} : {}) },
         orderBy: [{windowEnd:"asc"}, {safePickupDeadline:"asc"}, {id:"asc"}],
-        select: {id:true,title:true,approximateArea:true,estimatedMeals:true,windowEnd:true,safePickupDeadline:true,pickupAddress:{select:{latitude:true,longitude:true}}},
+        select: {id:true,title:true,approximateArea:true,estimatedMeals:true,windowEnd:true,safePickupDeadline:true,photos:{select:{id:true},orderBy:{createdAt:"asc"},take:1},pickupAddress:{select:{latitude:true,longitude:true}}},
         take: status==="ACTIVE" && page===1 && params.get("board")==="1" ? 12 : 0,
       }),
     ],
@@ -545,7 +559,9 @@ export async function adminRescues(params: URLSearchParams) {
     ...(params.get("board")==="1" ? { waiting: unclaimed.map(row=>{
       const pin = coordinates(row.pickupAddress.latitude, row.pickupAddress.longitude);
       return {pickupPoint:pin && approximateCoordinates(pin),
-      id:row.id,title:row.title,area:row.approximateArea,meals:row.estimatedMeals,cutoff: Math.min(+row.windowEnd,+row.safePickupDeadline)
+      id:row.id,title:row.title,area:row.approximateArea,meals:row.estimatedMeals,
+      photoUrl:row.photos[0]?`/api/photos/${row.photos[0].id}`:null,
+      cutoff: Math.min(+row.windowEnd,+row.safePickupDeadline)
     };}) } : {}),
   };
 }
@@ -793,6 +809,10 @@ const RESCUE_STATUS_RANK: Record<string, number> = {
 
 export async function adminOverview() {
   const trendSince = new Date(Date.now() - 7 * 86_400_000);
+  const dhakaOffsetMs = 6 * 3_600_000;
+  const dhakaTodayStart = new Date(
+    Math.floor((Date.now() + dhakaOffsetMs) / 86_400_000) * 86_400_000 - dhakaOffsetMs,
+  );
   return prisma.$transaction(
     async (tx) => {
       const [
@@ -800,6 +820,7 @@ export async function adminOverview() {
         openRescues,
         openReports,
         distributed,
+        distributedToday,
         pendingCandidateRows,
         activeRescueRows,
         openReportRows,
@@ -823,6 +844,10 @@ export async function adminOverview() {
           where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
         }),
         tx.distributionRecord.aggregate({ _sum: { mealsDistributed: true } }),
+        tx.distributionRecord.aggregate({
+          where: { distributedAt: { gte: dhakaTodayStart } },
+          _sum: { mealsDistributed: true },
+        }),
         tx.user.findMany({
           where: pendingWhere,
           select: accountSelect,
@@ -862,7 +887,16 @@ export async function adminOverview() {
             incident: {
               select: {
                 claimId: true,
-                claim: { select: { donation: { select: { title: true } } } },
+                claim: {
+    select: {
+      donation: {
+        select: {
+          title: true,
+          photos: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 },
+        },
+      },
+    },
+  },
               },
             },
           },
@@ -1103,6 +1137,7 @@ export async function adminOverview() {
         openRescues,
         openReports,
         mealsDistributed: distributed._sum.mealsDistributed || 0,
+        mealsToday: distributedToday._sum.mealsDistributed || 0,
         funnel: {
           posted: totalPosted,
           claimed: totalClaimed,

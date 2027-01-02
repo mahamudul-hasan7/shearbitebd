@@ -54,10 +54,16 @@ export async function GET(request: Request) {
         approximateArea: true,
         estimatedMeals: true,
         createdAt: true,
+        publishedAt: true,
         claims: {
-          where: { status: "DISTRIBUTED" },
+          orderBy: { createdAt: "desc" },
           take: 1,
           select: {
+            status: true,
+            reservedAt: true,
+            assignedAt: true,
+            pickedUpAt: true,
+            deliveredAt: true,
             distributedAt: true,
             distributionRecord: { select: { mealsDistributed: true, beneficiariesServed: true } },
             impactRecord: { select: { estimatedCo2PreventedKg: true } },
@@ -100,6 +106,16 @@ export async function GET(request: Request) {
     let totalMealsRescued = 0;
     let totalBeneficiaries = 0;
     let totalCo2Kg = 0;
+    const stageSums = { reservation: 0, assignment: 0, pickup: 0, delivery: 0 };
+    const stageCounts = { reservation: 0, assignment: 0, pickup: 0, delivery: 0 };
+    const addStage = (key: keyof typeof stageSums, from?: Date | null, to?: Date | null) => {
+      if (!from || !to) return;
+      const mins = (to.getTime() - from.getTime()) / 60_000;
+      if (Number.isFinite(mins) && mins >= 0 && mins <= 1440) {
+        stageSums[key] += mins;
+        stageCounts[key] += 1;
+      }
+    };
 
     for (const d of donations) {
       if (start !== undefined) {
@@ -125,7 +141,14 @@ export async function GET(request: Request) {
       const monthRow = monthMap.get(mKey);
       if (monthRow) monthRow.donations += 1;
 
-      const distClaim = d.claims[0];
+      const latestClaim = d.claims[0];
+      if (latestClaim) {
+        addStage("reservation", d.publishedAt ?? d.createdAt, latestClaim.reservedAt);
+        addStage("assignment", latestClaim.reservedAt, latestClaim.assignedAt);
+        addStage("pickup", latestClaim.assignedAt, latestClaim.pickedUpAt);
+        addStage("delivery", latestClaim.pickedUpAt, latestClaim.deliveredAt);
+      }
+      const distClaim = latestClaim?.status === "DISTRIBUTED" ? latestClaim : undefined;
       if (d.status === "DISTRIBUTED" && distClaim) {
         const meals = distClaim.distributionRecord?.mealsDistributed ?? d.estimatedMeals;
         const people = distClaim.distributionRecord?.beneficiariesServed ?? meals;
@@ -170,6 +193,12 @@ export async function GET(request: Request) {
         },
         trend,
         truncated,
+        avgStageMinutes: {
+          reservation: stageCounts.reservation ? Math.round(stageSums.reservation / stageCounts.reservation) : null,
+          assignment: stageCounts.assignment ? Math.round(stageSums.assignment / stageCounts.assignment) : null,
+          pickup: stageCounts.pickup ? Math.round(stageSums.pickup / stageCounts.pickup) : null,
+          delivery: stageCounts.delivery ? Math.round(stageSums.delivery / stageCounts.delivery) : null,
+        },
         areaHotspots,
         peakHours: hourBuckets,
         monthlyTrend: monthKeys.map((k) => monthMap.get(k)!),

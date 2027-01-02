@@ -1,7 +1,6 @@
 "use client";
 
 import { GlideTabs } from "@/components/motion/glide-tabs";
-import Link from "next/link";
 import { useDesktop } from "@/lib/hooks/use-desktop";
 import { Search, Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -10,8 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUiText } from "@/lib/i18n/use-ui-text";
-import { ROUTES } from "@/lib/routes";
-import { supportInbox, type SupportTicketRow } from "@/lib/support";
+import { type SupportTicketRow } from "@/lib/support";
 import { apiRequest } from "@/services/http";
 import { AdminListView } from "./admin-lists";
 import { AnalyticsPanel } from "./analytics-panel";
@@ -27,45 +25,12 @@ const tabClass = (active: boolean) =>
   (active ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-emerald-50");
 
 export function ReportsWorkspace({ activeTab }: { activeTab: "reports" | "support" | "analytics" }) {
-  const tx = useUiText();
-  return (
-    <>
-      <GlideTabs
-        as="nav"
-        tone="admin"
-        aria-label={tx("Reports and support")}
-        className={styles.reportTabs}
-      >
-        <Link
-          className={tabClass(activeTab === "reports")}
-          aria-current={activeTab === "reports" ? "page" : undefined}
-          href={ROUTES.admin.reports}
-        >
-          {tx("Rescue reports")}
-        </Link>
-        <Link
-          className={tabClass(activeTab === "support")}
-          aria-current={activeTab === "support" ? "page" : undefined}
-          href={supportInbox}
-        >
-          {tx("Support requests")}
-        </Link>
-        <Link
-          className={tabClass(activeTab === "analytics")}
-          aria-current={activeTab === "analytics" ? "page" : undefined}
-          href={`${ROUTES.admin.reports}?tab=analytics`}
-        >
-          {tx("Analytics")}
-        </Link>
-      </GlideTabs>
-      {activeTab === "support" ? (
-        <SupportInbox />
-      ) : activeTab === "analytics" ? (
-        <AnalyticsPanel />
-      ) : (
-        <AdminListView kind="reports" />
-      )}
-    </>
+  return activeTab === "support" ? (
+    <SupportInbox />
+  ) : activeTab === "analytics" ? (
+    <AnalyticsPanel />
+  ) : (
+    <AdminListView kind="reports" />
   );
 }
 
@@ -73,18 +38,32 @@ function SupportInbox() {
   const tx = useUiText();
   const date = useAdminDate();
   const params = useSearchParams();
-  const [recovery, setRecovery] = useState(params.get("category") === "RECOVERY");
-  const [resolved, setResolved] = useState(false);
+  const urlQ = (params.get("q") || "").trim().slice(0, 100);
+  const urlResolved = params.get("status") === "resolved";
+  const urlRecovery = params.get("category") === "RECOVERY";
+  const [syncedParams, setSyncedParams] = useState(`${urlQ}|${urlResolved}|${urlRecovery}`);
+  const [recovery, setRecovery] = useState(urlRecovery);
+  const [resolved, setResolved] = useState(urlResolved);
   const [page, setPage] = useState(1);
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const wide = useDesktop();
   const [focused, focus] = useState("");
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
+  const [search, setSearch] = useState(urlQ);
+  const [q, setQ] = useState(urlQ);
   const [selected, setSelected] = useState("");
   const [reply, setReply] = useState("");
+  if (syncedParams !== `${urlQ}|${urlResolved}|${urlRecovery}`) {
+    setSyncedParams(`${urlQ}|${urlResolved}|${urlRecovery}`);
+    setSearch(urlQ);
+    setQ(urlQ);
+    setResolved(urlResolved);
+    setRecovery(urlRecovery);
+    setPage(1);
+    setSelected("");
+    setReply("");
+  }
   const query = useAdminQuery<PageData>(
     `/api/admin/support?q=${encodeURIComponent(q)}&status=${resolved ? "resolved" : "pending"}&page=${page}${recovery ? "&category=RECOVERY" : ""}`,
   );
@@ -122,7 +101,28 @@ function SupportInbox() {
   }
 
   return (
-    <section className={styles.panel} aria-label={tx("Support requests")}>
+    <>
+      <div className={styles.topStatusRow}>
+        <GlideTabs tone="admin" className={styles.pills}>
+          {[false, true].map((value) => (
+            <button
+              key={String(value)}
+              type="button"
+              aria-pressed={resolved === value}
+              disabled={busy || editing}
+              onClick={() => {
+                clearEditor();
+                setSaved("");
+                setPage(1);
+                setResolved(value);
+              }}
+            >
+              {tx(value ? "Resolved" : "Pending")}
+            </button>
+          ))}
+        </GlideTabs>
+      </div>
+      <section className={styles.panel} aria-label={tx("Support requests")}>
       <div className={styles.boardHeader}>
         <form
           className={styles.ticketSearch}
@@ -160,25 +160,6 @@ function SupportInbox() {
         >
           {tx("Recovery only")}
         </button>
-        <GlideTabs tone="admin" className={styles.pills}>
-          {[false, true].map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={resolved === value}
-              className={tabClass(resolved === value)}
-              disabled={busy || editing}
-              onClick={() => {
-                clearEditor();
-                setSaved("");
-                setPage(1);
-                setResolved(value);
-              }}
-            >
-              {tx(value ? "Resolved" : "Pending")}
-            </button>
-          ))}
-        </GlideTabs>
       </div>
       <Feedback query={query} />
       {saved && (
@@ -243,7 +224,7 @@ function SupportInbox() {
                         {tx("Reference")} · {ticket.referenceId}
                       </p>
                     )}
-                    <p className={styles.message}>
+                    <p className={styles.chatBubble}>
                       {ticket.category === "RECOVERY" ? tx(ticket.message) : ticket.message}
                     </p>
                     {ticket.resolvedAt ? (
@@ -336,5 +317,6 @@ function SupportInbox() {
         </>
       )}
     </section>
+    </>
   );
 }

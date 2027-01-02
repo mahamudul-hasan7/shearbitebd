@@ -1,18 +1,18 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { GlideTabs } from "@/components/motion/glide-tabs";
 import { RescueBoard, type WaitingPosts } from "./rescue-board";
 import { useSearchParams } from "next/navigation";
 import { useDesktop } from "@/lib/hooks/use-desktop";
 import { useState } from "react";
-import { ArrowUpRight, Download, Search } from "lucide-react";
+import { ArrowUpDown, ArrowUpRight, Download, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { downloadCsv } from "@/lib/export-csv";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import type { AdminAccount, AdminPage, AdminReport, AdminRescue } from "@/lib/db/admin";
-import { UserControlLinks } from "./admin-users";
 import { AccountDialog, ReportDialog, RescueDialog } from "./admin-dialogs";
-import { Empty, Feedback, labels, Pager, Status, useAdminDate, useAdminQuery } from "./admin-shared";
+import { Empty, Feedback, labels, Pager, Status, avatarInitials, avatarTone, useAdminDate, useAdminQuery } from "./admin-shared";
 import s from "./admin.module.css";
 
 const statusOptions = {
@@ -40,17 +40,33 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
   const tx = useUiText();
   const date = useAdminDate();
   const searchParams = useSearchParams();
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState(() => {
-    const requested = searchParams.get("status") || "";
-    return statusOptions[kind].includes(requested) ? requested : statusOptions[kind][0];
-  });
+  const urlQ = (searchParams.get("q") || "").trim().slice(0, 120);
+  const urlStatusRaw = searchParams.get("status") || "";
+  const urlStatus = statusOptions[kind].includes(urlStatusRaw) ? urlStatusRaw : statusOptions[kind][0];
+  const [syncedParams, setSyncedParams] = useState(`${urlQ}|${urlStatus}`);
+  const [search, setSearch] = useState(urlQ);
+  const [q, setQ] = useState(urlQ);
+  const [status, setStatus] = useState(urlStatus);
   const [role, setRole] = useState("ALL");
+  const [sortOldest, setSortOldest] = useState(kind === "accounts");
   const [page, setPage] = useState(1);
-  const url = `/api/admin/${kind}?${new URLSearchParams({ q, status, ...(kind === "rescues" && status === "ACTIVE" ? { board: "1" } : {}), page: String(page), ...(kind === "accounts" ? { role } : {}) })}`;
+  if (syncedParams !== `${urlQ}|${urlStatus}`) {
+    setSyncedParams(`${urlQ}|${urlStatus}`);
+    setSearch(urlQ);
+    setQ(urlQ);
+    setStatus(urlStatus);
+    setPage(1);
+  }
+  const url = `/api/admin/${kind}?${new URLSearchParams({
+    q,
+    status,
+    ...(kind === "rescues" && status === "ACTIVE" ? { board: "1" } : {}),
+    ...(kind === "accounts" && sortOldest ? { sort: "oldest" } : {}),
+    page: String(page),
+    ...(kind === "accounts" ? { role } : {}),
+  })}`;
   const query = useAdminQuery<
-    AdminPage<AdminAccount | AdminRescue | AdminReport> & { waiting?: WaitingPosts }
+    AdminPage<AdminAccount | AdminRescue | AdminReport> & { waiting?: WaitingPosts; pendingCount?: number }
   >(url);
   const wide = useDesktop();
   const [selection, select] = useState<{ url: string; id: string }>();
@@ -58,6 +74,7 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
   const [rescue, setRescue] = useState<AdminRescue>();
   const [saved, setSaved] = useState(false);
   const bn = useLanguage().language === "bn";
+  const lang = useLanguage().language;
   const [exportMessage, setExportMessage] = useState("");
   const [exporting, setExporting] = useState(false);
   const onSaved = () => {
@@ -163,36 +180,55 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
       setExporting(false);
     }
   }
-  return (
-    <>
-      {kind === "accounts" && <UserControlLinks current="verifications" />}
-      <section className={s.panel}>
-        <form
-          className={s.filters}
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(1);
-            setQ(search.trim());
-          }}
-        >
-          <Input
-            aria-label={tx("Search")}
-            rightElement={
-              <button className={s.findButton} type="submit" aria-label={tx("Search")}>
-                <Search size={18} />
-              </button>
-            }
-            placeholder={tx(
-              kind === "accounts"
-                ? "Name, organization or email"
-                : kind === "rescues"
-                  ? "Food title or NGO"
-                  : "Food title or report details",
-            )}
-            maxLength={120}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+  const isSplitQueue = kind === "accounts" || kind === "reports";
+  const filtersForm = (
+    <form
+      className={isSplitQueue ? s.queueCardToolbar : s.filters}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setPage(1);
+        setQ(search.trim());
+      }}
+    >
+      {isSplitQueue && (
+        <div className={s.queueCardHead}>
+          <h2>{tx(kind === "accounts" ? "Applications" : "Reports")}</h2>
+          {kind === "accounts" && (
+            <button
+              type="button"
+              className={s.sortLink}
+              aria-pressed={sortOldest}
+              onClick={() => {
+                setSortOldest((prev) => !prev);
+                setPage(1);
+              }}
+            >
+              {tx(sortOldest ? "Oldest first" : "Newest first")}
+              <ArrowUpDown size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      <div className={isSplitQueue ? s.queueSearchRow : "contents"}>
+        <Input
+          aria-label={tx("Search")}
+          rightElement={
+            <button className={s.findButton} type="submit" aria-label={tx("Search")}>
+              <Search size={17} />
+            </button>
+          }
+          placeholder={tx(
+            kind === "accounts"
+              ? "Name, organization or email"
+              : kind === "rescues"
+                ? "Food title or NGO"
+                : "Food title or report details",
+          )}
+          maxLength={120}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {kind !== "accounts" && kind !== "reports" && (
           <label className={s.field}>
             <span className="sr-only">{tx("Status")}</span>
             <select
@@ -209,36 +245,69 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
               ))}
             </select>
           </label>
-          {kind === "accounts" && (
-            <label className={s.field}>
-              <span className="sr-only">{tx("Role")}</span>
-              <select
-                value={role}
-                onChange={(e) => {
-                  setRole(e.target.value);
+        )}
+        {kind === "accounts" && (
+          <label className={isSplitQueue ? s.roleSelectMini : s.field}>
+            <span className="sr-only">{tx("Role")}</span>
+            <select
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value);
+                setPage(1);
+              }}
+            >
+              {["ALL", "DONOR", "NGO", "VOLUNTEER"].map((value) => (
+                <option key={value} value={value}>
+                  {tx(value === "ALL" ? "All roles" : labels[value])}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {kind !== "accounts" && rows.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={<Download size={16} />}
+            disabled={exporting}
+            onClick={() => void handleExportCsv()}
+          >
+            {exporting ? (bn ? "প্রস্তুত হচ্ছে…" : "Exporting…") : tx("Export CSV")}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+
+  return (
+    <>
+      {isSplitQueue && (
+        <div className={s.topStatusRow}>
+          <GlideTabs tone="admin" className={s.pills} role="group" aria-label={tx("Status")}>
+            {(kind === "accounts"
+              ? ["PENDING", "VERIFIED", "REJECTED"]
+              : ["OPEN", "UNDER_REVIEW", "RESOLVED", "ALL"]
+            ).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={status === value}
+                onClick={() => {
+                  setStatus(value);
                   setPage(1);
                 }}
               >
-                {["ALL", "DONOR", "NGO", "VOLUNTEER"].map((value) => (
-                  <option key={value} value={value}>
-                    {tx(value === "ALL" ? "All roles" : labels[value])}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {kind !== "accounts" && rows.length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              leftIcon={<Download size={16} />}
-              disabled={exporting}
-              onClick={() => void handleExportCsv()}
-            >
-              {exporting ? (bn ? "প্রস্তুত হচ্ছে…" : "Exporting…") : tx("Export CSV")}
-            </Button>
-          )}
-        </form>
+                {tx(filterLabels[value] || labels[value])}
+                {kind === "accounts" && value === "PENDING" && query.data?.pendingCount !== undefined
+                  ? ` ${query.data.pendingCount.toLocaleString(lang)}`
+                  : ""}
+              </button>
+            ))}
+          </GlideTabs>
+        </div>
+      )}
+      <section className={isSplitQueue ? s.cleanQueueShell : s.panel}>
+        {!isSplitQueue && filtersForm}
         {exportMessage && (
           <p role="status" className="p-3 text-sm">
             {exportMessage}
@@ -249,13 +318,56 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
             {tx("Review saved successfully.")}
           </p>
         )}
-        <Feedback query={query} />
-        <div className={queue ? s.caseWorkspace : undefined} data-kind={kind}>
-          <div className="min-w-0">
+        {!isSplitQueue && <Feedback query={query} />}
+        <div className={queue ? s.cleanCaseGrid : undefined} data-kind={kind}>
+          <div className={isSplitQueue ? s.queueListCard : "min-w-0"}>
+            {isSplitQueue && filtersForm}
+            {isSplitQueue && <Feedback query={query} />}
             {query.data && (
               <>
                 {showBoard && (rows.length || waiting.length) ? (
                   <RescueBoard rescues={rows as AdminRescue[]} waiting={waiting} review={setRescue} />
+                ) : rows.length && isSplitQueue ? (
+                  <ul className={s.compactQueueList}>
+                    {rows.map((row) => {
+                      const active = preview === row;
+                      const isAccount = "email" in row;
+                      return (
+                        <li key={row.id}>
+                          <button
+                            type="button"
+                            className={s.compactQueueItem}
+                            data-current={active}
+                            aria-label={tx("Review {0}", isAccount ? row.displayName : row.title)}
+                            onClick={() => choose(row.id)}
+                          >
+                            {isAccount ? (
+                              <span className={s.pastelAvatar} data-tone={avatarTone(row.id)} aria-hidden="true">
+                                {avatarInitials(row.displayName)}
+                              </span>
+                            ) : row.photoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={row.photoUrl} alt="" className={s.foodThumb} loading="lazy" />
+                            ) : (
+                              <span className={s.pastelAvatar} data-tone="rose" aria-hidden="true">!</span>
+                            )}
+                            <span className={s.compactQueueBody}>
+                              <strong>{isAccount ? row.displayName : "type" in row ? tx(labels[row.type]) : row.title}</strong>
+                              <small>
+                                {isAccount
+                                  ? `${tx(labels[row.role])} · ${row.organization || row.email}`
+                                  : row.title}
+                              </small>
+                            </span>
+                            <span className={s.compactQueueMeta}>
+                              <time dateTime={row.createdAt}>{date(row.createdAt).split(",")[0]}</time>
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : rows.length ? (
                   <table className={queue ? s.table + " " + s.queueTable : s.table}>
                     <caption className="sr-only">
@@ -297,24 +409,38 @@ export function AdminListView({ kind }: { kind: "accounts" | "rescues" | "report
                             {"email" in row ? (
                               <>
                                 <strong className={s.applicant}>
-                                  <span className={s.tileIcon}>{row.displayName.slice(0, 1)}</span>
-                                  {row.displayName}
+                                  <span className={s.pastelAvatar} data-tone={avatarTone(row.id)}>
+                                    {avatarInitials(row.displayName)}
+                                  </span>
+                                  <span>{row.displayName}</span>
                                 </strong>
                                 <small className={s.email}>{row.organization || row.email}</small>
                                 {!row.isActive && <small>{tx("Inactive account")}</small>}
                               </>
                             ) : "donor" in row ? (
-                              <>
-                                <strong>{row.title}</strong>
-                                <small>
-                                  {row.donor} · {tx("{0} estimated meals", row.meals)}
-                                </small>
-                              </>
+                              <div className={s.mediaRow}>
+                                {row.photoUrl && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={row.photoUrl} alt="" className={s.foodThumb} loading="lazy" />
+                                )}
+                                <div className="min-w-0">
+                                  <strong>{row.title}</strong>
+                                  <small>
+                                    {row.donor} · {tx("{0} estimated meals", row.meals)}
+                                  </small>
+                                </div>
+                              </div>
                             ) : (
-                              <>
-                                <strong>{tx(labels[row.type])}</strong>
-                                <small>{row.title}</small>
-                              </>
+                              <div className={s.mediaRow}>
+                                {row.photoUrl && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={row.photoUrl} alt="" className={s.foodThumb} loading="lazy" />
+                                )}
+                                <div className="min-w-0">
+                                  <strong>{tx(labels[row.type])}</strong>
+                                  <small>{row.title}</small>
+                                </div>
+                              </div>
                             )}
                           </td>
                           <td>

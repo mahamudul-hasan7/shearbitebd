@@ -148,7 +148,12 @@ export function RescueBoard({
                   onClick={() => select(card.key)}
                 >
                   <span className={s.tileIcon}>
-                    <Package size={21} />
+                    {item.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.photoUrl} alt="" className={s.foodThumb} loading="lazy" />
+                    ) : (
+                      <Package size={21} />
+                    )}
                   </span>
                   <span>
                     <strong>{item.title}</strong>

@@ -1,15 +1,16 @@
 "use client";
 import { GlideTabs } from "@/components/motion/glide-tabs";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useDesktop } from "@/lib/hooks/use-desktop";
-import { Search, Mail, Phone, CalendarDays, ShieldCheck, Users, ArrowUpRight } from "lucide-react";
+import { Search, Mail, Phone, CalendarDays, ShieldCheck, Users, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useUiText } from "@/lib/i18n/use-ui-text";
 import { ROUTES } from "@/lib/routes";
 import type { ManagedUser, ManagedUserDetail } from "@/lib/db/admin-users";
 import type { AdminPage } from "@/lib/db/admin";
-import { Empty, Feedback, Pager, Status, labels, useAdminDate, useAdminQuery } from "./admin-shared";
+import { Empty, Feedback, Pager, Status, avatarInitials, avatarTone, labels, useAdminDate, useAdminQuery } from "./admin-shared";
 import { UserAccessDialog } from "./user-access-dialog";
 import s from "./admin.module.css";
 
@@ -32,81 +33,89 @@ export function UserControlLinks({ current }: { current: "verifications" | "user
   );
 }
 export function AdminUsers() {
-  const tx = useUiText(),
-    date = useAdminDate();
-  const [search, setSearch] = useState(""),
-    [q, setQ] = useState(""),
+  const tx = useUiText();
+  const searchParams = useSearchParams();
+  const urlQ = (searchParams.get("q") || "").trim().slice(0, 120);
+  const [syncedQ, setSyncedQ] = useState(urlQ);
+  const [search, setSearch] = useState(urlQ),
+    [q, setQ] = useState(urlQ),
     [role, setRole] = useState("ALL"),
     [access, setAccess] = useState("ALL"),
     [page, setPage] = useState(1),
     [selected, setSelected] = useState("");
+  if (syncedQ !== urlQ) {
+    setSyncedQ(urlQ);
+    setSearch(urlQ);
+    setQ(urlQ);
+    setPage(1);
+  }
   const [saved, setSaved] = useState(false);
-  const query = useAdminQuery<AdminPage<ManagedUser>>(
-    `/api/admin/users?${new URLSearchParams({ q, role, access, page: String(page) })}`,
-  );
+  const query = useAdminQuery<
+    AdminPage<ManagedUser> & { roleCounts?: Record<string, number> }
+  >(`/api/admin/users?${new URLSearchParams({ q, role, access, page: String(page) })}`);
   const wide = useDesktop();
   const [inspected, inspect] = useState("");
   const person = query.data?.items.find((user) => user.id === inspected) || query.data?.items[0];
   return (
-    <>
-      <UserControlLinks current="users" />
-      <section className={s.panel}>
+    <div className={s.splitPage}>
+      <section className={s.splitMain}>
         <form
-          className={s.filters + " " + s.directoryFilters}
+          className={s.directoryToolbar}
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);
             setQ(search.trim());
           }}
         >
-          <Input
-            aria-label={tx("Search")}
-            placeholder={tx("Name, organization, email, phone or ID")}
-            rightElement={
-              <button className={s.findButton} type="submit" aria-label={tx("Search")}>
-                <Search size={18} />
-              </button>
-            }
-            maxLength={120}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <label className={s.field}>
-            <span className="sr-only">{tx("Account access")}</span>
-            <select
-              value={access}
-              onChange={(e) => {
-                setAccess(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="ALL">{tx("All current users")}</option>
-              <option value="ACTIVE">{tx("Active")}</option>
-              <option value="DEACTIVATED">{tx("Deactivated")}</option>
-              <option value="BANNED">{tx("Banned")}</option>
-              <option value="DELETED">{tx("Deleted accounts")}</option>
-            </select>
-          </label>
-          <GlideTabs
-            tone="admin"
-            className={s.pills + " " + s.roleFilter}
-            role="group"
-            aria-label={tx("Role")}
-          >
-            {["ALL", "DONOR", "NGO", "VOLUNTEER"].map((r) => (
-              <button
-                type="button"
-                key={r}
-                aria-pressed={role === r}
-                onClick={() => {
-                  setRole(r);
+          <div className={s.directorySearchRow}>
+            <Input
+              aria-label={tx("Search")}
+              placeholder={tx("Name, organization, email, phone or ID")}
+              rightElement={
+                <button className={s.findButton} type="submit" aria-label={tx("Search")}>
+                  <Search size={17} />
+                </button>
+              }
+              maxLength={120}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <label className={s.statusSelectWrap}>
+              <span className="sr-only">{tx("Account access")}</span>
+              <select
+                value={access}
+                onChange={(e) => {
+                  setAccess(e.target.value);
                   setPage(1);
                 }}
               >
-                {tx(r === "ALL" ? "All" : labels[r])}
-              </button>
-            ))}
-          </GlideTabs>
+                <option value="ALL">{tx("All current users")}</option>
+                <option value="ACTIVE">{tx("Active")}</option>
+                <option value="DEACTIVATED">{tx("Deactivated")}</option>
+                <option value="BANNED">{tx("Banned")}</option>
+                <option value="DELETED">{tx("Deleted accounts")}</option>
+              </select>
+            </label>
+          </div>
+          <div className={s.underlineTabs} role="group" aria-label={tx("Role")}>
+            {["ALL", "DONOR", "NGO", "VOLUNTEER"].map((r) => {
+              const count = query.data?.roleCounts?.[r];
+              return (
+                <button
+                  type="button"
+                  key={r}
+                  aria-pressed={role === r}
+                  onClick={() => {
+                    setRole(r);
+                    setPage(1);
+                  }}
+                >
+                  <span>{tx(r === "ALL" ? "All" : labels[r])}</span>
+                  {count !== undefined && <b>{count}</b>}
+                </button>
+              );
+            })}
+          </div>
         </form>
         {saved && (
           <p className={s.success} role="status">
@@ -117,15 +126,14 @@ export function AdminUsers() {
         {query.data && (
           <>
             {query.data.items.length ? (
-              <div className={s.peopleWorkspace}>
-                <table className={`${s.table} ${s.usersTable}`}>
+              <div className={s.usersTableWrap}>
+                <table className={`${s.table} ${s.cleanUsersTable}`}>
                   <thead>
                     <tr>
                       <th>{tx("User")}</th>
                       <th>{tx("Role")}</th>
                       <th>{tx("Account access")}</th>
                       <th>{tx("Verification")}</th>
-                      <th>{tx("Joined")}</th>
                       <th>
                         <span className="sr-only">{tx("Actions")}</span>
                       </th>
@@ -138,31 +146,31 @@ export function AdminUsers() {
                           {user.access === "DELETED" ? (
                             <>
                               <strong>{tx("Deleted account")}</strong>
-                              <small className="break-all">ID · {user.id}</small>
+                              <small className="break-all">ID · {user.id.slice(-8).toUpperCase()}</small>
                             </>
                           ) : (
-                            <>
-                              <button
-                                className={s.personName}
-                                type="button"
-                                aria-label={tx("View user details") + " · " + user.displayName}
-                                aria-pressed={person === user}
-                                onClick={() => {
-                                  inspect(user.id);
-                                  if (!wide) setSelected(user.id);
-                                }}
-                              >
-                                <span aria-hidden="true">{user.displayName.slice(0, 1)}</span>
-                                {user.displayName}
-                              </button>
-                              <small>{user.organization}</small>
-                              {!wide && <small className={s.email}>{user.email}</small>}
-                            </>
+                            <button
+                              className={s.userRowBtn}
+                              type="button"
+                              aria-label={tx("View user details") + " · " + user.displayName}
+                              aria-pressed={person === user}
+                              onClick={() => {
+                                inspect(user.id);
+                                if (!wide) setSelected(user.id);
+                              }}
+                            >
+                              <span className={s.pastelAvatar} data-tone={avatarTone(user.id)} aria-hidden="true">
+                                {avatarInitials(user.displayName)}
+                              </span>
+                              <span className={s.userRowText}>
+                                <strong>{user.displayName}</strong>
+                                <small>{user.organization || `ID · ${user.id.slice(-8).toUpperCase()}`}</small>
+                                {!wide && <small className={s.email}>{user.email}</small>}
+                              </span>
+                            </button>
                           )}
                         </td>
-                        <td>
-                          <span className={s.rolePill}>{tx(labels[user.role])}</span>
-                        </td>
+                        <td className={s.roleCell}>{tx(labels[user.role])}</td>
                         <td>
                           <Status value={user.access} />
                         </td>
@@ -170,25 +178,19 @@ export function AdminUsers() {
                           <Status value={user.verification} />
                         </td>
                         <td>
-                          <time dateTime={user.createdAt}>{date(user.createdAt)}</time>
-                        </td>
-                        <td>
                           <button
-                            className={s.rowAction}
+                            className={s.manageLink}
                             aria-label={tx("Manage {0}", user.displayName)}
                             onClick={() => setSelected(user.id)}
                           >
                             {tx(user.access === "DELETED" ? "History" : "Manage")}
-                            <ArrowUpRight size={16} />
+                            <ChevronRight size={15} />
                           </button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {person && wide && (
-                  <ProfilePanel person={person} manage={() => setSelected(person.id)} />
-                )}
               </div>
             ) : (
               <Empty>{tx("No users match these filters.")}</Empty>
@@ -202,6 +204,9 @@ export function AdminUsers() {
           </>
         )}
       </section>
+      {person && wide && (
+        <ProfilePanel person={person} manage={() => setSelected(person.id)} />
+      )}
       {selected && (
         <UserAccessDialog
           key={selected}
@@ -213,7 +218,7 @@ export function AdminUsers() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -223,57 +228,66 @@ function ProfilePanel({ person, manage }: { person: ManagedUser; manage: () => v
   const query = useAdminQuery<ManagedUserDetail>("/api/admin/users?id=" + encodeURIComponent(person.id));
   const removed = person.access === "DELETED";
   return (
-    <aside className={s.userPanel} data-testid="user-details">
+    <aside className={s.userDetailCard} data-testid="user-details">
       <h3>{tx("User details")}</h3>
-      <span className={s.personIcon}>{removed ? "–" : person.displayName.slice(0, 1)}</span>
-      <h2>{removed ? tx("Deleted account") : person.displayName}</h2>
-      <p>{tx(labels[person.role])}</p>
+      <span className={s.pastelAvatarLg} data-tone={avatarTone(person.id)}>
+        {removed ? "–" : avatarInitials(person.displayName)}
+      </span>
+      <div className={s.userDetailHead}>
+        <h2>{removed ? tx("Deleted account") : person.displayName}</h2>
+        <p>{tx(labels[person.role])}{person.organization ? ` · ${person.organization}` : ""}</p>
+      </div>
       <div className="flex flex-wrap justify-center gap-2">
         <Status value={person.access} />
         <Status value={person.verification} />
       </div>
       <Feedback query={query} />
       {query.data && (
-        <div className={s.profileStats}>
-          <span>
+        <div className={s.statStrip}>
+          <div>
             <strong>{query.data.activity.activeRescues}</strong>
-            {tx("Active rescues")}
-          </span>
-          <span>
+            <span>{tx("Active rescues")}</span>
+          </div>
+          <div>
             <strong>{query.data.activity.openDonations}</strong>
-            {tx("Open donations")}
-          </span>
-          <span>
+            <span>{tx("Open donations")}</span>
+          </div>
+          <div>
             <strong>{query.data.activity.openRequests}</strong>
-            {tx("Open food requests")}
-          </span>
+            <span>{tx("Open food requests")}</span>
+          </div>
         </div>
       )}
-      <div className={s.contact}>
+      <div className={s.contactList}>
         {!removed && person.email && (
           <p>
-            <Mail size={16} />
-            {person.email}
+            <Mail size={15} />
+            <span>{person.email}</span>
           </p>
         )}
         {!removed && person.phone && (
           <p>
-            <Phone size={16} />
-            {person.phone}
+            <Phone size={15} />
+            <span>{person.phone}</span>
           </p>
         )}
         <p>
-          <CalendarDays size={16} />
-          {tx("Joined")} · {date(person.createdAt)}
+          <CalendarDays size={15} />
+          <span>{tx("Joined")} · {date(person.createdAt)}</span>
         </p>
       </div>
-      {query.data?.history.slice(0, 2).map((h) => (
-        <div key={h.id} className="flex justify-between gap-2 items-center">
-          <Status value={h.action} />
-          <small>{date(h.createdAt)}</small>
+      {query.data && query.data.history.length > 0 && (
+        <div className={s.detailHistory}>
+          <h4>{tx("Recent activity")}</h4>
+          {query.data.history.slice(0, 2).map((h) => (
+            <div key={h.id} className="flex justify-between gap-2 items-center">
+              <Status value={h.action} />
+              <small>{date(h.createdAt)}</small>
+            </div>
+          ))}
         </div>
-      ))}
-      <button type="button" onClick={manage}>
+      )}
+      <button type="button" className={s.manageCta} onClick={manage}>
         <ShieldCheck size={17} />
         {tx(removed ? "History" : "Manage access")}
       </button>

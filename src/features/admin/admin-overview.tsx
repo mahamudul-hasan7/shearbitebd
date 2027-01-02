@@ -112,9 +112,9 @@ export function AdminOverviewView() {
           icon: CircleAlert,
         },
         {
-          label: "Meals distributed",
-          value: data.mealsDistributed,
-          note: "Total recorded by NGOs",
+          label: "Meals today",
+          value: data.mealsToday ?? 0,
+          note: `${tx("Meals distributed")}: ${data.mealsDistributed.toLocaleString(language)}`,
           href: "/admin/rescues?status=DISTRIBUTED",
           tone: "blue",
           icon: Utensils,
@@ -168,14 +168,14 @@ export function AdminOverviewView() {
 
           <div className={s.liveGrid}>
             <AttentionQueue data={data} account={setAccount} report={setReport} rescue={setRescue}/>
-            <Panel title="Pickup locations" subtitle="" href={ROUTES.admin.rescues}>
+            <Panel title="Rescues in Dhaka" subtitle="" href={ROUTES.admin.rescues}>
               <OverviewMap rows={data.rescues} review={setRescue}/>
             </Panel>
           </div>
           <div className={s.liveGrid}>
           {data.dailyTrend && (
             <Panel
-              title="7-day rescue velocity"
+              title="Meals this week"
               subtitle="Posted vs distributed meals across the last 7 days"
             >
               <AnalyticsTrendChart
@@ -187,14 +187,14 @@ export function AdminOverviewView() {
                 primaryLabel={tx("Posted")}
                 secondaryLabel={tx("Distributed")}
                 unitLabel={tx("meals")}
-                ariaLabel={tx("7-day rescue velocity")}
+                ariaLabel={tx("Meals this week")}
                 defaultMode="area"
               />
             </Panel>
           )}
 
 
-            <Panel title="Latest activity" subtitle="Recent food updates">
+            <Panel title="Recent activity" subtitle="Recent food updates">
               <ol className={s.activity}>
                 {data.latestFood.map(row=><li key={row.id}>
                   <span className={s.activityDot} data-tone="success"><Clock3 size={14}/></span>

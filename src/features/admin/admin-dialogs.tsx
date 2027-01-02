@@ -6,7 +6,7 @@ import { createRequestId } from "@/lib/request-id";
 import { useEffect, useRef, useState } from "react";
 import { RescueProgress } from "@/components/progress/rescue-progress";
 import { apiRequest } from "@/services/http";
-import { ExternalLink, ShieldCheck } from "lucide-react";
+import { ExternalLink, FileText, ShieldCheck } from "lucide-react";
 import {
   DocumentFileCard,
   DocumentPreview,
@@ -20,6 +20,8 @@ import type {
   AdminRescue,
 } from "@/lib/db/admin";
 import {
+  avatarInitials,
+  avatarTone,
   Details,
   Dialog,
   Feedback,
@@ -196,12 +198,12 @@ export function AccountDialog({
       {account && (
         <>
           <div className={s.detailIntro}>
-            <span className={s.personIcon}>
-              {account.displayName.slice(0, 1)}
+            <span className={s.pastelAvatar} data-tone={avatarTone(account.id)}>
+              {avatarInitials(account.displayName)}
             </span>
             <div>
               <h3>{account.displayName}</h3>
-              <p>{tx(labels[account.role])}</p>
+              <p>{tx(labels[account.role])}{account.organization ? ` · ${account.organization}` : ""}</p>
             </div>
             <Status value={account.status} />
           </div>
@@ -212,13 +214,16 @@ export function AccountDialog({
               onPreview={() => setPreview(account.document!)}
             />
           ) : documentRequired ? (
-            <p className={s.note}>
-              {tx(
-                account.status === "VERIFIED"
-                  ? "This previously verified account has no uploaded document."
-                  : "A document must be uploaded before this account can be approved.",
-              )}
-            </p>
+            <div className={s.docEmptyCard}>
+              <FileText size={20} aria-hidden="true" />
+              <p>
+                {tx(
+                  account.status === "VERIFIED"
+                    ? "This previously verified account has no uploaded document."
+                    : "A document must be uploaded before this account can be approved.",
+                )}
+              </p>
+            </div>
           ) : null}
           {!account.isActive && (
             <p className={s.note}>{tx("This account is inactive.")}</p>

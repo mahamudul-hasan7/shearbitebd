@@ -86,7 +86,16 @@ export async function adminUsers(params: URLSearchParams) {
         }
       : {}),
   };
-  const [total, rows] = await prisma.$transaction(
+  const baseWhere: Prisma.UserWhereInput = {
+    role: { in: [...roles] },
+    deletedAt: access === "DELETED" ? { not: null } : null,
+    ...(access === "ACTIVE"
+      ? { isActive: true }
+      : access === "BANNED"
+        ? { isActive: false, deactivatedAt: null }
+        : access === "DEACTIVATED" ? { deactivatedAt: { not: null } } : {}),
+  };
+  const [total, rows, allCount, donorCount, ngoCount, volunteerCount] = await prisma.$transaction(
     [
       prisma.user.count({ where }),
       prisma.user.findMany({
@@ -96,10 +105,20 @@ export async function adminUsers(params: URLSearchParams) {
         take: pageSize,
         skip: (Number(page) - 1) * pageSize,
       }),
+      prisma.user.count({ where: baseWhere }),
+      prisma.user.count({ where: { ...baseWhere, role: "DONOR" } }),
+      prisma.user.count({ where: { ...baseWhere, role: "NGO" } }),
+      prisma.user.count({ where: { ...baseWhere, role: "VOLUNTEER" } }),
     ],
     { isolationLevel: "RepeatableRead" },
   );
-  return { items: rows.map(dto), total, page: Number(page), pageSize };
+  return {
+    items: rows.map(dto),
+    total,
+    page: Number(page),
+    pageSize,
+    roleCounts: { ALL: allCount, DONOR: donorCount, NGO: ngoCount, VOLUNTEER: volunteerCount },
+  };
 }
 export async function adminUser(id: string) {
   return prisma.$transaction(
