@@ -1,74 +1,291 @@
 <!doctype html>
-<html lang="bn">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#059669" />
-  <title>Offline — ShareBite BD</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: linear-gradient(160deg, #ecfdf5 0%, #f8fafc 100%);
-      color: #0f172a;
-    }
-    .card {
-      width: 100%;
-      max-width: 420px;
-      background: #ffffff;
-      border: 1px solid #d1fae5;
-      border-radius: 24px;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: 0 20px 45px rgba(6, 95, 70, 0.08);
-    }
-    img {
-      width: 64px;
-      height: 64px;
-      border-radius: 18px;
-      margin-bottom: 14px;
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      color: #064e3b;
-    }
-    p {
-      margin: 0 0 18px;
-      font-size: 14px;
-      line-height: 1.6;
-      color: #475569;
-    }
-    button {
-      border: 0;
-      border-radius: 14px;
-      background: #059669;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 14px;
-      padding: 12px 22px;
-      cursor: pointer;
-    }
-    button:hover { background: #047857; }
-    .en {
-      margin-top: 14px;
-      font-size: 12px;
-      color: #64748b;
-    }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <img src="/icons/icon-192.png" alt="ShareBite BD" />
-    <h1>ইন্টারনেট সংযোগ নেই</h1>
-    <p>ShareBite BD বর্তমানে অফলাইনে আছে। লাইভ খাবার পোস্ট, QR/OTP যাচাই ও নোটিফিকেশন দেখতে ইন্টারনেট সংযোগ চালু করে আবার চেষ্টা করুন।</p>
-    <button type="button" onclick="window.location.reload()">আবার চেষ্টা করুন</button>
-    <p class="en">You are offline. Reconnect to access live food rescues and notifications.</p>
-  </main>
-</body>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#065f46" />
+    <title>Offline — ShareBite BD</title>
+    <style>
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+        font-weight: 400 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Hind Siliguri";
+        src: url("/fonts/hind-siliguri-ijwTs5juQtsyLLR5jN4cxBEoTI7ax9k0.woff2") format("woff2");
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Hind Siliguri";
+        src: url("/fonts/hind-siliguri-ijwOs5juQtsyLLR5jN4cxBEoREP-0vQVKxGv.woff2") format("woff2");
+        font-weight: 600;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Hind Siliguri";
+        src: url("/fonts/hind-siliguri-ijwOs5juQtsyLLR5jN4cxBEoRCf_0vQVKxGv.woff2") format("woff2");
+        font-weight: 700;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        font-family: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+        color: #0b2d24;
+        background:
+          radial-gradient(520px 360px at 20% 10%, rgba(16, 185, 129, 0.14), transparent 70%),
+          radial-gradient(520px 360px at 85% 90%, rgba(56, 189, 248, 0.12), transparent 70%),
+          #f1f9f6;
+      }
+      .card {
+        position: relative;
+        width: min(100%, 380px);
+        padding: 44px 28px 34px;
+        border-radius: 26px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow: 0 18px 48px -20px rgba(6, 78, 59, 0.22);
+        text-align: center;
+      }
+      .lang {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: #edf5f2;
+      }
+      .lang button {
+        border: 0;
+        background: transparent;
+        color: #46665b;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .lang button[aria-pressed="true"] {
+        background: #ffffff;
+        color: #065f46;
+        box-shadow: 0 1px 4px rgba(6, 78, 59, 0.12);
+      }
+      .icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 20px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        background: #065f46;
+        color: #ffffff;
+        box-shadow: 0 10px 24px -10px rgba(6, 95, 70, 0.55);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+      p {
+        margin: 0 auto 24px;
+        max-width: 280px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #547166;
+      }
+      .retry {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 164px;
+        min-height: 46px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 999px;
+        background: #065f46;
+        color: #ffffff;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 22px -12px rgba(6, 95, 70, 0.6);
+        transition: background 150ms, transform 150ms;
+      }
+      .retry:hover:not(:disabled) {
+        background: #044c38;
+        transform: translateY(-1px);
+      }
+      .retry:disabled {
+        opacity: 0.72;
+        cursor: wait;
+      }
+      .spinner {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #ffffff;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+      .retry.loading .spinner {
+        display: inline-block;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
+      </div>
+      <div class="icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        </svg>
+      </div>
+      <h1 id="title">Can’t reach ShareBite BD</h1>
+      <p id="desc">Check your connection or wait a moment — we’ll reconnect automatically.</p>
+      <button type="button" class="retry" id="retryBtn">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="retryLabel">Try again</span>
+      </button>
+    </main>
+    <script>
+      (function () {
+        var LANG_KEY = "sharebite_preferred_lang";
+        var copy = {
+          en: {
+            offlineTitle: "You’re offline",
+            offlineDesc: "Check your internet connection and try again.",
+            serverTitle: "Reconnecting…",
+            serverDesc: "ShareBite BD is restarting. Please wait a moment.",
+            readyTitle: "Back online",
+            readyDesc: "Connection restored. Reloading…",
+            retry: "Try again",
+            checking: "Checking…",
+            pageTitle: "Offline — ShareBite BD",
+            serverPageTitle: "Reconnecting — ShareBite BD",
+          },
+          bn: {
+            offlineTitle: "ইন্টারনেট সংযোগ নেই",
+            offlineDesc: "ইন্টারনেট চালু করে আবার চেষ্টা করুন।",
+            serverTitle: "পুনরায় সংযুক্ত হচ্ছে…",
+            serverDesc: "ShareBite BD রিস্টার্ট হচ্ছে। একটু অপেক্ষা করুন।",
+            readyTitle: "সংযোগ ফিরে এসেছে",
+            readyDesc: "পেজটি আবার লোড হচ্ছে…",
+            retry: "আবার চেষ্টা করুন",
+            checking: "যাচাই হচ্ছে…",
+            pageTitle: "অফলাইন — ShareBite BD",
+            serverPageTitle: "সংযুক্ত হচ্ছে — ShareBite BD",
+          },
+        };
+
+        var lang = "en";
+        try {
+          if (localStorage.getItem(LANG_KEY) === "bn") lang = "bn";
+        } catch (e) {}
+
+        var titleEl = document.getElementById("title");
+        var descEl = document.getElementById("desc");
+        var retryBtn = document.getElementById("retryBtn");
+        var retryLabel = document.getElementById("retryLabel");
+        var langButtons = document.querySelectorAll("[data-lang]");
+        var checking = false;
+        var ready = false;
+
+        function render() {
+          var t = copy[lang];
+          document.documentElement.lang = lang;
+          langButtons.forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.dataset.lang === lang ? "true" : "false");
+          });
+          if (ready) {
+            titleEl.textContent = t.readyTitle;
+            descEl.textContent = t.readyDesc;
+            document.title = t.serverPageTitle;
+          } else if (navigator.onLine) {
+            titleEl.textContent = t.serverTitle;
+            descEl.textContent = t.serverDesc;
+            document.title = t.serverPageTitle;
+          } else {
+            titleEl.textContent = t.offlineTitle;
+            descEl.textContent = t.offlineDesc;
+            document.title = t.pageTitle;
+          }
+          retryLabel.textContent = checking ? t.checking : t.retry;
+          retryBtn.disabled = checking;
+          retryBtn.classList.toggle("loading", checking);
+        }
+
+        function probe(manual) {
+          if (checking) return;
+          if (manual) {
+            checking = true;
+            render();
+          }
+          fetch("/api/auth/providers", { method: "HEAD", cache: "no-store" })
+            .then(function (res) {
+              if (res.ok || res.status < 500) {
+                ready = true;
+                checking = false;
+                render();
+                if (window.location.pathname !== "/offline.html" || manual) {
+                  window.location.reload();
+                }
+              } else {
+                checking = false;
+                render();
+              }
+            })
+            .catch(function () {
+              checking = false;
+              render();
+            });
+        }
+
+        langButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            lang = btn.dataset.lang === "bn" ? "bn" : "en";
+            try {
+              localStorage.setItem(LANG_KEY, lang);
+            } catch (e) {}
+            render();
+          });
+        });
+
+        retryBtn.addEventListener("click", function () {
+          probe(true);
+        });
+        window.addEventListener("online", function () {
+          render();
+          probe(false);
+        });
+        window.addEventListener("offline", render);
+        setInterval(function () {
+          if (!ready && navigator.onLine) probe(false);
+        }, 8000);
+
+        render();
+      })();
+    </script>
+  </body>
 </html>

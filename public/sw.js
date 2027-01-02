@@ -1,10 +1,14 @@
-const CACHE_NAME = "sharebite-static-v1";
+const CACHE_NAME = "sharebite-static-v3";
 const PRECACHE_URLS = [
   "/offline.html",
   "/brand/brand-mark.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
+  "/fonts/plus-jakarta-sans-latin.woff2",
+  "/fonts/hind-siliguri-ijwTs5juQtsyLLR5jN4cxBEoTI7ax9k0.woff2",
+  "/fonts/hind-siliguri-ijwOs5juQtsyLLR5jN4cxBEoREP-0vQVKxGv.woff2",
+  "/fonts/hind-siliguri-ijwOs5juQtsyLLR5jN4cxBEoRCf_0vQVKxGv.woff2",
 ];
 
 function isSafeRelativeUrl(value) {
