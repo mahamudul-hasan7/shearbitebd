@@ -67,9 +67,15 @@ export async function runAdminUsersBrowserChecks(h) {
           );
           const nav = page
             .locator("nav")
-            .filter({ has: page.locator('a[href="/admin/reports"]') })
+            .filter({ has: page.locator('a[href="/admin/dashboard"]') })
             .filter({ visible: true });
-          assert.equal(await nav.locator("a").count(), 5);
+          assert.equal(await nav.locator("a").count(), width<1024 ? 4 : 7);
+          if(width<1024) {
+            await nav.locator('button[aria-haspopup="dialog"]').click();
+            const menu = page.locator("dialog[open]");
+            assert.equal(await menu.locator("a").count(),7);
+            await page.keyboard.press("Escape");
+          }
           assert.equal(await nav.locator('[aria-current="page"]').count(), 1);
           layouts.push({ language, width, route });
           if (width === 390 || width === 1440)
@@ -141,7 +147,7 @@ export async function runAdminUsersBrowserChecks(h) {
       .getByRole("navigation", { name: "User control", exact: true })
       .getByRole("link", { name: /All Users/ })
       .click();
-    await page.getByLabel("Search", { exact: true }).fill(user.id);
+    await page.getByRole("textbox", { name: "Search", exact: true }).fill(user.id);
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page
       .getByRole("button", { name: "Manage " + user.displayName, exact: true })
@@ -239,7 +245,7 @@ export async function runAdminUsersBrowserChecks(h) {
       .getByRole("combobox", { name: /^Account access/ })
       .selectOption("ALL");
     await page
-      .getByLabel("Search", { exact: true })
+      .getByRole("textbox", { name: "Search", exact: true })
       .fill(active.volunteerUser.id);
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page

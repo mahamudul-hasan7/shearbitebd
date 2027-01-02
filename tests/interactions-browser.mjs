@@ -13,6 +13,7 @@ export async function checkInteractions({
   await mkdir(out, { recursive: true });
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   });
   const errors = [];
   let page;
@@ -187,7 +188,7 @@ export async function checkInteractions({
         await menu.waitFor();
         assert.match(
           await menu.evaluate((el) => el.style.transformOrigin),
-          /bottom|100%/,
+          /top$/,
         );
         await page.keyboard.press("Escape");
       }

@@ -136,6 +136,7 @@ export async function checkPortalRoutes({
                 '[data-testid="demo-role-toggle"]',
               );
               const rect = toggle?.getBoundingClientRect();
+              const header = toggle?.closest("header")?.getBoundingClientRect();
               const dock = document
                 .querySelector('[data-testid="mobile-bottom-nav"]')
                 ?.getBoundingClientRect();
@@ -150,7 +151,7 @@ export async function checkPortalRoutes({
                   !!rect?.width &&
                   (rect.right > innerWidth + 1 ||
                     rect.x < innerWidth / 2 ||
-                    rect.y < innerHeight / 2 ||
+                    (header ? rect.y < header.top || rect.bottom > header.bottom : rect.y < innerHeight / 2) ||
                     rect.bottom > innerHeight ||
                     (dock?.width &&
                       rect.bottom > dock.y &&
