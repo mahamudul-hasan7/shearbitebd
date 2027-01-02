@@ -7,6 +7,7 @@ import {
   verificationFileSelect,
   verificationFileDto,
 } from "@/lib/db/verification-documents";
+import { coordinates, approximateCoordinates } from "@/lib/locations";
 import { savedDeliveryAddress } from "@/lib/db/locations";
 import { refreshRequestProgress } from "@/lib/db/request-progress";
 
@@ -121,6 +122,15 @@ const pendingWhere: Prisma.UserWhereInput = {
   deletedAt: null,
   ...statusWhere("PENDING"),
 };
+export async function adminQueueCounts() {
+  const [accounts, reports, support] = await prisma.$transaction([
+    prisma.user.count({ where: pendingWhere }),
+    prisma.incidentReport.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+    prisma.supportTicket.count({ where: { resolvedAt: null } }),
+  ]);
+  return { accounts, reports, support };
+}
+
 const rescueSelect = {
   id: true,
   status: true,
@@ -146,7 +156,7 @@ const rescueSelect = {
       cancellationReason: true,
       contactName: true,
       contactPhone: true,
-      pickupAddress: { select: { addressLine: true, city: true } },
+      pickupAddress: { select: { addressLine: true, city: true, latitude: true, longitude: true } },
       donor: {
         select: {
           organizationName: true,
@@ -172,6 +182,8 @@ function rescueDto(
     selfPickup: Boolean(row.selfPickupById),
     dispatchSince: (row.dispatchRestartedAt ?? row.reservedAt).toISOString(),
     pickupArea: row.donation.approximateArea,
+    pickupPoint: coordinates(row.donation.pickupAddress.latitude, row.donation.pickupAddress.longitude),
+    deliveryPoint: destination?.coordinates,
     pickupEnd: row.donation.windowEnd.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.donation.publishedAt?.toISOString(),
@@ -523,16 +535,18 @@ export async function adminRescues(params: URLSearchParams) {
       prisma.donation.findMany({
         where: { status:"AVAILABLE", ...(q ? {title:{contains:q,mode:"insensitive"}} : {}) },
         orderBy: [{windowEnd:"asc"}, {safePickupDeadline:"asc"}, {id:"asc"}],
-        select: {id:true,title:true,approximateArea:true,estimatedMeals:true,windowEnd:true,safePickupDeadline:true},
+        select: {id:true,title:true,approximateArea:true,estimatedMeals:true,windowEnd:true,safePickupDeadline:true,pickupAddress:{select:{latitude:true,longitude:true}}},
         take: status==="ACTIVE" && page===1 && params.get("board")==="1" ? 12 : 0,
       }),
     ],
     { isolationLevel: "RepeatableRead" },
   );
   return { items: rows.map(rescueDto), total, page, pageSize,
-    ...(params.get("board")==="1" ? { waiting: unclaimed.map(row=>({
+    ...(params.get("board")==="1" ? { waiting: unclaimed.map(row=>{
+      const pin = coordinates(row.pickupAddress.latitude, row.pickupAddress.longitude);
+      return {pickupPoint:pin && approximateCoordinates(pin),
       id:row.id,title:row.title,area:row.approximateArea,meals:row.estimatedMeals,cutoff: Math.min(+row.windowEnd,+row.safePickupDeadline)
-    })) } : {}),
+    };}) } : {}),
   };
 }
 export async function discardRescue(

@@ -15,7 +15,11 @@ export async function GET(request: Request) {
       throw new ApiError(422, "Invalid page.");
     }
     const pageSize = 10;
-    const where = { ...(params.get("category") === "RECOVERY" ? { category: "RECOVERY" } : {}), resolvedAt: resolved ? { not: null } : null };
+    const q = params.get("q")?.trim().slice(0, 100);
+    const match = { contains: q, mode: "insensitive" as const };
+    const where = {
+      ...(q ? { OR: [{ subject: match }, { id: match }, { requester: { displayName: match } }] } : {}),
+      ...(params.get("category") === "RECOVERY" ? { category: "RECOVERY" } : {}), resolvedAt: resolved ? { not: null } : null };
     const [total, tickets] = await prisma.$transaction([
       prisma.supportTicket.count({ where }),
       prisma.supportTicket.findMany({

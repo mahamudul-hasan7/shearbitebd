@@ -26,12 +26,28 @@ function dhakaMonthKey(date: Date): string {
   return `${y}-${m}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireAuth(UserRole.ADMIN);
 
+    const days = Number(new URL(request.url).searchParams.get("days"));
+    const now = new Date();
+    const day = 86_400_000,
+      dhakaOffset = 6 * 3_600_000;
+    const today = Math.floor((now.getTime() + dhakaOffset) / day) * day - dhakaOffset;
+    const start = [7, 30, 90].includes(days) ? today - (days - 1) * day : undefined;
+    const bucketDays = days === 90 ? 10 : days === 30 ? 3 : 1;
+    const trend = Array.from({ length: start === undefined ? 0 : days / bucketDays }, (_, i) => ({
+      start: new Date((start ?? today) + i * day * bucketDays).toISOString(),
+      donations: 0,
+      distributed: 0,
+    }));
     const donations = await prisma.donation.findMany({
-      where: { status: { not: "DRAFT" } },
+      where: {
+        status: { not: "DRAFT" },
+        ...(start !== undefined ? { createdAt: { gte: new Date(start), lte: now } } : {}),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         status: true,
@@ -48,13 +64,15 @@ export async function GET() {
           },
         },
       },
-      take: 2000,
+      take: 2001,
     });
 
-    const now = new Date();
+    const truncated = donations.length > 2000;
+    if (truncated) donations.pop();
     const monthKeys: string[] = [];
+    const localDate = new Date(now.getTime() + dhakaOffset);
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 15));
+      const d = new Date(Date.UTC(localDate.getUTCFullYear(), localDate.getUTCMonth() - i, 15));
       monthKeys.push(dhakaMonthKey(d));
     }
 
@@ -84,15 +102,19 @@ export async function GET() {
     let totalCo2Kg = 0;
 
     for (const d of donations) {
+      if (start !== undefined) {
+        const bucket = trend[Math.floor((d.createdAt.getTime() - start) / (day * bucketDays))];
+        bucket.donations++;
+        if (d.status === "DISTRIBUTED" && d.claims.length) bucket.distributed++;
+      }
       const areaName = (d.approximateArea || "Dhaka").trim() || "Dhaka";
-      const areaRow =
-        areaMap.get(areaName) ?? {
-          area: areaName,
-          donations: 0,
-          distributed: 0,
-          expired: 0,
-          mealsRescued: 0,
-        };
+      const areaRow = areaMap.get(areaName) ?? {
+        area: areaName,
+        donations: 0,
+        distributed: 0,
+        expired: 0,
+        mealsRescued: 0,
+      };
       areaRow.donations += 1;
 
       const hr = dhakaHour(d.createdAt);
@@ -129,8 +151,7 @@ export async function GET() {
 
     const totalDonations = donations.length;
     const closedCount = totalDistributed + totalExpired;
-    const rescueRatePct =
-      closedCount > 0 ? Math.round((totalDistributed / closedCount) * 100) : 0;
+    const rescueRatePct = closedCount > 0 ? Math.round((totalDistributed / closedCount) * 100) : 0;
 
     const areaHotspots = [...areaMap.values()]
       .sort((a, b) => b.donations - a.donations || b.mealsRescued - a.mealsRescued)
@@ -147,6 +168,8 @@ export async function GET() {
           estimatedCo2PreventedKg: Number(totalCo2Kg.toFixed(1)),
           rescueRatePct,
         },
+        trend,
+        truncated,
         areaHotspots,
         peakHours: hourBuckets,
         monthlyTrend: monthKeys.map((k) => monthMap.get(k)!),
