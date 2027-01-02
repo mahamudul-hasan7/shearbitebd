@@ -489,5 +489,26 @@
   [
     "Required supporting documents are missing. Upload valid verification files before requesting review.",
     "প্রয়োজনীয় সহায়ক নথিপত্র পাওয়া যায়নি। বৈধ যাচাইকরণ নথি আপলোড করে আবার পর্যালোচনার অনুরোধ করুন।"
-  ]
+  ],
+  ["Support inbox","সহায়তা"],
+  ["More","আরও"],
+  ["Find an admin page","অ্যাডমিন পেজ খুঁজুন"],
+  ["Review queues","অপেক্ষমাণ কাজ"],
+  ["Pickup locations","সংগ্রহের স্থান"],
+  ["Select a pickup pin to review a rescue.","বিস্তারিত দেখতে পিকআপ পিনে চাপ দিন।"],
+  ["No saved pin for this location.","এই স্থানের পিন সংরক্ষণ করা নেই।"],
+  ["Destination pin unavailable","গন্তব্যের পিন পাওয়া যায়নি"],
+  ["Pickup pin unavailable","সংগ্রহের পিন পাওয়া যায়নি"],
+  ["Select a record to review its details.","বিস্তারিত দেখতে তালিকা থেকে বেছে নিন।"],
+  ["By post creation date, Dhaka time.","পোস্ট তৈরির তারিখ অনুযায়ী, ঢাকা সময়ে।"],
+  ["Showing the latest 2,000 posts.","সর্বশেষ ২,০০০টি পোস্ট দেখানো হচ্ছে।"],
+  ["Posting trend","পোস্টের প্রবণতা"],
+  ["Post outcomes","পোস্টের ফলাফল"],
+  ["Success rate uses distributed and expired posts only.","সাফল্যের হার শুধু বিতরণ করা ও মেয়াদোত্তীর্ণ পোস্টের ভিত্তিতে গণনা করা হয়েছে।"],
+  ["Monthly breakdown","মাসভিত্তিক হিসাব"],
+  ["{0} days","{0} দিন"],
+  ["Map","ম্যাপ"],
+  ["List","তালিকা"],
+  ["Show less","কম দেখুন"],
+  ["Approximate pickup area","সংগ্রহের আনুমানিক এলাকা"]
 ]

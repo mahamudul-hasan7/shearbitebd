@@ -1,4 +1,5 @@
 import {
+  MessagesSquare,
   ChartNoAxesCombined,
   ListChecks,
   CircleAlert,
@@ -96,4 +97,6 @@ export const adminNavigation: DesktopNavItem[] = [
   { label: "All Users", href: ROUTES.admin.users, icon: Users },
   { label: "Rescues", href: ROUTES.admin.rescues, icon: HeartHandshake },
   { label: "Reports", href: ROUTES.admin.reports, icon: CircleAlert },
+  { label: "Support inbox", href: ROUTES.admin.reports + "?tab=support", icon: MessagesSquare },
+  { label: "Analytics", href: ROUTES.admin.reports + "?tab=analytics", icon: ChartNoAxesCombined },
 ];

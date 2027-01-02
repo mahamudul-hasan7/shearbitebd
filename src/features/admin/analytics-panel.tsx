@@ -1,5 +1,9 @@
 "use client";
 
+import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
+import { GlideTabs } from "@/components/motion/glide-tabs";
+import { Utensils, Users, CircleCheck, Leaf } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { useState } from "react";
 import { Activity, Clock3, Download, MapPin, Printer, RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +14,8 @@ import { Feedback, useAdminQuery } from "./admin-shared";
 import styles from "./admin.module.css";
 
 interface AnalyticsPayload {
+  truncated: boolean;
+  trend: Array<{ start: string; donations: number; distributed: number }>;
   summary: {
     totalDonations: number;
     totalDistributed: number;
@@ -52,7 +58,25 @@ function escapeCsvCell(value: string | number): string {
 
 export function AnalyticsPanel() {
   const tx = useUiText();
-  const query = useAdminQuery<AnalyticsPayload>("/api/admin/analytics");
+  const [days, setDays] = useState(0);
+  const { language } = useLanguage();
+  const query = useAdminQuery<AnalyticsPayload>("/api/admin/analytics" + (days ? "?days=" + days : ""));
+  const summary = query.data?.summary;
+  const num = (n: number) => n.toLocaleString(language);
+  const outcomes = summary
+    ? [
+        { label: "Distributed", value: summary.totalDistributed, color: "#078367" },
+        { label: "Expired", value: summary.totalExpired, color: "#eea041" },
+        {
+          label: "Other stages",
+          value: summary.totalDonations - summary.totalDistributed - summary.totalExpired,
+          color: "#569bea",
+        },
+      ]
+    : [];
+  const pct = (n: number) => (summary?.totalDonations ? (n * 100) / summary.totalDonations : 0);
+  const success = pct(summary?.totalDistributed || 0);
+  const expired = pct(summary?.totalExpired || 0);
   const [sweeping, setSweeping] = useState(false);
   const [sweepMsg, setSweepMsg] = useState<string>("");
 
@@ -76,8 +100,22 @@ export function AnalyticsPanel() {
     if (!query.data) return;
     const rows = [
       ["Section", "Label", "Donations", "Distributed", "Expired", "MealsRescued"],
-      ...query.data.areaHotspots.map((a) => ["Area", a.area, a.donations, a.distributed, a.expired, a.mealsRescued]),
-      ...query.data.monthlyTrend.map((m) => ["Month", m.month, m.donations, m.distributed, m.expired, m.mealsRescued]),
+      ...query.data.areaHotspots.map((a) => [
+        "Area",
+        a.area,
+        a.donations,
+        a.distributed,
+        a.expired,
+        a.mealsRescued,
+      ]),
+      ...query.data.monthlyTrend.map((m) => [
+        "Month",
+        m.month,
+        m.donations,
+        m.distributed,
+        m.expired,
+        m.mealsRescued,
+      ]),
     ];
     const csv = rows.map((r) => r.map(escapeCsvCell).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -96,14 +134,29 @@ export function AnalyticsPanel() {
   return (
     <div className="space-y-4" data-testid="admin-analytics-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-600">
-          {tx("Live rescue hotspots, Dhaka peak hours, monthly trends, and expiry scheduler status.")}
-        </p>
+        <GlideTabs tone="admin" className={styles.pills}>
+          {[7, 30, 90, 0].map((n) => (
+            <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>
+              {n ? tx("{0} days", num(n)) : tx("All time")}
+            </button>
+          ))}
+        </GlideTabs>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <Button size="sm" variant="outline" leftIcon={<Download className="size-4" />} disabled={!query.data} onClick={exportCsv}>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<Download className="size-4" />}
+            disabled={!query.data}
+            onClick={exportCsv}
+          >
             {tx("Export CSV")}
           </Button>
-          <Button size="sm" variant="outline" leftIcon={<Printer className="size-4" />} onClick={() => window.print()}>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<Printer className="size-4" />}
+            onClick={() => window.print()}
+          >
             {tx("Print / PDF")}
           </Button>
         </div>
@@ -112,26 +165,86 @@ export function AnalyticsPanel() {
       <Feedback query={query} />
       {sweepMsg && <Alert tone="info" title={sweepMsg} />}
 
-      {query.data && (
+      {query.data && summary && (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className={`${styles.panel} p-4`}>
-              <p className="text-xs font-semibold text-slate-500">{tx("Meals rescued")}</p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-800">{query.data.summary.totalMealsRescued}</p>
-            </div>
-            <div className={`${styles.panel} p-4`}>
-              <p className="text-xs font-semibold text-slate-500">{tx("Beneficiaries served")}</p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">{query.data.summary.totalBeneficiaries}</p>
-            </div>
-            <div className={`${styles.panel} p-4`}>
-              <p className="text-xs font-semibold text-slate-500">{tx("Rescue success rate")}</p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">{query.data.summary.rescueRatePct}%</p>
-            </div>
-            <div className={`${styles.panel} p-4`}>
-              <p className="text-xs font-semibold text-slate-500">{tx("Est. CO2e prevented")}</p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-800">{query.data.summary.estimatedCo2PreventedKg} kg</p>
-            </div>
-          </section>
+          <p className="text-sm text-slate-600">
+            {tx("By post creation date, Dhaka time.")}
+            {query.data.truncated && " " + tx("Showing the latest 2,000 posts.")}
+          </p>
+          <div className={styles.metrics}>
+            {(
+              [
+                ["Meals rescued", num(summary.totalMealsRescued), Utensils, "emerald"],
+                ["Beneficiaries served", num(summary.totalBeneficiaries), Users, "blue"],
+                ["Rescue success rate", num(summary.rescueRatePct) + "%", CircleCheck, "emerald"],
+                ["Est. CO2e prevented", num(summary.estimatedCo2PreventedKg) + " kg", Leaf, "amber"],
+              ] as const
+            ).map(([label, value, Icon, tone]) => (
+              <section className={styles.metric} data-tone={tone} key={label}>
+                <span className={styles.metricIcon}>
+                  <Icon size={21} />
+                </span>
+                <p>{tx(label)}</p>
+                <strong>{value}</strong>
+              </section>
+            ))}
+          </div>
+          <div className={styles.liveGrid}>
+            <section className={styles.panel + " p-5"}>
+              <h2 className="font-bold mb-2">{tx(days ? "Posting trend" : "Last 6 months trend")}</h2>
+              <AnalyticsTrendChart
+                primaryLabel={tx("Posted")}
+                secondaryLabel={tx("Distributed")}
+                unitLabel={tx("posts")}
+                ariaLabel={tx("Posting trend")}
+                points={
+                  days
+                    ? query.data.trend.map((p) => ({
+                        label: new Date(p.start).toLocaleDateString(language, {
+                          timeZone: "Asia/Dhaka",
+                          day: "numeric",
+                          month: "short",
+                        }),
+                        primary: p.donations,
+                        secondary: p.distributed,
+                      }))
+                    : query.data.monthlyTrend.map((p) => ({
+                        label: p.month,
+                        primary: p.donations,
+                        secondary: p.distributed,
+                      }))
+                }
+              />
+            </section>
+            <section className={styles.panel + " p-5"}>
+              <h2 className="font-bold">{tx("Post outcomes")}</h2>
+              <div className={styles.outcomes}>
+                <div
+                  className={styles.ring}
+                  style={{
+                    background: summary.totalDonations
+                      ? `conic-gradient(#078367 0 ${success}%,#eea041 ${success}% ${success + expired}%,#569bea 0)`
+                      : "#dfeee9",
+                  }}
+                >
+                  <strong>
+                    {num(summary.totalDonations)}
+                    <small>{tx("posts")}</small>
+                  </strong>
+                </div>
+                <div>
+                  {outcomes.map((item) => (
+                    <p key={item.label}>
+                      <i style={{ background: item.color }} />
+                      {tx(item.label)}
+                      <b>{num(item.value)}</b>
+                    </p>
+                  ))}
+                </div>
+              </div>
+              <small>{tx("Success rate uses distributed and expired posts only.")}</small>
+            </section>
+          </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <section className={`${styles.panel} p-5`}>
@@ -154,7 +267,9 @@ export function AnalyticsPanel() {
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
                           className="h-full rounded-full bg-emerald-600"
-                          style={{ width: `${Math.max(4, Math.round((item.donations / maxAreaDonations) * 100))}%` }}
+                          style={{
+                            width: `${Math.max(4, Math.round((item.donations / maxAreaDonations) * 100))}%`,
+                          }}
                         />
                       </div>
                     </div>
@@ -168,7 +283,7 @@ export function AnalyticsPanel() {
                 <Clock3 className="size-4 text-emerald-700" />
                 {tx("Peak posting hours (Dhaka time)")}
               </h2>
-              <div className="mt-4 grid h-36 grid-cols-12 items-end gap-1 sm:grid-cols-24">
+              <div className="mt-4 grid h-36 grid-cols-24 items-end gap-1">
                 {query.data.peakHours.map((bucket) => (
                   <div
                     key={bucket.hour}
@@ -195,23 +310,31 @@ export function AnalyticsPanel() {
           </div>
 
           <section className={`${styles.panel} p-5`}>
-            <h2 className="text-base font-bold text-slate-950">{tx("Last 6 months trend")}</h2>
+            <h2 className="text-base font-bold text-slate-950">
+              {tx(days ? "Monthly breakdown" : "Last 6 months trend")}
+            </h2>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {query.data.monthlyTrend.map((m) => (
-                <div key={m.month} className="rounded-xl border border-slate-200/80 bg-white/80 p-3">
-                  <p className="text-xs font-bold text-slate-700 tabular-nums">{m.month}</p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-teal-600"
-                      style={{ width: `${m.mealsRescued > 0 ? Math.max(8, Math.round((m.mealsRescued / maxMonthMeals) * 100)) : 0}%` }}
-                    />
+              {query.data.monthlyTrend
+                .filter((m) => !days || m.donations)
+                .map((m) => (
+                  <div key={m.month} className="rounded-xl border border-slate-200/80 bg-white/80 p-3">
+                    <p className="text-xs font-bold text-slate-700 tabular-nums">{m.month}</p>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-teal-600"
+                        style={{
+                          width: `${m.mealsRescued > 0 ? Math.max(8, Math.round((m.mealsRescued / maxMonthMeals) * 100)) : 0}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-2 text-lg font-extrabold text-emerald-800 tabular-nums">
+                      {m.mealsRescued}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {m.distributed} {tx("done")} · {m.expired} {tx("expired")}
+                    </p>
                   </div>
-                  <p className="mt-2 text-lg font-extrabold text-emerald-800 tabular-nums">{m.mealsRescued}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {m.distributed} {tx("done")} · {m.expired} {tx("expired")}
-                  </p>
-                </div>
-              ))}
+                ))}
             </div>
           </section>
 
@@ -228,7 +351,10 @@ export function AnalyticsPanel() {
                 {query.data.scheduler.lastRunAt && (
                   <>
                     {" · "}
-                    {tx("Last run")}: <strong>{new Date(query.data.scheduler.lastRunAt).toLocaleTimeString("en-BD")}</strong>
+                    {tx("Last run")}:{" "}
+                    <strong>
+                      {new Date(query.data.scheduler.lastRunAt).toLocaleTimeString("en-BD")}
+                    </strong>
                   </>
                 )}
               </p>

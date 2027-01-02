@@ -17,7 +17,7 @@ const ROLES = process.env.NEXT_PUBLIC_DEMO_BUILD === "true" ? [
   { label: "Admin", icon: ShieldCheck, role: UserRole.ADMIN, email: "admin", pass: "admin123" },
 ] as const : [];
 
-export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
+export function DemoRoleSwitcher({ hideOnMobile = false, inHeader = false }: { hideOnMobile?: boolean; inHeader?: boolean }) {
   const tx = useUiText();
   const panelId = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
   useEffect(() => {
     const button = trigger.current;
     const root = container.current;
-    if (!button || !root || open) return;
+    if (inHeader || !button || !root || open) return;
     let pending: number;
     function position() {
       if (!button || !root || !button.offsetWidth || root.matches(":hover")) return;
@@ -73,7 +73,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
     };
-  }, [pathname, demoMode, open]);
+  }, [pathname, demoMode, open, inHeader]);
 
   // Keep live updates connected even when focused mobile tasks hide the control.
   useEffect(() => {
@@ -157,7 +157,7 @@ export function DemoRoleSwitcher({ hideOnMobile = false }: { hideOnMobile?: bool
     <div
       ref={container}
       data-testid="demo-role-switcher"
-      className={styles.switcher}
+      className={styles.switcher} data-header={inHeader || undefined}
       data-hide-mobile={hideOnMobile || pathname.startsWith("/volunteer/missions/")}
     >
       <button

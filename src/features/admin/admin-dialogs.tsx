@@ -79,12 +79,14 @@ const ACCOUNT_NOTE_PRESETS = {
 
 export function AccountDialog({
   docked,
+  passive,
   id,
   onClose,
   onSaved,
 }: {
   id: string;
   docked?: boolean;
+  passive?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -162,8 +164,8 @@ export function AccountDialog({
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error || "Could not save the review. Try again.");
-      onSaved();
       onClose();
+      onSaved();
     } catch (error) {
       setError(
         error instanceof Error
@@ -178,7 +180,7 @@ export function AccountDialog({
   const ReviewButton = effectiveAction === "REJECT" ? HoldConfirm : SaveButton;
   return (
     <Dialog
-      docked={docked}
+      docked={docked} passive={passive}
       title={tx("Account verification")}
       tone={
         account?.status === "REJECTED"
@@ -412,12 +414,14 @@ function History({
 }
 export function ReportDialog({
   docked,
+  passive,
   id,
   onClose,
   onSaved,
 }: {
   id: string;
   docked?: boolean;
+  passive?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -466,8 +470,8 @@ export function ReportDialog({
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error || "Could not save the review. Try again.");
-      onSaved();
       onClose();
+      onSaved();
     } catch (error) {
       setError(
         error instanceof Error
@@ -483,7 +487,7 @@ export function ReportDialog({
   const ReviewButton = choice === "REJECT_FOOD" ? HoldConfirm : SaveButton;
   return (
     <Dialog
-      docked={docked}
+      docked={docked} passive={passive}
       title={tx("Report review")}
       tone={
         choice === "REJECT_FOOD" || report?.decision === "REJECT_FOOD"

@@ -137,3 +137,13 @@
 @media (min-width: 660px) and (max-width: 1023px) and (max-height: 480px) {
   .switcher { --offset: max(12px, env(safe-area-inset-bottom)); }
 }
+
+.switcher[data-header] {
+  position: relative;
+  inset: auto;
+  --offset: 0px;
+}
+.switcher[data-header] .panel {
+  top: calc(100% + 10px);
+  bottom: auto;
+}

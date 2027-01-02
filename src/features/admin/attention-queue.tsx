@@ -22,6 +22,7 @@ export function AttentionQueue({
 }) {
   const tx = useUiText();
   const bn = useLanguage().language === "bn";
+  const [all, showAll] = useState(false);
   const [detail, setDetail] = useState("");
   const now = useClock() ?? 0;
   const ago = (when: string) => formatQueueAge(when, now, bn ? "bn" : "en");
@@ -44,14 +45,8 @@ export function AttentionQueue({
       open: () => report(row.id),
     });
   for (const row of data.attentionRescues) {
-    const expiring =
-      Math.min(Date.parse(row.deadline), Date.parse(row.pickupEnd)) - now <=
-      1800000;
-    if (
-      !expiring &&
-      (row.status !== "RESERVED" ||
-        now - Date.parse(row.dispatchSince) < 900000)
-    )
+    const expiring = Math.min(Date.parse(row.deadline), Date.parse(row.pickupEnd)) - now <= 1800000;
+    if (!expiring && (row.status !== "RESERVED" || now - Date.parse(row.dispatchSince) < 900000))
       continue;
     items.push({
       id: row.id,
@@ -90,43 +85,39 @@ export function AttentionQueue({
     items.push({
       id: row.id,
       level: 2,
-      name:
-        tx(labels[row.role] || row.role) + (bn ? " যাচাই" : " verification"),
+      name: tx(labels[row.role] || row.role) + (bn ? " যাচাই" : " verification"),
       area: row.organization || row.displayName,
       since: row.createdAt,
       open: () => account(row.id),
     });
   return (
     <section className={s.queue} data-testid="operations-queue">
-      <h2>{bn ? "জরুরি কাজ" : "Needs attention"}</h2>
+      <div className={s.queueHeading}>
+        <h2>{bn ? "জরুরি কাজ" : "Needs attention"}</h2>
+        {items.length > 4 && (
+          <button type="button" aria-expanded={all} onClick={() => showAll(!all)}>
+            {tx(all ? "Show less" : "View all")} <ArrowRight size={15} />
+          </button>
+        )}
+      </div>
       {items.length === 0 ? (
-        <p>
-          {bn
-            ? "আপাতত কোনো কাজ অপেক্ষায় নেই"
-            : "No cases need attention right now."}
-        </p>
+        <p>{bn ? "আপাতত কোনো কাজ অপেক্ষায় নেই" : "No cases need attention right now."}</p>
       ) : (
         items
-          .sort(
-            (a, b) =>
-              a.level - b.level || Date.parse(a.since) - Date.parse(b.since),
-          )
-          .slice(0, 5)
+          .sort((a, b) => a.level - b.level || Date.parse(a.since) - Date.parse(b.since))
+          .slice(0, all ? items.length : 4)
           .map((item) => (
             <div key={item.id}>
               <button
                 type="button"
+                className={s.task}
                 onClick={item.open}
                 data-level={item.level}
                 aria-expanded={item.note ? detail === item.id : undefined}
               >
                 <span>
                   <CircleAlert size={14} />
-                  {
-                    (bn
-                      ? ["জরুরি", "উচ্চ", "সাধারণ"]
-                      : ["Urgent", "High", "Normal"])[item.level]
-                  }
+                  {(bn ? ["জরুরি", "উচ্চ", "সাধারণ"] : ["Urgent", "High", "Normal"])[item.level]}
                 </span>
                 <strong>{item.name}</strong>
                 <small>{item.area}</small>
@@ -135,9 +126,7 @@ export function AttentionQueue({
                   {bn ? "দেখুন" : "Review"} <ArrowRight size={14} />
                 </b>
               </button>
-              {detail === item.id && (
-                <p className="px-3 py-2 text-sm">{item.note}</p>
-              )}
+              {detail === item.id && <p className="px-3 py-2 text-sm">{item.note}</p>}
             </div>
           ))
       )}

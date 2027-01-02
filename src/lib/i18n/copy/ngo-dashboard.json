@@ -1,4 +1,6 @@
 [
+  ["Receipt pending", "রসিদ বাকি"],
+  ["Distribution pending", "বিতরণ বাকি"],
   ["Current", "এখন"],
   ["All time", "সর্বমোট"],
   ["{0} meals distributed", "{0} বেলার খাবার বিতরণ হয়েছে"],

@@ -1,16 +1,15 @@
 "use client";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { OverviewMap } from "./operations-map";
 import { AttentionQueue } from "./attention-queue";
 import { AnalyticsTrendChart } from "@/components/charts/analytics-charts";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
-  ArrowRight,
   ArrowUpRight,
   CircleAlert,
   Clock3,
   HeartHandshake,
-  ShieldCheck,
   Users,
   Utensils,
 } from "lucide-react";
@@ -47,7 +46,7 @@ function Panel({
       <header className={s.panelHeader}>
         <div>
           <h2>{tx(title)}</h2>
-          <p>{tx(subtitle)}</p>
+          {subtitle && <p>{tx(subtitle)}</p>}
         </div>
         {badge}
         {href && (
@@ -82,7 +81,7 @@ export function AdminOverviewView() {
   const data = query.data;
 
   const onSaved = () => {
-    query.refresh();
+    window.dispatchEvent(new Event("sharebite:admin-refresh"));
     setSaved(true);
   };
 
@@ -123,35 +122,6 @@ export function AdminOverviewView() {
       ]
     : [];
 
-  const attention = data
-    ? data.openReports > 0
-      ? {
-          priority: "urgent" as const,
-          title: "Safety reports require your review.",
-          note: "Resolve open concerns to keep active rescues moving safely.",
-          cta: "Review reports",
-          href: ROUTES.admin.reports,
-          icon: CircleAlert,
-        }
-      : data.pendingAccounts > 0
-        ? {
-            priority: "normal" as const,
-            title: "Every decision helps a rescue move forward.",
-            note: "Start with pending accounts and open safety reports.",
-            cta: "Review accounts",
-            href: ROUTES.admin.accounts,
-            icon: ShieldCheck,
-          }
-        : {
-            priority: "clear" as const,
-            title: "Verification and safety queues are clear.",
-            note: "Follow active rescues and verified meal distributions across Dhaka.",
-            cta: "View rescues",
-            href: ROUTES.admin.rescues,
-            icon: ShieldCheck,
-          }
-    : null;
-
   const posted = data?.funnel.posted ?? 0;
   const completionPct =
     posted > 0 && data
@@ -169,9 +139,7 @@ export function AdminOverviewView() {
   return (
     <>
       <Feedback query={query} />
-      {query.loadedAt && <p className="mb-2 text-right text-xs text-emerald-900">
-        {language === "bn" ? "শেষ আপডেট" : "Last updated"} · {new Date(query.loadedAt).toLocaleTimeString(language === "bn" ? "bn-BD" : "en-BD", {timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit"})}
-      </p>}
+
       {saved && (
         <p role="status" className={s.success}>
           {tx("Review saved successfully.")}
@@ -179,8 +147,31 @@ export function AdminOverviewView() {
       )}
       {data && (
         <>
-          {data.demoRecords > 0 && <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-amber-900">{language === "bn" ? "মোট হিসাবে নমুনা রেকর্ডও আছে।" : "Totals include sample records."}</p>}
-          <AttentionQueue data={data} account={setAccount} report={setReport} rescue={setRescue}/>
+          <div className={s.metrics}>
+            {metrics.map(
+              ({ label, value, note, href, tone, icon: Icon }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  className={s.metric} title={tx(note)}
+                  data-tone={tone}
+                >
+                  <span className={s.metricIcon}><Icon size={21}/></span>
+                  <ArrowUpRight className={s.corner} size={16}/>
+                  <p>{tx(label)}</p>
+                  <strong>{value.toLocaleString(language)}</strong>
+
+                </Link>
+              ),
+            )}
+          </div>
+
+          <div className={s.liveGrid}>
+            <AttentionQueue data={data} account={setAccount} report={setReport} rescue={setRescue}/>
+            <Panel title="Pickup locations" subtitle="" href={ROUTES.admin.rescues}>
+              <OverviewMap rows={data.rescues} review={setRescue}/>
+            </Panel>
+          </div>
           <div className={s.liveGrid}>
           {data.dailyTrend && (
             <Panel
@@ -213,45 +204,12 @@ export function AdminOverviewView() {
               {!data.latestFood.length && <Empty>{tx("No active rescues at the moment.")}</Empty>}
             </Panel>
           </div>
-          <div className={s.metrics}>
-            {metrics.map(
-              ({ label, value, note, href, tone, icon: Icon }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  className={s.metric}
-                  data-tone={tone}
-                >
-                  <div className={s.metricTop}>
-                    <span className={s.metricIcon}>
-                      <Icon size={20} />
-                    </span>
-                    <ArrowUpRight size={17} />
-                  </div>
-                  <p>{tx(label)}</p>
-                  <strong>{value.toLocaleString("en-US")}</strong>
-                  <small>{tx(note)}</small>
-                </Link>
-              ),
-            )}
-          </div>
-
-          {attention && (
-            <div className={s.attention} data-priority={attention.priority}>
-              <span>
-                <attention.icon size={21} />
-              </span>
-              <div>
-                <h2>{tx(attention.title)}</h2>
-                <p>{tx(attention.note)}</p>
-              </div>
-              <Link href={attention.href}>
-                {tx(attention.cta)}
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          )}
-
+          <p className={s.updateNote}>
+            {data.demoRecords > 0 && (language === "bn" ? "মোট হিসাবে নমুনা রেকর্ডও আছে। " : "Totals include sample records. ")}
+            {query.loadedAt && <>{language === "bn" ? "শেষ আপডেট" : "Last updated"} · {date(new Date(query.loadedAt).toISOString())}</>}
+          </p>
+          <details className={s.moreStats}>
+            <summary>{tx("Rescue conversion funnel")} · {tx("Dhaka zone supply vs demand")}</summary>
           <div className={s.analyticsGrid}>
             <Panel
               title="Rescue conversion funnel"
@@ -389,6 +347,7 @@ export function AdminOverviewView() {
             </Panel>
           </div>
 
+          </details>
           <div className={s.overviewGrid}>
             <Panel
               title="Account verification"

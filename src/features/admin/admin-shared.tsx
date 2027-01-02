@@ -211,6 +211,7 @@ export function Pager({
 }
 export function Dialog({
   docked,
+  passive,
   title,
   children,
   onClose,
@@ -231,20 +232,21 @@ export function Dialog({
   leading?: ReactNode;
   footer?: ReactNode;
   docked?: boolean;
+  passive?: boolean;
 }) {
   const tx = useUiText();
   const wide = useDesktop();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!docked || !wide) return;
+    if (!docked || !wide || passive) return;
     const trigger = document.activeElement;
     panel.current?.focus({preventScroll: true});
     return () => {
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({preventScroll: true});
     };
-  }, [docked, wide]);
+  }, [docked, wide, passive]);
   if (docked && wide) return (
-    <section ref={panel} tabIndex={-1} className={s.dockedReview} data-testid="review-pane" role="dialog" aria-label={title}
+    <section ref={panel} tabIndex={-1} className={s.dockedReview} data-testid="review-pane" role={passive ? "region" : "dialog"} aria-label={title}
       onKeyDown={event=>{if(event.key==="Escape" && !busy && !event.defaultPrevented && event.currentTarget.contains(event.target as Node))onClose()}}>
       <div className={s.dockHeader}>
         <h2>{title}</h2>
